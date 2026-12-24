@@ -1,0 +1,129 @@
+# Architecture
+
+## Base
+
+- Minecraft 1.21.11, Fabric, Java 21, Mojang mappings, split `main` and `client` source sets. Versions live in `gradle.properties`.
+- 1.21.11 is still an obfuscated version, so `build.gradle` must keep the `net.fabricmc.fabric-loom-remap` plugin.
+- The server decides everything. The client only draws, reads keys and asks. Never trust a client payload.
+- No new blocks, items, entities, or synced registry entries. They would stop players without Omen from joining.
+
+## Packages
+
+Under `com.forsakenblank.omen` in `src/main/java`:
+
+| Package | Holds |
+| --- | --- |
+| `core` | Startup order, `OwnerIds`, `ClientMode`, scheduler, text helpers |
+| `data` | Saving and loading, versioned files, IO thread |
+| `setting` | `Setting<T>`, groups, layers, presets, reset |
+| `permission` | Roles, grants, temporary grants, lockdown, `PermissionService` |
+| `feature` | `Feature`, `Ability`, `Trait`, `Tool`, registry, debuffs, costs, cooldowns |
+| `identity` | Who a player appears to be: cloak, disguise, anonymous names, life colours |
+| `command` | Command tree and argument types |
+| `net` | Payload records, handshake, rate limits |
+| `log` | Audit, life, block and punishment logs |
+| `bot` | `BotService` and the Carpet part behind it |
+| `features.<name>` | One package per feature |
+| `mixin` | Mixins, grouped by feature |
+
+Under `com.forsakenblank.omen.client` in `src/client/java`: `ui` (screens and widgets), `hud`, `net`, `state` (synced copies), `features`, `mixin`.
+
+## Feature framework
+
+A feature is one class registered in `FeatureRegistry` with an ID such as `cloak`, a name, an icon item, a kind (ability, trait or tool), its level count, its settings, and flags such as `needsClient`. Commands, permissions, settings pages, pins and audit entries are all made from that one registration. A new feature should not need edits to the UI or command code.
+
+One activation always goes through the same path:
+
+1. Panic hold, lockdown and freeze check.
+2. Permission check for that feature and level.
+3. `needsClient` check.
+4. Arena rule check (added in phase 14).
+5. Cooldown, charges and cost check.
+6. Feature's own `canActivate`.
+7. Take the cost, run it, apply "on use" debuffs, start duration and cooldown, sync to the client.
+
+`deactivate(reason)` is the only way out, and it runs on toggle, time limit, death, logout, panic, lockdown, permission loss and server stop. It must always leave the player normal. Active abilities may be restored on login through a per feature setting, off by default.
+
+## Settings
+
+- `Setting<T>` has an ID, type, default, limits, group, description and a "changes the game for everyone" flag. Types: boolean, whole number, decimal, text, choice, colour, item, item list, entity list, effect, duration, debuff list.
+- Values are looked up in layers: player, then role by priority, then server, then default. Only layers that differ are saved, so a reset just removes an entry.
+- The UI builds every settings page from this. No settings screen is written by hand.
+- Changes are checked against their limits on the server, written to the audit log, and applied at once.
+
+## Permissions
+
+A grant for a feature holds: `inherit`, `allow` or `deny`, the set of allowed levels, and `canEdit`. Order of checks:
+
+1. Owner: always allowed.
+2. Lockdown: always denied.
+3. The player's own grants.
+4. Temporary grants.
+5. Roles from highest to lowest priority, each including what it inherits. First one that says allow or deny wins.
+6. The Default role.
+7. Denied.
+
+Built in roles: Admin (everything) and Default (nothing). Results are cached per player and cleared on any change. Commands are only visible to players who can use them.
+
+## Commands
+
+- `/omen` opens the UI, or prints help without the client part.
+- Every feature: `/omen use <feature> [level] [options]`, `/omen settings <feature> ...`, `/omen reset <feature>`.
+- Admin: `/omen role`, `/omen access`, `/omen lockdown`, `/omen panic`, `/omen audit`, `/omen preset`.
+- Short names such as `/cloak`, `/voidchest`, `/spectate`, `/home`. If another mod already uses the name, skip it and log it. The `/omen` form always works.
+- Every command works from the server console where a player is not needed. Admin forms take a target player.
+
+## Saving
+
+Everything is under `<world>/omen/`, so each singleplayer world has its own.
+
+| File | Format |
+| --- | --- |
+| `settings.json`, `roles.json`, `presets/*.json`, `loadouts.json`, `teams.json`, `arenas/*.json` | JSON |
+| `players/<uuid>.json` | Grants, own settings, lives, homes, cooldowns |
+| `voidchest/<uuid>/<page>.nbt`, `snapshots/*.nbt`, arena blocks | Compressed NBT with registry aware item codecs |
+| `logs/audit/`, `logs/lives/`, `logs/punishments/` | One JSON entry per line, one file per month |
+| `logs/blocks/<dimension>/<region>/` | One JSON entry per line, split by 512x512 region, kept 30 days by default |
+
+- UI layout, pins, keybinds, themes and HUD positions belong to the client: `config/omen/client.json`.
+- Every file has a `version` number and a place for upgrades between versions.
+- Write to a temporary file, then rename. Copy data on the server thread, write on the IO thread, and flush on world save and server stop.
+- A file that cannot be read is renamed to `.broken` and reported. Never overwrite it with defaults.
+- Item storage (Void chest, team chest, snapshots) saves as soon as it closes, to prevent lost or duplicated items. Two people opening the same page share one live container.
+
+## Networking
+
+- Payload records with stream codecs, registered on both sides. IDs start with `omen:`.
+- Handshake on join sends the version and protocol number. A protocol mismatch counts as not having Omen.
+- The server sends the client only what it may see: allowed features and levels, their settings, active states, cooldown end times. Hidden information, such as a cloaked player, is never sent and then hidden on the client.
+- Every payload from a client is checked for permission, limits and rate.
+- Large lists such as logs and recipes are paged.
+
+## Identity
+
+Cloak, Disguise, anonymous names, custom names, life colours and hidden tab entries all change how a player appears. They go through one `IdentityService` that answers, for a viewer and a target: visible or not, name, colour, skin, entity type, listed or not. Order: hidden by Cloak 3, then Disguise, then RUL-13, then life colour.
+
+- Cloak 3 stops the entity being tracked for other viewers, removes the tab entry, and blocks sounds, particles and vibrations caused by the player at the server.
+- Vanilla player chat packets include the sender's UUID. When someone is hidden or disguised, send their message as a system message instead.
+- Commands and suggestions that list players must not reveal hidden ones to people who cannot see them.
+- Admins with the `see_hidden` permission see real identities.
+
+## Bots
+
+`BotService` is the only code that touches Carpet. Carpet is bundled in the jar with `include`, and its MIT licence text goes in the jar too. If Carpet cannot load, Decoy level 3 and the test dummy are refused with a message and everything else still works. Decoy levels 1 and 2 and the death replay ghost use the vanilla Mannequin entity. Bots never count towards lives, teams, polls, sleeping or player lists, never save data, and never drop copied items.
+
+## UI
+
+- Built from a small set of Omen widgets drawn with `GuiGraphics`: panel, button, toggle, slider, text field, dropdown, list, item icon, popup, context menu, tooltip. Every screen uses these.
+- Look: dark translucent panels, one accent colour, vanilla font, Minecraft items as icons. Tabs on the left, content in the middle, search at the top. All colours come from one theme class so UI-14 only has to change that.
+- Must work at GUI scales 1 to 4 and at 854x480. Long lists scroll. Escape goes back one step.
+- Server settings groups: Lives and health, Combat, Items and recipes, Enchantments, World and dimensions, Chat and messages, Names and tab list, Storage, Events, Commands, Client mode.
+- Admin pages: Players, Roles, Access, Lockdown, Moderation, Logs, Bots, Admin console.
+- UI text goes in `assets/omen/lang/en_us.json`. Messages from the server to players without Omen must include plain fallback text.
+
+## Speed
+
+- No full world or entity scans every tick. Use nearby lookups, and spread repeating work across ticks.
+- Footprints and the replay buffer use fixed size ring buffers, and only record while someone can use them.
+- Block logs, saves and exports never run on the server thread.
+- An ability nobody is using costs nothing.

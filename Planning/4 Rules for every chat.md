@@ -1,0 +1,35 @@
+# Rules for every chat
+
+## Start
+
+1. The prompt names the branch holding the previous phase. Fetch it and merge it into your own branch before anything else. New chats start from `main`, which may not have the newest work.
+2. Read `1 Features.md` (the features of your phase in full), `2 Architecture.md`, your phase in `3 Roadmap.md`, `6 API notes.md` and `7 Progress.md`. Look at the existing code before writing.
+3. If a finished phase is missing from the code, stop and say so.
+
+## While coding
+
+- Build every feature listed for the phase, completely, with all the shared extras. No stubs and no "coming later" text, except where the roadmap says a part belongs to a later phase.
+- Build only this phase. Do not add features that are not in `1 Features.md`.
+- `1 Features.md` wins over the other files. If something in it cannot be done as written, build the closest version that works, write down why in `7 Progress.md`, and tell the user.
+- Use the framework. If it is missing something, extend it there and not inside one feature.
+- Check class and method names against the real 1.21.11 code. Do not guess from older versions. `6 API notes.md` explains how.
+- Vanilla sounds only. No new blocks, items, entities or synced registries.
+- Do not weaken a server side check to make something easier.
+- No em dashes in code, comments, UI text, docs or commits.
+
+## Checking
+
+- Do not write tests, start the game or run a server. The user does all testing.
+- Do make sure it compiles, because the user needs a jar. Run `./gradlew build`. If the network blocks it, push and read the result of the GitHub Actions build on your branch, then fix any errors. If neither can be read, say plainly that the build is not confirmed.
+- Read your finished code once against each feature's description before finishing.
+
+## Finish
+
+1. Update `7 Progress.md`: tick the phase, list anything that differs from the plan, and list anything the user should know.
+2. Add useful discoveries to `6 API notes.md`.
+3. Commit and push to your branch. Do not open a pull request unless asked.
+4. In chat, keep it short:
+   - What was built and whether it compiles.
+   - Where to get the jar, and the "Try in game" list for the phase from `3 Roadmap.md`.
+   - The next prompt from `5 Prompts.md` in one code block, ready to copy, with its model and effort lines. Replace `PREVIOUS_BRANCH` with the name of the branch you pushed. Copy the rest exactly, including the part at the bottom that tells the next chat to do the same.
+5. If the user then reports bugs, fix them in the same chat, push, and paste the next prompt again.
