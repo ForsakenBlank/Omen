@@ -19,6 +19,12 @@ public final class ConsoleTab extends Tab {
 		super(Text.tr("ui.tab.console", "Console"), Items.COMMAND_BLOCK);
 	}
 
+	@Override
+	public boolean showsConsole() {
+		return true;
+	}
+
+	@Override
 	public void fill(String command) {
 		this.console.input().fill(command);
 	}

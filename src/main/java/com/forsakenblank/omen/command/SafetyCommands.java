@@ -1,7 +1,5 @@
 package com.forsakenblank.omen.command;
 
-import com.forsakenblank.omen.Omen;
-import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.log.AuditEntry;
@@ -9,7 +7,6 @@ import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.permission.LockdownService;
 
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -104,19 +101,11 @@ final class SafetyCommands {
 	}
 
 	private static void showAudit(CommandCall call, @Nullable String player, int page) {
-		OmenServer omen = call.omen();
 		int skip = (int) Math.min(Integer.MAX_VALUE, (long) (page - 1) * PAGE_SIZE);
 		// One more than fits, to know if there is a next page.
-		CompletableFuture<List<AuditEntry>> reading = omen.audit.read(player, skip, PAGE_SIZE + 1);
-		Runnable answer = omen.console.later(() -> {
-			if (reading.isCompletedExceptionally()) {
-				Omen.LOGGER.error("Could not read the audit log", reading.exceptionNow());
-				CommandCall.fail(call.context().getSource(), Text.tr("audit.failed", "The audit log could not be read. The server log has the details."));
-			} else {
-				showAudit(call, player, page, reading.join());
-			}
-		});
-		reading.whenComplete((entries, error) -> omen.server.execute(answer));
+		CommandTools.whenRead(call, call.omen().audit.read(player, skip, PAGE_SIZE + 1),
+			Text.tr("audit.failed", "The audit log could not be read. The server log has the details."),
+			entries -> showAudit(call, player, page, entries));
 	}
 
 	private static void showAudit(CommandCall call, @Nullable String player, int page, List<AuditEntry> entries) {

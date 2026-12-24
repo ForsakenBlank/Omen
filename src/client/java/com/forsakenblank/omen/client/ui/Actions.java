@@ -7,6 +7,15 @@ import com.forsakenblank.omen.client.state.PinTarget;
 import com.forsakenblank.omen.client.ui.home.AskPopup;
 import com.forsakenblank.omen.client.ui.layer.ConfirmPopup;
 import com.forsakenblank.omen.client.ui.layer.UiScreen;
+import com.forsakenblank.omen.client.ui.page.AccessPage;
+import com.forsakenblank.omen.client.ui.page.AdminConsolePage;
+import com.forsakenblank.omen.client.ui.page.AuditPage;
+import com.forsakenblank.omen.client.ui.page.LockdownPage;
+import com.forsakenblank.omen.client.ui.page.PlayersPage;
+import com.forsakenblank.omen.client.ui.page.PresetsPage;
+import com.forsakenblank.omen.client.ui.page.RolesPage;
+import com.forsakenblank.omen.client.ui.page.SettingsPage;
+import com.forsakenblank.omen.client.ui.tab.Tab;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.feature.Feature;
@@ -41,27 +50,50 @@ public final class Actions {
 		return access == null || Levels.has(access.levels(), feature.defaultLevel()) ? feature.defaultLevel() : Levels.highest(access.levels());
 	}
 
-	public static void openPage(SettingPage page) {
+	/** Opens a page on top of what is shown now. Escape goes back. */
+	public static void open(Tab page) {
 		if (UiScreen.current() instanceof OmenScreen screen) {
-			screen.showConsole();
-			Console.run("/omen settings " + page.id());
+			screen.open(page);
 		}
 	}
 
-	public static void openTool(AdminTool tool) {
-		if (!(UiScreen.current() instanceof OmenScreen screen)) {
-			return;
+	/** Goes back from a page to where it was opened. */
+	public static void back() {
+		if (UiScreen.current() instanceof OmenScreen screen) {
+			screen.back();
 		}
+	}
 
+	/** Gives everything its place again, after the buttons at the top of a page changed. */
+	public static void rearrange() {
+		if (UiScreen.current() instanceof OmenScreen screen) {
+			screen.rearrange();
+		}
+	}
+
+	/** Asks if the player is sure about something that takes things away. */
+	public static void confirm(Component title, Component question, Component yes, Runnable action) {
+		UiScreen.show(new ConfirmPopup(title, question).choice(yes, UiButton.Look.DANGER, action));
+	}
+
+	public static void openPage(SettingPage page) {
+		open(new SettingsPage(page));
+	}
+
+	public static void openTool(AdminTool tool) {
 		switch (tool) {
+			case PLAYERS -> open(new PlayersPage());
+			case ROLES -> open(new RolesPage());
+			case ACCESS -> open(AccessPage.empty());
+			case LOCKDOWN -> open(new LockdownPage());
 			case PANIC -> UiScreen.show(panicPopup());
-			case AUDIT -> {
-				screen.showConsole();
-				Console.run("/" + tool.command());
-			}
-			case ROLES, ACCESS, LOCKDOWN, USE_FOR -> {
-				screen.showConsole();
-				screen.fillConsole("/" + tool.command() + " ");
+			case PRESETS -> open(new PresetsPage());
+			case AUDIT -> open(new AuditPage());
+			case CONSOLE -> open(new AdminConsolePage());
+			case USE_FOR -> {
+				if (UiScreen.current() instanceof OmenScreen screen) {
+					screen.fillConsole("/omen usefor ");
+				}
 			}
 		}
 	}

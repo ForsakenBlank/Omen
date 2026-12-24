@@ -41,6 +41,19 @@ public final class SettingLayer {
 		return List.copyOf(this.values.keySet());
 	}
 
+	/** How many values this version of Omen cannot use. */
+	public int unusable() {
+		return this.unusable.size();
+	}
+
+	/** Another layer with the same values. */
+	public SettingLayer copy() {
+		SettingLayer copy = new SettingLayer();
+		copy.values.putAll(this.values);
+		copy.unusable.putAll(this.unusable);
+		return copy;
+	}
+
 	public void clear() {
 		this.values.clear();
 		this.unusable.clear();

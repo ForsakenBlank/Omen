@@ -57,15 +57,17 @@ public final class HomeTab extends Tab {
 		return List.of(this.organiseButton, this.addButton);
 	}
 
+	@Override
 	public boolean showsConsole() {
 		return this.console.visible;
 	}
 
+	@Override
 	public void fill(String command) {
 		this.console.input().fill(command);
 	}
 
-	/** The way to the mini command line, for giving it the keyboard. */
+	@Override
 	public List<GuiEventListener> consoleFocus() {
 		return List.of(this, this.console, this.console.input());
 	}

@@ -1,0 +1,214 @@
+package com.forsakenblank.omen.net.view;
+
+import com.forsakenblank.omen.permission.Grant;
+import com.forsakenblank.omen.setting.SettingType;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
+
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+
+/** Something on the server that is shown in the UI. Made by {@link ViewService}, and only holds what the player may see. */
+public sealed interface View {
+	StreamCodec<RegistryFriendlyByteBuf, View> CODEC = ByteBufCodecs.VAR_INT.<RegistryFriendlyByteBuf>cast().dispatch(View::number, View::codec);
+
+	/** Tells the kinds apart in a packet. */
+	private int number() {
+		return switch (this) {
+			case Refused view -> 0;
+			case Settings view -> 1;
+			case Players view -> 2;
+			case Roles view -> 3;
+			case OfAccess view -> 4;
+			case Audit view -> 5;
+			case Presets view -> 6;
+		};
+	}
+
+	private static StreamCodec<? super RegistryFriendlyByteBuf, ? extends View> codec(int number) {
+		return switch (number) {
+			case 0 -> Refused.CODEC;
+			case 1 -> Settings.CODEC;
+			case 2 -> Players.CODEC;
+			case 3 -> Roles.CODEC;
+			case 4 -> OfAccess.CODEC;
+			case 5 -> Audit.CODEC;
+			case 6 -> Presets.CODEC;
+			default -> throw new DecoderException("Unknown view " + number);
+		};
+	}
+
+	/** It cannot be shown, such as when the player lost access or the role was deleted. */
+	record Refused(Component reason) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Refused> CODEC = StreamCodec.composite(
+			ComponentSerialization.TRUSTED_STREAM_CODEC, Refused::reason,
+			Refused::new);
+	}
+
+	/**
+	 * @param values  by setting key and written as text
+	 * @param changed the keys of the settings that have a value of their own here
+	 */
+	record Settings(boolean canEdit, Map<String, String> values, List<String> changed) implements View {
+		private static final StreamCodec<ByteBuf, Settings> CODEC = StreamCodec.composite(
+			ByteBufCodecs.BOOL, Settings::canEdit,
+			ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.stringUtf8(SettingType.MAX_TEXT)), Settings::values,
+			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), Settings::changed,
+			Settings::new);
+	}
+
+	/** @param roles every role, from the highest priority to the lowest */
+	record Players(List<PlayerInfo> players, List<RoleTag> roles) implements View {
+		private static final StreamCodec<ByteBuf, Players> CODEC = StreamCodec.composite(
+			PlayerInfo.CODEC.apply(ByteBufCodecs.list()), Players::players,
+			RoleTag.CODEC.apply(ByteBufCodecs.list()), Players::roles,
+			Players::new);
+	}
+
+	/**
+	 * @param version the Omen version on their game, or empty
+	 * @param roles   the IDs of their roles, without Default
+	 */
+	record PlayerInfo(UUID id, String name, boolean online, boolean owner, String version, List<String> roles, Optional<LockInfo> lock) {
+		private static final StreamCodec<ByteBuf, PlayerInfo> CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, PlayerInfo::id,
+			ByteBufCodecs.STRING_UTF8, PlayerInfo::name,
+			ByteBufCodecs.BOOL, PlayerInfo::online,
+			ByteBufCodecs.BOOL, PlayerInfo::owner,
+			ByteBufCodecs.STRING_UTF8, PlayerInfo::version,
+			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), PlayerInfo::roles,
+			ByteBufCodecs.optional(LockInfo.CODEC), PlayerInfo::lock,
+			PlayerInfo::new);
+	}
+
+	/** @param since in milliseconds */
+	record LockInfo(String by, long since) {
+		private static final StreamCodec<ByteBuf, LockInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, LockInfo::by,
+			ByteBufCodecs.VAR_LONG, LockInfo::since,
+			LockInfo::new);
+	}
+
+	record RoleTag(String id, String name, int colour) {
+		private static final StreamCodec<ByteBuf, RoleTag> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, RoleTag::id,
+			ByteBufCodecs.STRING_UTF8, RoleTag::name,
+			ByteBufCodecs.INT, RoleTag::colour,
+			RoleTag::new);
+
+		public MutableComponent displayName() {
+			return Component.literal(this.name).withColor(this.colour);
+		}
+	}
+
+	/** From the highest priority to the lowest. */
+	record Roles(List<RoleInfo> roles) implements View {
+		private static final StreamCodec<ByteBuf, Roles> CODEC = StreamCodec.composite(
+			RoleInfo.CODEC.apply(ByteBufCodecs.list()), Roles::roles,
+			Roles::new);
+	}
+
+	/** @param inherits the IDs of the roles it copies */
+	record RoleInfo(RoleTag tag, List<String> inherits, List<Member> members) {
+		private static final StreamCodec<ByteBuf, RoleInfo> CODEC = StreamCodec.composite(
+			RoleTag.CODEC, RoleInfo::tag,
+			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), RoleInfo::inherits,
+			Member.CODEC.apply(ByteBufCodecs.list()), RoleInfo::members,
+			RoleInfo::new);
+	}
+
+	record Member(UUID id, String name) {
+		private static final StreamCodec<ByteBuf, Member> CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, Member::id,
+			ByteBufCodecs.STRING_UTF8, Member::name,
+			Member::new);
+	}
+
+	/**
+	 * The permissions of a role or player.
+	 *
+	 * @param name   who it is about. Empty when nothing is chosen yet
+	 * @param fixed  true for the owner, who always has everything
+	 * @param own    what is set on the role or player itself
+	 * @param result what counts in the end
+	 * @param roles  every role, for choosing another one
+	 */
+	record OfAccess(Component name, boolean fixed, Map<String, Grant> own, Map<String, Result> result, List<RoleTag> roles) implements View {
+		private static final StreamCodec<ByteBuf, Grant> GRANT_CODEC = StreamCodec.composite(
+			ByteBufCodecs.BOOL, Grant::allow,
+			ByteBufCodecs.VAR_INT, Grant::levels,
+			ByteBufCodecs.BOOL, Grant::edit,
+			Grant::new);
+		private static final StreamCodec<RegistryFriendlyByteBuf, OfAccess> CODEC = StreamCodec.composite(
+			ComponentSerialization.TRUSTED_STREAM_CODEC, OfAccess::name,
+			ByteBufCodecs.BOOL, OfAccess::fixed,
+			ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, GRANT_CODEC), OfAccess::own,
+			ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, Result.CODEC), OfAccess::result,
+			RoleTag.CODEC.apply(ByteBufCodecs.list()), OfAccess::roles,
+			OfAccess::new);
+	}
+
+	/** @param source what decided it */
+	record Result(boolean allowed, int levels, boolean edit, Component source) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Result> CODEC = StreamCodec.composite(
+			ByteBufCodecs.BOOL, Result::allowed,
+			ByteBufCodecs.VAR_INT, Result::levels,
+			ByteBufCodecs.BOOL, Result::edit,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, Result::source,
+			Result::new);
+	}
+
+	/**
+	 * @param entries newest first
+	 * @param more    if there are older ones
+	 */
+	record Audit(List<AuditLine> entries, boolean more) implements View {
+		private static final StreamCodec<ByteBuf, Audit> CODEC = StreamCodec.composite(
+			AuditLine.CODEC.apply(ByteBufCodecs.list()), Audit::entries,
+			ByteBufCodecs.BOOL, Audit::more,
+			Audit::new);
+	}
+
+	/** @param time in milliseconds */
+	record AuditLine(long time, String actor, String action, String target, String before, String after) {
+		private static final StreamCodec<ByteBuf, AuditLine> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_LONG, AuditLine::time,
+			ByteBufCodecs.STRING_UTF8, AuditLine::actor,
+			ByteBufCodecs.STRING_UTF8, AuditLine::action,
+			ByteBufCodecs.STRING_UTF8, AuditLine::target,
+			ByteBufCodecs.STRING_UTF8, AuditLine::before,
+			ByteBufCodecs.STRING_UTF8, AuditLine::after,
+			AuditLine::new);
+	}
+
+	record Presets(List<PresetInfo> presets) implements View {
+		private static final StreamCodec<ByteBuf, Presets> CODEC = StreamCodec.composite(
+			PresetInfo.CODEC.apply(ByteBufCodecs.list()), Presets::presets,
+			Presets::new);
+	}
+
+	/**
+	 * @param settings    how many settings in it differ from the defaults
+	 * @param differences how many settings change when it is used now
+	 */
+	record PresetInfo(String id, String name, int settings, int differences) {
+		private static final StreamCodec<ByteBuf, PresetInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, PresetInfo::id,
+			ByteBufCodecs.STRING_UTF8, PresetInfo::name,
+			ByteBufCodecs.VAR_INT, PresetInfo::settings,
+			ByteBufCodecs.VAR_INT, PresetInfo::differences,
+			PresetInfo::new);
+	}
+}

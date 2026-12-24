@@ -5,9 +5,11 @@ import com.forsakenblank.omen.client.state.ClientData;
 import com.forsakenblank.omen.client.state.Pin;
 import com.forsakenblank.omen.client.state.PinTarget;
 import com.forsakenblank.omen.client.ui.Area;
+import com.forsakenblank.omen.client.ui.Picture;
 import com.forsakenblank.omen.client.ui.Theme;
 import com.forsakenblank.omen.client.ui.layer.Popup;
 import com.forsakenblank.omen.client.ui.layer.UiScreen;
+import com.forsakenblank.omen.client.ui.pick.ItemPopup;
 import com.forsakenblank.omen.client.ui.widget.Dropdown;
 import com.forsakenblank.omen.client.ui.widget.Form;
 import com.forsakenblank.omen.client.ui.widget.Group;
@@ -177,7 +179,7 @@ final class PinPopup extends Popup {
 		private static final int HEIGHT = 20;
 		private static final int GAP = 4;
 
-		private final UiButton pick = this.add(new UiButton(Component.empty(), () -> UiScreen.show(new ItemPopup(item ->
+		private final UiButton pick = this.add(new UiButton(Component.empty(), () -> UiScreen.show(new ItemPopup(Text.tr("ui.item.title", "Pick an icon"), item ->
 			this.set(BuiltInRegistries.ITEM.getKey(item))))));
 		private final UiButton reset = this.add(new UiButton(Text.tr("ui.default", "Default"), () -> this.set(null)));
 
@@ -189,7 +191,7 @@ final class PinPopup extends Popup {
 		private void set(@Nullable Identifier id) {
 			PinPopup.this.customIcon = id;
 			Item item = id == null ? PinPopup.this.pin.target.icon() : BuiltInRegistries.ITEM.getOptional(id).orElseGet(PinPopup.this.pin.target::icon);
-			this.pick.icon(item);
+			this.pick.picture(Picture.of(item));
 			this.pick.setMessage(new ItemStack(item).getHoverName());
 			this.reset.active = id != null;
 		}

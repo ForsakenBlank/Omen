@@ -1,12 +1,15 @@
 package com.forsakenblank.omen.core;
 
+import com.forsakenblank.omen.features.hearts.MaxHearts;
 import com.forsakenblank.omen.setting.ChoiceType;
 import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.SettingPage;
 import com.forsakenblank.omen.setting.SettingRegistry;
+import com.forsakenblank.omen.setting.WholeType;
 
 /** Server settings that do not belong to one feature. */
 public final class ServerSettings {
+	public static final SettingPage LIVES_PAGE = SettingPage.server("lives", "Lives and health");
 	private static final SettingPage CLIENT_MODE_PAGE = SettingPage.server("client_mode", "Client mode");
 
 	public static final Setting<ClientMode> CLIENT_MODE = CLIENT_MODE_PAGE.group("joining", "Joining").add(
@@ -16,10 +19,19 @@ public final class ServerSettings {
 			.gameWide()
 			.onChange(omen -> omen.handshake.applyMode()));
 
+	/** 0 is no limit. Use {@link MaxHearts#limit} to get it as health. */
+	public static final Setting<Integer> MAX_HEARTS = LIVES_PAGE.group("health", "Health").add(
+		Setting.of("max_hearts", new WholeType(0, MaxHearts.MOST), 0)
+			.name("Max hearts")
+			.describe("Nobody can have more hearts than this, whatever they get from anywhere. Golden hearts count too. 0 is no limit.")
+			.gameWide()
+			.onChange(MaxHearts::refreshAll));
+
 	private ServerSettings() {
 	}
 
 	public static void register() {
+		SettingRegistry.register(LIVES_PAGE);
 		SettingRegistry.register(CLIENT_MODE_PAGE);
 	}
 }

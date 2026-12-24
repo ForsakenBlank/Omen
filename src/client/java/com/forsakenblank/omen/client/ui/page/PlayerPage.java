@@ -1,0 +1,111 @@
+package com.forsakenblank.omen.client.ui.page;
+
+import com.forsakenblank.omen.client.console.Console;
+import com.forsakenblank.omen.client.state.ClientState;
+import com.forsakenblank.omen.client.state.Watching;
+import com.forsakenblank.omen.client.ui.Actions;
+import com.forsakenblank.omen.client.ui.Area;
+import com.forsakenblank.omen.client.ui.Picture;
+import com.forsakenblank.omen.client.ui.Theme;
+import com.forsakenblank.omen.client.ui.widget.EntryRow;
+import com.forsakenblank.omen.client.ui.widget.Heading;
+import com.forsakenblank.omen.client.ui.widget.Label;
+import com.forsakenblank.omen.client.ui.widget.RowList;
+import com.forsakenblank.omen.client.ui.widget.Toggle;
+import com.forsakenblank.omen.client.ui.widget.UiButton;
+import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.net.view.View;
+import com.forsakenblank.omen.net.view.WatchPayload;
+import com.forsakenblank.omen.permission.AdminTool;
+import com.forsakenblank.omen.permission.Role;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Items;
+
+/** One player: their roles, their access, and the lockdown switch. */
+public final class PlayerPage extends ViewPage<View.Players> {
+	private final String target;
+	private final RowList rows = this.add(new RowList(Component.empty()));
+
+	/** @param target a name or UUID */
+	public PlayerPage(String target) {
+		super(AdminTool.PLAYERS.displayName(), Items.PLAYER_HEAD, View.Players.class);
+		this.target = target;
+	}
+
+	@Override
+	public Component name() {
+		return this.view() == null ? super.name() : Text.plain(this.view().players().getFirst().name());
+	}
+
+	@Override
+	public boolean visible() {
+		return ClientState.has(AdminTool.PLAYERS.node());
+	}
+
+	@Override
+	protected void watch() {
+		Watching.watch(WatchPayload.Kind.PLAYER, this.target, 1);
+	}
+
+	/** What the player who looks at this has access to changed. */
+	@Override
+	public void refresh() {
+		if (this.view() != null) {
+			this.show(this.view());
+		}
+	}
+
+	@Override
+	protected void show(View.Players view) {
+		View.PlayerInfo player = view.players().getFirst();
+		String argument = PageTexts.argument(player.id(), player.name());
+		List<AbstractWidget> all = new ArrayList<>();
+		all.add(new EntryRow(Picture.ofPlayer(player.id()), Text.plain(player.name()), PageTexts.describe(player, view.roles())));
+
+		if (player.online()) {
+			all.add(new Label(player.version().isEmpty()
+				? Text.tr("ui.player.no_omen", "They do not have Omen on their own game, so they can only use commands.")
+				: Text.tr("ui.player.version", "They have Omen %s on their own game.", player.version())).colour(Theme.textMuted()));
+		}
+
+		if (player.owner()) {
+			all.add(new Label(Text.tr("access.info_owner", "This is the owner, who can always use everything.")).colour(Theme.textMuted()));
+		}
+
+		if (ClientState.has(AdminTool.ACCESS.node())) {
+			all.add(new EntryRow(AdminTool.ACCESS.icon(), Text.tr("ui.player.access", "Access"), Text.tr("ui.player.access.description", "What this player can use, with their own abilities and traits."))
+				.button(new UiButton(Text.tr("ui.open", "Open"), () -> Actions.open(AccessPage.ofPlayer(player.id())))));
+		}
+
+		if (ClientState.has(AdminTool.LOCKDOWN.node())) {
+			boolean locked = player.lock().isPresent();
+			Toggle toggle = new Toggle(AdminTool.LOCKDOWN.displayName(), () -> locked, on -> Console.run("/omen lockdown " + argument + (on ? "" : " off")));
+			toggle.active = !player.owner();
+			all.add(new EntryRow(AdminTool.LOCKDOWN.icon(), AdminTool.LOCKDOWN.displayName(),
+				player.lock().map(PageTexts::describe).orElseGet(AdminTool.LOCKDOWN::description))
+				.button(toggle, Toggle.WIDTH));
+		}
+
+		if (ClientState.has(AdminTool.ROLES.node())) {
+			all.add(new Heading(Text.tr("ui.player.roles", "Roles")));
+			view.roles().stream().filter(role -> !role.id().equals(Role.DEFAULT)).forEach(role -> {
+				boolean has = player.roles().contains(role.id());
+				all.add(new EntryRow(Items.NAME_TAG, role.displayName(), Text.plain(role.id()))
+					.on(() -> has)
+					.button(new Toggle(role.displayName(), () -> has, on -> Console.run("/omen role " + (on ? "add " : "remove ") + role.id() + " " + argument)), Toggle.WIDTH));
+			});
+		}
+
+		this.rows.setRows(all);
+	}
+
+	@Override
+	protected void arrangeBody(Area area) {
+		put(this.rows, area);
+	}
+}

@@ -56,9 +56,15 @@ public abstract class ListView<T> extends AbstractWidget {
 	}
 
 	public final void setEntries(List<T> entries) {
-		this.entries = List.copyOf(entries);
+		this.updateEntries(entries);
 		this.selected = 0;
 		this.scroller.moveTo(0);
+	}
+
+	/** Changes the entries without scrolling back to the top. */
+	public final void updateEntries(List<T> entries) {
+		this.entries = List.copyOf(entries);
+		this.selected = Math.max(0, Math.min(this.selected, entries.size() - 1));
 	}
 
 	public final int heightFor(int count) {

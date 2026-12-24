@@ -10,7 +10,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /** A player runs a command from the Omen console, without a slash. They need the same access as when typing it in chat. */
 public record RunPayload(String command) implements CustomPacketPayload {
-	public static final int MAX_LENGTH = 1024;
+	/** Long enough for a setting that is a long list of items. */
+	public static final int MAX_LENGTH = 8192;
 
 	public static final Type<RunPayload> TYPE = new Type<>(Omen.id("run"));
 	public static final StreamCodec<ByteBuf, RunPayload> CODEC = StreamCodec.composite(

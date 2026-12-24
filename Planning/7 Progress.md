@@ -4,7 +4,7 @@ Tick a phase when it is finished and pushed.
 
 - [x] Phase 1: Foundation
 - [x] Phase 2: Interface, Home and Console
-- [ ] Phase 3: Settings and Admin pages
+- [x] Phase 3: Settings and Admin pages
 - [ ] Phase 4: Cloak, Disguise and identity
 - [ ] Phase 5: Movement
 - [ ] Phase 6: Combat and survival
@@ -63,8 +63,31 @@ What to know:
 - When the window gets too small for where a pin was put, the pin moves to the next free place, and goes back when there is room again.
 - Owners see the Abilities and Traits tabs while they are empty. Others only see them once they have something in there. Tools are listed in the Abilities tab.
 
-Until phase 3:
-
-- Open on a settings page prints the settings in the Console, where they can be clicked to change them. Open on an admin tool types its command in the Console, or shows the audit log. The panic button works fully, with a question first.
-
 Cannot be tried before phase 4, because there are no abilities yet: pins for abilities and traits, "Ask me each time", and the icons for active abilities and cooldowns on the game screen.
+
+### Phase 3: Settings and Admin pages
+
+Branch: `claude/gracious-curie-1e19ip`. It builds on GitHub Actions and locally. Nothing was tried in game yet.
+
+What to know:
+
+- Server and players need this same build, because the network protocol number went up to 3.
+- Pages open on top of a tab. The `<` button or Escape goes back.
+- Open pages follow along. When another admin or a command changes something, it shows right away. Only the audit log stays as it is while reading, because new entries would move everything. The admin console does follow along.
+- Fields for settings and names send with Enter, or by clicking somewhere else. Escape puts the old value back. The `+` and `-` buttons go up by ten with Shift.
+- Every change in the UI still runs as a command, so the console and the audit log show it. Only exporting and importing presets is not a command, because the file is on the player's own computer. Both are in the audit log.
+- Max hearts is under Server settings, Lives and health. It starts at 0, which is no limit, because the plan did not name a default.
+- Red and golden hearts count together for Max hearts. At full health a golden apple gives no golden hearts when the limit is reached, and healing takes golden hearts away again when both together go above it.
+- A preset has every setting of the server, with those of abilities and traits. Values that were set for one role or player are not in it and do not change. Switching needs access to every settings page that changes.
+- Exported presets go to `config/omen/presets` in the game folder. Importing always makes a new preset and never replaces one.
+- New permissions: `admin.players`, `admin.presets` and `admin.console`.
+
+Different from the plan, or decided here:
+
+- The Admin console shows what admins do while it happens, with a console under it. The plan only named it, and says that phase 12 also writes warnings there.
+- Priority and inheritance of roles can be seen but not changed in the UI, and settings pages have no choice for one role or player. Both are planned for phase 13. The commands for them work.
+- Settings pages of abilities and traits can switch between "For everyone" and "Only for me". Who can only use something sees its settings without being able to change them.
+- `/omen reset` can end with `me`, for the player's own values. This was needed for the reset buttons of players who can edit a feature.
+- A setting that is set to its default value on the server counts as not changed.
+
+Cannot be tried before phase 4, because there are no abilities yet: level ticks, use or edit, the debuff editor, and "Only for me".

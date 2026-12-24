@@ -13,7 +13,7 @@ import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
 
-import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
 
 /** Answers who may do what. Answers are remembered until anything about access changes. */
 public final class PermissionService {
@@ -66,18 +66,33 @@ public final class PermissionService {
 		}
 
 		for (Role role : this.omen.roles.of(player)) {
-			for (Role source : this.omen.roles.withInherited(role)) {
-				Grant grant = source.grants.decide(node);
+			Access access = this.ofRole(role, node);
 
-				if (grant != null) {
-					Component from = source == role
-						? Text.tr("access.role", "the role %s", role.displayName())
-						: Text.tr("access.inherited", "the role %s, which inherits %s", role.displayName(), source.displayName());
-					return Access.from(grant, from);
-				}
+			if (access != null) {
+				return access;
 			}
 		}
 
+		return nothing();
+	}
+
+	/** What a role says about a permission, itself or through what it inherits. Null when it says nothing, and then the next role decides. */
+	public @Nullable Access ofRole(Role role, String node) {
+		for (Role source : this.omen.roles.withInherited(role)) {
+			Grant grant = source.grants.decide(node);
+
+			if (grant != null) {
+				return Access.from(grant, source == role
+					? Text.tr("access.role", "the role %s", role.displayName())
+					: Text.tr("access.inherited", "the role %s, which inherits %s", role.displayName(), source.displayName()));
+			}
+		}
+
+		return null;
+	}
+
+	/** The answer when nothing says anything about a permission. */
+	public static Access nothing() {
 		return new Access(false, Levels.NONE, false, Text.tr("access.nothing", "nothing giving it"));
 	}
 

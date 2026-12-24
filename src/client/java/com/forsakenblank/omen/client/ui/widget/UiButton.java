@@ -2,6 +2,7 @@ package com.forsakenblank.omen.client.ui.widget;
 
 import com.forsakenblank.omen.client.ui.Area;
 import com.forsakenblank.omen.client.ui.Draw;
+import com.forsakenblank.omen.client.ui.Picture;
 import com.forsakenblank.omen.client.ui.Theme;
 
 import java.util.function.BooleanSupplier;
@@ -12,7 +13,6 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 
 import org.jspecify.annotations.Nullable;
 
@@ -25,7 +25,7 @@ public class UiButton extends AbstractButton {
 	private final Runnable action;
 	private Look look = Look.NORMAL;
 	private BooleanSupplier selected = () -> false;
-	private @Nullable Item icon;
+	private @Nullable Picture picture;
 
 	public UiButton(Component label, Runnable action) {
 		super(0, 0, 0, HEIGHT, label);
@@ -51,8 +51,8 @@ public class UiButton extends AbstractButton {
 		return this;
 	}
 
-	public UiButton icon(@Nullable Item icon) {
-		this.icon = icon;
+	public UiButton picture(@Nullable Picture picture) {
+		this.picture = picture;
 		return this;
 	}
 
@@ -63,7 +63,7 @@ public class UiButton extends AbstractButton {
 
 	/** The width that fits its text. */
 	public int preferredWidth() {
-		int icon = this.icon == null ? 0 : Draw.ICON_SIZE + ICON_GAP;
+		int icon = this.picture == null ? 0 : Draw.ICON_SIZE + ICON_GAP;
 		return Draw.font().width(this.getMessage()) + 2 * PADDING + icon;
 	}
 
@@ -97,10 +97,10 @@ public class UiButton extends AbstractButton {
 		int colour = this.active ? Theme.text() : Theme.textDisabled();
 		int textY = area.y() + (area.height() - Draw.TEXT_HEIGHT) / 2;
 
-		if (this.icon == null) {
+		if (this.picture == null) {
 			Draw.centredText(graphics, this.getMessage(), area.x() + area.width() / 2, textY, area.width() - 4, colour);
 		} else {
-			Draw.icon(graphics, this.icon, area.x() + PADDING, area.y() + (area.height() - Draw.ICON_SIZE) / 2);
+			this.picture.draw(graphics, area.x() + PADDING, area.y() + (area.height() - Draw.ICON_SIZE) / 2);
 			int textX = area.x() + PADDING + Draw.ICON_SIZE + ICON_GAP;
 			Draw.text(graphics, this.getMessage(), textX, textY, area.right() - 2 - textX, colour);
 		}

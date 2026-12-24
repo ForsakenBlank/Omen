@@ -52,21 +52,40 @@ public final class OmenScreen extends UiScreen {
 		this.frame.show(this.frame.console);
 	}
 
+	/** Opens a page on top of what is shown now. Escape goes back. */
+	public void open(Tab page) {
+		this.frame.open(page);
+	}
+
+	/** Goes back from a page to where it was opened. */
+	public void back() {
+		this.frame.back();
+	}
+
+	void rearrange() {
+		this.frame.rearrange();
+	}
+
 	/** Puts a command in the console that is on screen, or else in the Console tab. */
 	@Override
 	public void fillConsole(String command) {
-		if (this.frame.current == this.frame.home && this.frame.home.showsConsole()) {
-			this.frame.home.fill(command);
-			this.frame.focusOn(this.frame.home.consoleFocus());
-		} else {
+		if (!this.frame.current.showsConsole()) {
 			this.showConsole();
-			this.frame.console.fill(command);
 		}
+
+		this.frame.current.fill(command);
+		this.frame.focusOn(this.frame.current.consoleFocus());
 	}
 
 	@Override
 	public boolean showsConsole() {
-		return this.frame.current == this.frame.console || this.frame.current == this.frame.home && this.frame.home.showsConsole();
+		return this.frame.current.showsConsole();
+	}
+
+	@Override
+	public void removed() {
+		this.frame.leave();
+		super.removed();
 	}
 
 	/** The key that opens this also closes it, unless the player is typing. */
@@ -101,6 +120,9 @@ public final class OmenScreen extends UiScreen {
 		private final ConsoleTab console = new ConsoleTab();
 		private final List<Tab> tabs = List.of(this.home, this.console, FeatureTab.abilities(), FeatureTab.traits(), new SettingsTab(), new AdminTab());
 		private final List<TabButton> tabButtons = new ArrayList<>();
+		/** Where the open page was opened from, with the tab first. Empty while a tab itself is shown. */
+		private final List<Tab> trail = new ArrayList<>();
+		private final UiButton backButton = new UiButton(Text.plain("<"), this::back).hint(Text.tr("ui.back", "Back"));
 		private Tab current = this.home;
 		private Area window = Area.NOTHING;
 		private boolean wide;
@@ -112,17 +134,62 @@ public final class OmenScreen extends UiScreen {
 		}
 
 		private void show(Tab tab) {
+			this.trail.clear();
+			this.change(tab);
+		}
+
+		private void open(Tab page) {
+			this.trail.add(this.current);
+			this.change(page);
+		}
+
+		/** Gives false when no page is open on top of a tab. */
+		private boolean back() {
+			if (this.trail.isEmpty()) {
+				return false;
+			}
+
+			this.change(this.trail.removeLast());
+			return true;
+		}
+
+		private void change(Tab tab) {
 			if (tab != this.current) {
+				// Taking the keyboard away also sends what was typed in a field.
 				this.remove(this.current);
 				this.current.buttons().forEach(this::remove);
+				this.current.closed();
 				this.current = tab;
 				this.add(tab);
 				tab.buttons().forEach(this::add);
-				this.rearrange();
+				this.remove(this.backButton);
+
+				if (!this.trail.isEmpty()) {
+					this.add(this.backButton);
+				}
+
+				tab.opened();
 				tab.refresh();
+				this.rearrange();
 			}
 
 			this.focusOn(tab.startFocus());
+		}
+
+		/** The screen closes. */
+		private void leave() {
+			this.setFocused(null);
+			this.current.closed();
+		}
+
+		/** The tab on the left that the player is in. */
+		private Tab root() {
+			return this.trail.isEmpty() ? this.current : this.trail.getFirst();
+		}
+
+		@Override
+		protected boolean escape() {
+			return super.escape() || this.back();
 		}
 
 		private void focusOn(List<GuiEventListener> path) {
@@ -141,13 +208,16 @@ public final class OmenScreen extends UiScreen {
 				}
 			}
 
-			this.rearrange();
+			// Losing access to a page goes back to the last one that can still be used.
+			while (!this.current.visible() && this.back()) {
+			}
 
-			if (this.current.visible()) {
-				this.current.refresh();
-			} else {
+			if (!this.current.visible()) {
 				this.show(this.home);
 			}
+
+			this.current.refresh();
+			this.rearrange();
 		}
 
 		@Override
@@ -180,14 +250,25 @@ public final class OmenScreen extends UiScreen {
 			int x = this.window.right() - 3;
 			List<UiButton> buttons = this.current.buttons();
 
+			Group.put(this.backButton, this.titleX(), this.window.y() + 3, this.backButton.preferredWidth(), UiButton.HEIGHT);
+
 			for (int i = buttons.size() - 1; i >= 0; i--) {
 				UiButton button = buttons.get(i);
+
+				if (!button.visible) {
+					continue;
+				}
+
 				x -= button.preferredWidth();
 				Group.put(button, x, this.window.y() + 3, button.preferredWidth(), UiButton.HEIGHT);
 				x -= 3;
 			}
 
 			Group.put(this.current, this.window.cutTop(HEADER_HEIGHT).cutLeft(tabsWidth).inset(PADDING));
+		}
+
+		private int titleX() {
+			return this.window.x() + (this.wide ? WIDE_TABS : 0) + PADDING;
 		}
 
 		@Override
@@ -201,19 +282,19 @@ public final class OmenScreen extends UiScreen {
 			graphics.fill(this.window.x() + tabsWidth, headerBottom, this.window.x() + tabsWidth + 1, this.window.bottom() - 1, Theme.line());
 
 			int textY = this.window.y() + 7;
-			int titleX = this.window.x() + (this.wide ? tabsWidth : 0) + PADDING;
+			int titleX = this.titleX() + (this.trail.isEmpty() ? 0 : this.backButton.getWidth() + 5);
+			int titleEnd = this.current.buttons().stream().filter(button -> button.visible).mapToInt(UiButton::getX).min().orElse(this.window.right()) - 6;
 
 			if (this.wide) {
 				graphics.drawString(Draw.font(), "Omen", this.window.x() + 8, textY, Theme.accent());
 				Draw.text(graphics, Text.plain(Omen.version()), this.window.x() + 38, textY, tabsWidth - 42, Theme.textMuted());
 			}
 
-			graphics.drawString(Draw.font(), this.current.name(), titleX, textY, Theme.text());
+			Draw.text(graphics, this.current.name(), titleX, textY, titleEnd - titleX, Theme.text());
 
 			if (!ClientState.connected()) {
 				int x = titleX + Draw.font().width(this.current.name()) + 10;
-				int right = this.current.buttons().stream().mapToInt(UiButton::getX).min().orElse(this.window.right()) - 6;
-				Draw.text(graphics, Text.tr("ui.not_connected", "This server does not have the same Omen"), x, textY, right - x, Theme.bad());
+				Draw.text(graphics, Text.tr("ui.not_connected", "This server does not have the same Omen"), x, textY, titleEnd - x, Theme.bad());
 			}
 		}
 
@@ -238,7 +319,7 @@ public final class OmenScreen extends UiScreen {
 
 			@Override
 			protected void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-				boolean selected = Frame.this.current == this.tab;
+				boolean selected = Frame.this.root() == this.tab;
 
 				if (selected || this.isHovered()) {
 					graphics.fill(this.getX(), this.getY(), this.getRight(), this.getBottom(), selected ? Theme.accentSoft() : Theme.hover());

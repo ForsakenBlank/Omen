@@ -37,8 +37,11 @@ public final class Console {
 
 	public static void register() {
 		ClientReceiveMessageEvents.ALLOW_GAME.register(Console::received);
-		ClientPlayNetworking.registerGlobalReceiver(ConsolePayload.TYPE, (payload, context) ->
-			answerUntil = payload.start() ? Util.getMillis() + ANSWER_TIME : 0);
+		ClientPlayNetworking.registerGlobalReceiver(ConsolePayload.TYPE, (payload, context) -> {
+			answerUntil = payload.start() ? Util.getMillis() + ANSWER_TIME : 0;
+			// Not everything that is answered here was a command, such as importing a file.
+			firstOfAnswer |= payload.start();
+		});
 	}
 
 	/** The player left the world. */

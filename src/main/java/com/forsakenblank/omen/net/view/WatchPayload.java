@@ -1,0 +1,61 @@
+package com.forsakenblank.omen.net.view;
+
+import com.forsakenblank.omen.Omen;
+
+import io.netty.buffer.ByteBuf;
+
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.util.ByIdMap;
+
+/**
+ * A player has something open in the UI that needs to know what is on the server. They get it now, and again every time it
+ * changes, until they ask for something else.
+ *
+ * @param request comes back with the answer, so that a late answer is not mistaken for this one
+ * @param target  what exactly, such as the ID of a settings page
+ * @param page    for what is shown in pages, starting at 1
+ */
+public record WatchPayload(int request, Kind kind, String target, int page) implements CustomPacketPayload {
+	private static final int MAX_TARGET_LENGTH = 100;
+
+	public static final Type<WatchPayload> TYPE = new Type<>(Omen.id("watch"));
+	public static final StreamCodec<ByteBuf, WatchPayload> CODEC = StreamCodec.composite(
+		ByteBufCodecs.VAR_INT, WatchPayload::request,
+		Kind.CODEC, WatchPayload::kind,
+		ByteBufCodecs.stringUtf8(MAX_TARGET_LENGTH), WatchPayload::target,
+		ByteBufCodecs.VAR_INT, WatchPayload::page,
+		WatchPayload::new);
+
+	@Override
+	public Type<WatchPayload> type() {
+		return TYPE;
+	}
+
+	/** What can be watched, with what goes in the target. */
+	public enum Kind {
+		NOTHING,
+		/** The values of a settings page for the whole server. The target is the page. */
+		SETTINGS,
+		/** The values that count for the player who asks. The target is the page. */
+		OWN_SETTINGS,
+		PLAYERS,
+		/** The target is a name or UUID. */
+		PLAYER,
+		ROLES,
+		/** The target is a role ID after {@link #ROLE}, a name or UUID after {@link #PLAYER_PREFIX}, or empty when nothing is chosen yet. */
+		ACCESS,
+		LOCKDOWN,
+		/** The target is the name of a player, or empty for everyone. Does not follow along. */
+		AUDIT,
+		/** The newest entries of the audit log. */
+		CONSOLE,
+		PRESETS;
+
+		public static final String ROLE = "role:";
+		public static final String PLAYER_PREFIX = "player:";
+		private static final StreamCodec<ByteBuf, Kind> CODEC = ByteBufCodecs.idMapper(
+			ByIdMap.continuous(Kind::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO), Kind::ordinal);
+	}
+}

@@ -43,6 +43,11 @@ public final class Nodes {
 		return dot < 0 ? ALL : node.substring(0, dot + 1) + ALL;
 	}
 
+	/** The permissions that cover several others. */
+	public static List<String> wildcards() {
+		return WILDCARDS;
+	}
+
 	static boolean isWildcard(String node) {
 		return WILDCARDS.contains(node);
 	}

@@ -12,6 +12,11 @@ public final class SaveQueue {
 		this.changed.add(savable);
 	}
 
+	/** For something that no longer exists. */
+	public void forget(Savable savable) {
+		this.changed.remove(savable);
+	}
+
 	public void flush() {
 		if (this.changed.isEmpty()) {
 			return;

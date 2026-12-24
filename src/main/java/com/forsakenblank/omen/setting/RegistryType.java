@@ -6,6 +6,7 @@ import com.forsakenblank.omen.core.Text;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
@@ -40,6 +41,11 @@ public final class RegistryType<T> extends SettingType<T> {
 		this.allowed = allowed;
 	}
 
+	/** Everything that can be picked. */
+	public Stream<T> values() {
+		return this.registry.stream().filter(this.allowed);
+	}
+
 	@Override
 	public T parse(String text) throws RefusedException {
 		Identifier id = Identifier.tryParse(text.trim().toLowerCase(Locale.ROOT));
@@ -65,6 +71,6 @@ public final class RegistryType<T> extends SettingType<T> {
 	@Override
 	public CompletableFuture<Suggestions> suggest(SuggestionsBuilder builder) {
 		return SharedSuggestionProvider.suggestResource(
-			this.registry.stream().filter(this.allowed).map(this.registry::getKey), builder);
+			this.values().map(this.registry::getKey), builder);
 	}
 }

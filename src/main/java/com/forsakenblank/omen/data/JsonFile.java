@@ -46,10 +46,6 @@ public final class JsonFile {
 		this.problems = problems;
 	}
 
-	private int newestVersion() {
-		return this.upgrades.size() + 1;
-	}
-
 	/** Gives null when there is no usable file. */
 	public @Nullable JsonObject load() {
 		if (!Files.exists(this.path)) {
@@ -57,23 +53,37 @@ public final class JsonFile {
 		}
 
 		try {
-			JsonObject json = JsonParser.parseString(Files.readString(this.path)).getAsJsonObject();
-			int version = json.get(VERSION).getAsInt();
-
-			if (version < 1 || version > this.newestVersion()) {
-				throw new IOException("Version " + version + " is not known by this version of Omen");
-			}
-
-			for (int step = version; step < this.newestVersion(); step++) {
-				json = this.upgrades.get(step - 1).apply(json);
-			}
-
-			return json;
+			return read(Files.readString(this.path), this.upgrades);
 		} catch (IOException | RuntimeException e) {
 			Omen.LOGGER.error("Could not read {}", this.path, e);
 			this.keepBroken();
 			return null;
 		}
+	}
+
+	/** Reads the text of a file and brings it to the newest version. Text that is something else gives any exception. */
+	public static JsonObject read(String text, List<UnaryOperator<JsonObject>> upgrades) throws IOException {
+		JsonObject json = JsonParser.parseString(text).getAsJsonObject();
+		int version = json.get(VERSION).getAsInt();
+		int newest = upgrades.size() + 1;
+
+		if (version < 1 || version > newest) {
+			throw new IOException("Version " + version + " is not known by this version of Omen");
+		}
+
+		for (int step = version; step < newest; step++) {
+			json = upgrades.get(step - 1).apply(json);
+		}
+
+		return json;
+	}
+
+	/** The text of a file with this in it. {@link #read} reads it again. */
+	public static String text(JsonObject content, List<UnaryOperator<JsonObject>> upgrades) {
+		JsonObject json = new JsonObject();
+		json.addProperty(VERSION, upgrades.size() + 1);
+		content.entrySet().forEach(entry -> json.add(entry.getKey(), entry.getValue()));
+		return GSON.toJson(json);
 	}
 
 	/** Also used when the JSON is fine but what is in it is not. */
@@ -100,13 +110,16 @@ public final class JsonFile {
 			return;
 		}
 
-		JsonObject json = new JsonObject();
-		json.addProperty(VERSION, this.newestVersion());
-		content.entrySet().forEach(entry -> json.add(entry.getKey(), entry.getValue()));
-		this.io.run("save " + this.path, () -> write(this.path, GSON.toJson(json)));
+		this.io.run("save " + this.path, () -> write(this.path, text(content, this.upgrades)));
 	}
 
-	private static void write(Path path, String text) throws IOException {
+	/** Removes the file, after everything that is still being written. */
+	public void delete() {
+		this.io.run("delete " + this.path, () -> Files.deleteIfExists(this.path));
+	}
+
+	/** Writes to another file first, so that a crash never leaves half a file. */
+	public static void write(Path path, String text) throws IOException {
 		Files.createDirectories(path.getParent());
 		Path temporary = path.resolveSibling(path.getFileName() + ".tmp");
 

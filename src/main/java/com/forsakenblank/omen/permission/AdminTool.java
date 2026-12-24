@@ -10,25 +10,26 @@ import org.jspecify.annotations.Nullable;
 
 /** Admin tools, each with its own permission. */
 public enum AdminTool {
-	ROLES("roles", "Manage roles", "Create, change and delete roles, and choose who is in them.", Items.NAME_TAG, "role"),
-	ACCESS("access", "Manage access", "Give or take permissions of single players.", Items.TRIPWIRE_HOOK, "access"),
-	LOCKDOWN("lockdown", "Lockdown", "Stop a player from using anything in Omen.", Items.IRON_BARS, "lockdown"),
-	PANIC("panic", "Panic button", "Turn off every ability for everyone.", Items.BELL, "panic"),
-	AUDIT("audit", "Audit log", "Read what admins did.", Items.WRITABLE_BOOK, "audit"),
-	USE_FOR("use_for", "Use for others", "Use a feature as another player.", Items.LEAD, "usefor");
+	PLAYERS("players", "Players", "See who is online, their roles, and what they may do.", Items.PLAYER_HEAD),
+	ROLES("roles", "Manage roles", "Create, change and delete roles, and choose who is in them.", Items.NAME_TAG),
+	ACCESS("access", "Manage access", "Give or take permissions of single players.", Items.TRIPWIRE_HOOK),
+	LOCKDOWN("lockdown", "Lockdown", "Stop a player from using anything in Omen.", Items.IRON_BARS),
+	PANIC("panic", "Panic button", "Turn off every ability for everyone.", Items.BELL),
+	PRESETS("presets", "Settings presets", "Save all settings under a name, and switch between them.", Items.BUNDLE),
+	AUDIT("audit", "Audit log", "Read what admins did.", Items.WRITABLE_BOOK),
+	CONSOLE("console", "Admin console", "Watch what admins do while it happens, with a command line under it.", Items.COMMAND_BLOCK),
+	USE_FOR("use_for", "Use for others", "Use a feature as another player.", Items.LEAD);
 
 	private final String id;
 	private final String name;
 	private final String description;
 	private final Item icon;
-	private final String command;
 
-	AdminTool(String id, String name, String description, Item icon, String command) {
+	AdminTool(String id, String name, String description, Item icon) {
 		this.id = id;
 		this.name = name;
 		this.description = description;
 		this.icon = icon;
-		this.command = command;
 	}
 
 	public String id() {
@@ -47,11 +48,6 @@ public enum AdminTool {
 
 	public Item icon() {
 		return this.icon;
-	}
-
-	/** The command of this tool, without a slash. */
-	public String command() {
-		return "omen " + this.command;
 	}
 
 	public String node() {

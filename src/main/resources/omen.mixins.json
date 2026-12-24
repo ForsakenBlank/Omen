@@ -3,7 +3,9 @@
 	"package": "com.forsakenblank.omen.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
-		"CommandSourceStackAccessor"
+		"CommandSourceStackAccessor",
+		"hearts.LivingEntityMixin",
+		"hearts.PlayerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

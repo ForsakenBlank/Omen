@@ -56,6 +56,13 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - On the client, custom payloads and system messages stay in order.
 - `SignableCommand.hasSignableArguments(parseResults)` tells if a command needs a signature. Those only work with `connection.sendCommand`.
 
+### Health
+
+- `LivingEntity#onAttributeUpdated(Holder<Attribute>)` runs once per tick for every attribute that changed. For `MAX_HEALTH` it lowers the health to the new maximum.
+- `AttributeInstance#addOrUpdateTransientModifier` is not saved with the player. The client works out attributes from the modifiers itself, so changing only the result on the server shows wrong hearts.
+- Golden hearts are `getAbsorptionAmount`, limited by the `MAX_ABSORPTION` attribute. `Player` keeps them in its own `internalSetAbsorptionAmount`. When they are 0, the absorption effect ends.
+- While a player loads, the absorption is set before the health.
+
 ## Reported from the primer in summary, so check first
 
 - `Mth#clampedLerp` has a different argument order.
@@ -65,6 +72,7 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - `HudElementRegistry` replaces the old HUD callback. Docs: https://docs.fabricmc.net/develop/rendering/hud
 - World render events were redone for 1.21.11 and separate extraction from rendering. Post: https://fabricmc.net/2025/12/05/12111.html
 - Payloads are registered with `PayloadTypeRegistry.playC2S()`, `playS2C()`, `configurationC2S()` and `configurationS2C()`, then `.register(TYPE, CODEC)`.
+- `PayloadTypeRegistry#registerLarge(type, codec, maxSize)` splits payloads that are too large for one packet. It works in both directions. `ByteBufCodecs.STRING_UTF8` stops at 32767 characters, also in a large payload. Use `stringUtf8(max)` for more.
 - Play payload handlers run on the server or client thread. Everything in the configuration phase runs on the network thread, including `ServerConfigurationConnectionEvents.CONFIGURE` and its payload handlers.
 - `ServerPlayerEvents.JOIN` and `LEAVE` are the best moments to add and clean up player state. `LEAVE` comes before the player is saved. The command list is sent before `JOIN`.
 - `SERVER_STOPPING` comes before players are saved and removed. `ServerLivingEntityEvents.AFTER_DEATH` also fires for players.
@@ -86,13 +94,27 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - Raise `Handshake.PROTOCOL` whenever a payload changes.
 - On the client, `ClientState` has what the server sent. `UsePayload` asks the server to use a feature.
 
+- `Choice` texts are translated with `choice.<class>.<id>`, all in lower case. An enum inside another class is `choice.debuff.type.hunger`.
+- `omen.settings.canSee` and `canEdit` tell what someone may do with a settings page. `SettingLayer` with `snapshot`, `differences` and `load` is how presets work.
+- `Names.check` and `Names.id` are for names that people make up, such as roles, presets, loadouts and teams.
+- Max hearts: `MaxHearts.limit()` gives the most health in half hearts. Nothing else is needed, because `setHealth`, absorption and the max health attribute are limited already. Phase 6 can add hearts with normal attribute modifiers, and phase 9 can put more settings on `ServerSettings.LIVES_PAGE`.
+- In commands, `CommandTools.whenRead` goes on after something was read on the IO thread, and answers in the right place.
+
 ## Omen interface, for later phases
 
 - Colours only come from `ui/Theme`. Shared drawing is in `ui/Draw`.
 - `UiScreen` holds layers. `UiScreen.show(layer)` opens a `Popup`, `ConfirmPopup` or `Menu` on top, and Escape closes the top one.
-- Widgets are in `ui/widget`: `UiButton`, `Toggle`, `Slider`, `TextField` (with `suggest` for autocomplete), `Dropdown`, `ListView`, `Label`, and the containers `Group`, `ScrollPanel` and `Form`. Place them with `Group.put`, which also arranges what is inside. `Form` makes rows with a label, for settings pages. `ItemPopup` picks an item.
+- Widgets are in `ui/widget`: `UiButton`, `Toggle`, `Slider`, `TextField` (with `suggest` for autocomplete), `Dropdown`, `TickBox`, `ListView`, `Label`, and the containers `Group`, `ScrollPanel`, `Form` and `RowList`. Place them with `Group.put`, which also arranges what is inside. `Form` makes rows with a label, for popups.
 - A new tab extends `Tab` and goes in the list in `OmenScreen`. Tabs that are lists of things extend `ListTab`.
-- Everything the UI does goes through `ui/Actions`. Phase 3 only has to change `openPage` and `openTool` to open its own pages. Pins follow by themselves.
+- Everything the UI does goes through `ui/Actions`. `Actions.open(page)` opens a page on top of the tab, with a back button. Escape goes back. Admin tools open their page in `Actions.openTool`.
+- A page that shows something from the server extends `ui/page/ViewPage`. Add a kind to `WatchPayload.Kind`, a record to `View` with its number and codec, and build it in `ViewService`, with an access check in `requireAccess`. The page gets it again after every change.
+- `ViewService` looks for changes when something goes in the audit log and when players join or leave. Anything else that changes a view has to call `omen.views.changed()`.
+- `ViewService` lists players for admins without looking at who is hidden. Phase 4 has to use `see_hidden` there, and in `ui/pick/PlayerPopup`.
+- Phase 13 can add roles and players to the scope button of `SettingsPage`. It needs a new `Kind` with a `SettingScope` in `ViewService`, and the commands for it exist. `/omen reset` only knows the server and `me` so far.
+- Settings pages make their widgets in `ui/setting/SettingEditors`. A new `SettingType` without its own widget gets a text field with suggestions. The debuff editor is `DebuffEditor`, and it comes with every feature that has debuffs.
+- `RowList` has rows of different heights: `EntryRow`, `FieldRow`, `Heading`, `Label` and everything else that is a `Row`. `ValueField` and `NumberField` are for values that are kept on the server. They send on Enter and when the player goes on to something else.
+- Pickers are in `ui/pick`: `PickPopup` for any list with a search field, `ItemPopup`, `PlayerPopup`, `ColourPopup` and `TextPopup`. `Entries.pick` opens the right one for a type.
+- A tab with a command line overrides `showsConsole`, `fill` and `consoleFocus`.
 - `Console.run(command)` runs a command and shows the answer in the console. Commands that answer later, such as after reading a file, wrap the answer in `omen.console.later(...)`.
 - Console commands arrive as `RunPayload` and not as a chat packet. Anything that blocks commands, such as freeze (phase 12) or switching commands off (phase 11), must hook `Commands#performCommand` and not the chat packet.
 - `UsePayload` is for keys (UI-09), because its answers go to chat and the action bar.

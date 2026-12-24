@@ -6,6 +6,7 @@ import com.forsakenblank.omen.client.ui.Actions;
 import com.forsakenblank.omen.client.ui.Times;
 import com.forsakenblank.omen.client.ui.home.AskPopup;
 import com.forsakenblank.omen.client.ui.layer.UiScreen;
+import com.forsakenblank.omen.client.ui.widget.EntryRow;
 import com.forsakenblank.omen.client.ui.widget.Toggle;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
 import com.forsakenblank.omen.core.Text;

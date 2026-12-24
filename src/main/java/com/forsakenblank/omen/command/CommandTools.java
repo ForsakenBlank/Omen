@@ -1,5 +1,6 @@
 package com.forsakenblank.omen.command;
 
+import com.forsakenblank.omen.Omen;
 import com.forsakenblank.omen.core.Actor;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
@@ -8,6 +9,7 @@ import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.permission.Role;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -69,6 +71,29 @@ final class CommandTools {
 			CommandCall.fail(source, e.reason());
 			return 0;
 		}
+	}
+
+	/** Goes on with something after it was read on the IO thread. The answer goes to where the command came from. */
+	static <T> void whenRead(CommandCall call, CompletableFuture<T> reading, Component failed, Continue<T> then) {
+		Runnable answer = call.omen().console.later(() -> {
+			if (reading.isCompletedExceptionally()) {
+				Omen.LOGGER.error("Could not read what /{} needs", call.context().getInput(), reading.exceptionNow());
+				CommandCall.fail(call.context().getSource(), failed);
+				return;
+			}
+
+			try {
+				then.run(reading.join());
+			} catch (RefusedException e) {
+				CommandCall.fail(call.context().getSource(), e.reason());
+			}
+		});
+		reading.whenComplete((result, error) -> call.omen().server.execute(answer));
+	}
+
+	@FunctionalInterface
+	interface Continue<T> {
+		void run(T read) throws RefusedException;
 	}
 
 	/** Shows a command only to people this is true for. */

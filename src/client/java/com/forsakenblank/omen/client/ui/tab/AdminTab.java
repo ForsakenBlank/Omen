@@ -3,6 +3,7 @@ package com.forsakenblank.omen.client.ui.tab;
 import com.forsakenblank.omen.client.state.ClientState;
 import com.forsakenblank.omen.client.state.PinTarget;
 import com.forsakenblank.omen.client.ui.Actions;
+import com.forsakenblank.omen.client.ui.widget.EntryRow;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.permission.AdminTool;

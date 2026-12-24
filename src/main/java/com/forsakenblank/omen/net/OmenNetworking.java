@@ -1,9 +1,16 @@
 package com.forsakenblank.omen.net;
 
+import com.forsakenblank.omen.command.PresetCommands;
+import com.forsakenblank.omen.core.Actor;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.feature.FeatureRegistry;
+import com.forsakenblank.omen.net.view.View;
+import com.forsakenblank.omen.net.view.ViewPayload;
+import com.forsakenblank.omen.net.view.WatchPayload;
+import com.forsakenblank.omen.permission.AdminTool;
+import com.forsakenblank.omen.setting.Preset;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -11,6 +18,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerConfigurationConnectionEvents
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringUtil;
 
@@ -18,6 +26,8 @@ import net.minecraft.util.StringUtil;
 public final class OmenNetworking {
 	private static final RateLimiter USE_LIMIT = new RateLimiter(20, 10);
 	private static final RateLimiter RUN_LIMIT = new RateLimiter(20, 5);
+	private static final RateLimiter WATCH_LIMIT = new RateLimiter(20, 5);
+	private static final RateLimiter FILE_LIMIT = new RateLimiter(5, 1);
 
 	private OmenNetworking() {
 	}
@@ -29,8 +39,13 @@ public final class OmenNetworking {
 		PayloadTypeRegistry.playS2C().register(ActivityPayload.TYPE, ActivityPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(ConsolePayload.TYPE, ConsolePayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(OpenPayload.TYPE, OpenPayload.CODEC);
+		PayloadTypeRegistry.playS2C().registerLarge(ViewPayload.TYPE, ViewPayload.CODEC, ViewPayload.MAX_SIZE);
+		PayloadTypeRegistry.playS2C().registerLarge(PresetFilePayload.TYPE, PresetFilePayload.CODEC, PresetFilePayload.MAX_SIZE);
 		PayloadTypeRegistry.playC2S().register(UsePayload.TYPE, UsePayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(RunPayload.TYPE, RunPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(WatchPayload.TYPE, WatchPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(ExportPayload.TYPE, ExportPayload.CODEC);
+		PayloadTypeRegistry.playC2S().registerLarge(PresetFilePayload.TYPE, PresetFilePayload.CODEC, PresetFilePayload.MAX_SIZE);
 
 		ServerConfigurationConnectionEvents.CONFIGURE.register((connection, server) -> {
 			OmenServer omen = OmenServer.get();
@@ -48,9 +63,14 @@ public final class OmenNetworking {
 		});
 		ServerPlayNetworking.registerGlobalReceiver(UsePayload.TYPE, (payload, context) -> use(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(RunPayload.TYPE, (payload, context) -> run(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(WatchPayload.TYPE, (payload, context) -> watch(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(ExportPayload.TYPE, (payload, context) -> exportPreset(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(PresetFilePayload.TYPE, (payload, context) -> importPreset(context.player(), payload));
 		ServerPlayerEvents.LEAVE.register(player -> {
 			USE_LIMIT.forget(player.getUUID());
 			RUN_LIMIT.forget(player.getUUID());
+			WATCH_LIMIT.forget(player.getUUID());
+			FILE_LIMIT.forget(player.getUUID());
 		});
 	}
 
@@ -80,7 +100,66 @@ public final class OmenNetworking {
 		if (RUN_LIMIT.allow(player.getUUID())) {
 			omen.console.run(player, payload.command());
 		} else {
-			omen.console.answer(player, () -> player.sendSystemMessage(Text.bad(Text.tr("console.too_fast", "That was too fast. Wait a moment and try again."))));
+			omen.console.answer(player, () -> player.sendSystemMessage(tooFast()));
 		}
+	}
+
+	private static Component tooFast() {
+		return Text.bad(Text.tr("console.too_fast", "That was too fast. Wait a moment and try again."));
+	}
+
+	private static void watch(ServerPlayer player, WatchPayload payload) {
+		OmenServer omen = OmenServer.get();
+
+		if (omen == null) {
+			return;
+		}
+
+		// Closing something is always allowed.
+		if (payload.kind() == WatchPayload.Kind.NOTHING || WATCH_LIMIT.allow(player.getUUID())) {
+			omen.views.watch(player, payload);
+		} else {
+			omen.views.forget(player.getUUID());
+			ServerPlayNetworking.send(player, new ViewPayload(payload.request(), new View.Refused(tooFast())));
+		}
+	}
+
+	private static void exportPreset(ServerPlayer player, ExportPayload payload) {
+		withFile(player, omen -> {
+			Preset preset = omen.presets.require(payload.preset());
+			ServerPlayNetworking.send(player, new PresetFilePayload(preset.id(), omen.presets.export(Actor.of(player), preset)));
+		});
+	}
+
+	private static void importPreset(ServerPlayer player, PresetFilePayload payload) {
+		withFile(player, omen -> PresetCommands.imported(omen.presets.importText(Actor.of(player), payload.text()), player::sendSystemMessage));
+	}
+
+	@FunctionalInterface
+	private interface FileAction {
+		void run(OmenServer omen) throws RefusedException;
+	}
+
+	/** Answers in the console, like a command. */
+	private static void withFile(ServerPlayer player, FileAction action) {
+		OmenServer omen = OmenServer.get();
+
+		if (omen == null) {
+			return;
+		}
+
+		omen.console.answer(player, () -> {
+			if (!FILE_LIMIT.allow(player.getUUID())) {
+				player.sendSystemMessage(tooFast());
+				return;
+			}
+
+			try {
+				omen.permissions.require(Actor.of(player), AdminTool.PRESETS);
+				action.run(omen);
+			} catch (RefusedException e) {
+				player.sendSystemMessage(Text.bad(e.reason()));
+			}
+		});
 	}
 }

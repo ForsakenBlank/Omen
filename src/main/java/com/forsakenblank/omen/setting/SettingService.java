@@ -128,27 +128,33 @@ public final class SettingService implements Savable {
 		};
 	}
 
+	/** Admins of a page see it, and so does everyone who can use the feature it belongs to. */
+	public boolean canSee(Actor actor, SettingPage page) {
+		return this.omen.permissions.allowed(actor, Nodes.settings(page))
+			|| page.ofFeature() && this.omen.permissions.allowed(actor, Nodes.feature(page.id()));
+	}
+
+	/** Admins of a page can change it for everyone. Who can edit a feature can change it for themselves. */
+	public boolean canEdit(Actor actor, SettingPage page, SettingScope scope) {
+		return this.omen.permissions.allowed(actor, Nodes.settings(page))
+			|| scope instanceof SettingScope.OfPlayer of && this.canEditOwn(actor, page, of.id());
+	}
+
+	private boolean canEditOwn(Actor actor, SettingPage page, UUID player) {
+		return actor.is(player) && page.ofFeature() && this.omen.permissions.canEdit(actor, Nodes.feature(page.id()));
+	}
+
 	/** Refuses when the actor may not change this setting in this scope. */
 	public void requireAccess(Actor actor, Setting<?> setting, SettingScope scope) throws RefusedException {
 		if (setting.gameWide() && !(scope instanceof SettingScope.Server)) {
 			throw new RefusedException(Text.tr("setting.game_wide", "%s is the same for everyone, so it cannot differ per role or player.", setting.name()));
 		}
 
-		boolean pageAccess = this.omen.permissions.allowed(actor, Nodes.settings(setting.page()));
-
-		if (scope instanceof SettingScope.OfPlayer of) {
-			boolean ownEdit = actor.is(of.id())
-				&& setting.page().ofFeature()
-				&& this.omen.permissions.canEdit(actor, Nodes.feature(setting.page().id()));
-
-			if (ownEdit) {
-				return;
-			}
-
+		if (scope instanceof SettingScope.OfPlayer of && !this.canEditOwn(actor, setting.page(), of.id())) {
 			this.omen.permissions.requireNotOwner(actor, of.id());
 		}
 
-		if (!pageAccess) {
+		if (!this.canEdit(actor, setting.page(), scope)) {
 			throw new RefusedException(Text.tr("setting.no_access", "You cannot change the settings of %s.", setting.page().name()));
 		}
 	}
@@ -181,11 +187,43 @@ public final class SettingService implements Savable {
 		return count;
 	}
 
+	/** Everything that differs from the defaults on the server now. */
+	public SettingLayer snapshot() {
+		return this.server.copy();
+	}
+
+	/** The settings that would change if the server had the values of this layer, and defaults for everything else. */
+	public List<Setting<?>> differences(SettingLayer wanted) {
+		return SettingRegistry.settings().stream().filter(setting -> this.differs(setting, wanted)).toList();
+	}
+
+	private <T> boolean differs(Setting<T> setting, SettingLayer wanted) {
+		T value = wanted.get(setting);
+		return !this.get(setting).equals(value == null ? setting.defaultValue() : value);
+	}
+
+	/** Gives the server the values of this layer, and defaults for everything else. Changes nothing at all when one of them is not allowed. */
+	public int load(Actor actor, SettingLayer wanted) throws RefusedException {
+		List<Setting<?>> different = this.differences(wanted);
+
+		for (Setting<?> setting : different) {
+			this.requireAccess(actor, setting, SettingScope.SERVER);
+		}
+
+		different.forEach(setting -> this.take(actor, setting, wanted));
+		return different.size();
+	}
+
+	private <T> void take(Actor actor, Setting<T> setting, SettingLayer wanted) {
+		this.apply(actor, setting, SettingScope.SERVER, wanted.get(setting));
+	}
+
 	private <T> void apply(Actor actor, Setting<T> setting, SettingScope scope, @Nullable T value) {
 		SettingLayer layer = this.layer(scope);
 		String before = setting.type().format(this.get(setting, scope));
 
-		if (value == null) {
+		// The server has nothing below it, so its defaults do not have to be remembered.
+		if (value == null || scope instanceof SettingScope.Server && value.equals(setting.defaultValue())) {
 			layer.remove(setting);
 		} else {
 			layer.put(setting, value);

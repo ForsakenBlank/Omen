@@ -1,7 +1,8 @@
-package com.forsakenblank.omen.client.ui.tab;
+package com.forsakenblank.omen.client.ui.widget;
 
 import com.forsakenblank.omen.client.ui.Area;
 import com.forsakenblank.omen.client.ui.Draw;
+import com.forsakenblank.omen.client.ui.Picture;
 import com.forsakenblank.omen.client.ui.Theme;
 import com.forsakenblank.omen.client.ui.widget.Group;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
@@ -20,7 +21,7 @@ import net.minecraft.world.item.Item;
 import org.jspecify.annotations.Nullable;
 
 /** Something in a list, with an icon, a name, a line about it, and buttons. */
-final class EntryRow extends Group {
+public final class EntryRow extends Group implements Row {
 	private static final int PADDING = 5;
 	private static final int GAP = 3;
 	private static final int TEXT_X = PADDING + Draw.ICON_SIZE + 6;
@@ -28,36 +29,40 @@ final class EntryRow extends Group {
 	/** With less room for the text than this, the buttons go under it. */
 	private static final int MIN_TEXT_WIDTH = 110;
 
-	private final Item icon;
+	private final Picture picture;
 	private final Component name;
 	private final Component description;
 	private final List<AbstractWidget> buttons = new ArrayList<>();
 	private BooleanSupplier on = () -> false;
 	private Supplier<@Nullable Component> state = () -> null;
 
-	EntryRow(Item icon, Component name, Component description) {
-		this.icon = icon;
+	public EntryRow(Item icon, Component name, Component description) {
+		this(Picture.of(icon), name, description);
+	}
+
+	public EntryRow(Picture picture, Component name, Component description) {
+		this.picture = picture;
 		this.name = name;
 		this.description = description;
 	}
 
 	/** Shows it as on while this is true. */
-	EntryRow on(BooleanSupplier on) {
+	public EntryRow on(BooleanSupplier on) {
 		this.on = on;
 		return this;
 	}
 
 	/** Shown instead of the description while it is not null. */
-	EntryRow state(Supplier<@Nullable Component> state) {
+	public EntryRow state(Supplier<@Nullable Component> state) {
 		this.state = state;
 		return this;
 	}
 
-	EntryRow button(UiButton button) {
+	public EntryRow button(UiButton button) {
 		return this.button(button, button.preferredWidth());
 	}
 
-	EntryRow button(AbstractWidget button, int width) {
+	public EntryRow button(AbstractWidget button, int width) {
 		button.setWidth(width);
 		this.buttons.add(this.add(button));
 		return this;
@@ -71,7 +76,8 @@ final class EntryRow extends Group {
 		return width - TEXT_X - this.buttonsWidth() - PADDING < MIN_TEXT_WIDTH;
 	}
 
-	int heightFor(int width) {
+	@Override
+	public int heightFor(int width) {
 		return this.isNarrow(width) ? HEIGHT + UiButton.HEIGHT + 2 : HEIGHT;
 	}
 
@@ -91,7 +97,7 @@ final class EntryRow extends Group {
 		Area area = this.area();
 		boolean isOn = this.on.getAsBoolean();
 		Draw.box(graphics, area, Theme.panel(), isOn ? Theme.accent() : Theme.line());
-		Draw.icon(graphics, this.icon, area.x() + PADDING, area.y() + (HEIGHT - Draw.ICON_SIZE) / 2);
+		this.picture.draw(graphics, area.x() + PADDING, area.y() + (HEIGHT - Draw.ICON_SIZE) / 2);
 
 		int textX = area.x() + TEXT_X;
 		int textWidth = area.right() - PADDING - textX - (this.isNarrow(area.width()) ? 0 : this.buttonsWidth());

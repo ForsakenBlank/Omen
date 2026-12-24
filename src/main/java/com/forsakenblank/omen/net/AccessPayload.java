@@ -1,6 +1,7 @@
 package com.forsakenblank.omen.net;
 
 import com.forsakenblank.omen.Omen;
+import com.forsakenblank.omen.setting.SettingType;
 
 import java.util.HashMap;
 import java.util.List;
@@ -39,7 +40,7 @@ public record AccessPayload(boolean owner, List<FeatureAccess> features, List<St
 			ByteBufCodecs.STRING_UTF8, FeatureAccess::id,
 			ByteBufCodecs.VAR_INT, FeatureAccess::levels,
 			ByteBufCodecs.BOOL, FeatureAccess::edit,
-			ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.STRING_UTF8), FeatureAccess::settings,
+			ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.stringUtf8(SettingType.MAX_TEXT)), FeatureAccess::settings,
 			FeatureAccess::new);
 	}
 }

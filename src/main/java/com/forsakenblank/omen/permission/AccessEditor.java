@@ -1,6 +1,7 @@
 package com.forsakenblank.omen.permission;
 
 import com.forsakenblank.omen.core.Actor;
+import com.forsakenblank.omen.core.Names;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
@@ -11,14 +12,12 @@ import com.forsakenblank.omen.setting.ColourType;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 import net.minecraft.server.players.NameAndId;
-import net.minecraft.util.StringUtil;
 import net.minecraft.util.Util;
 
 import org.jspecify.annotations.Nullable;
@@ -30,8 +29,6 @@ import org.jspecify.annotations.Nullable;
  * decides from then on. {@link #guarded} looks for that.
  */
 public final class AccessEditor {
-	private static final int MAX_NAME_LENGTH = 32;
-
 	private final OmenServer omen;
 
 	public AccessEditor(OmenServer omen) {
@@ -40,12 +37,8 @@ public final class AccessEditor {
 
 	public Role createRole(Actor actor, String name) throws RefusedException {
 		this.omen.permissions.require(actor, AdminTool.ROLES);
-		String clean = checkName(name);
-		String id = clean.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
-
-		if (id.isEmpty()) {
-			throw new RefusedException(Text.tr("role.bad_name", "A role name needs at least one letter from a to z or a number."));
-		}
+		String clean = Names.check(name);
+		String id = Names.id(clean);
 
 		if (this.omen.roles.get(id) != null) {
 			throw new RefusedException(Text.tr("role.exists", "There already is a role called %s.", id));
@@ -55,16 +48,6 @@ public final class AccessEditor {
 		this.omen.roles.add(role);
 		this.rolesChanged(actor, "role create", id, "", clean);
 		return role;
-	}
-
-	private static String checkName(String name) throws RefusedException {
-		String clean = name.trim();
-
-		if (clean.isEmpty() || clean.length() > MAX_NAME_LENGTH || !clean.equals(StringUtil.filterText(clean))) {
-			throw new RefusedException(Text.tr("role.name_length", "A role name must be 1 to %s normal characters.", MAX_NAME_LENGTH));
-		}
-
-		return clean;
 	}
 
 	public void deleteRole(Actor actor, Role role) throws RefusedException {
@@ -85,7 +68,7 @@ public final class AccessEditor {
 	public void renameRole(Actor actor, Role role, String name) throws RefusedException {
 		this.omen.permissions.require(actor, AdminTool.ROLES);
 		String before = role.name;
-		role.name = checkName(name);
+		role.name = Names.check(name);
 		this.rolesChanged(actor, "role rename", role.id(), before, role.name);
 	}
 

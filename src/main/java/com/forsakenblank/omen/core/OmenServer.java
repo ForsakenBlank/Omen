@@ -5,14 +5,17 @@ import com.forsakenblank.omen.data.PlayerStore;
 import com.forsakenblank.omen.data.Problems;
 import com.forsakenblank.omen.data.SaveQueue;
 import com.forsakenblank.omen.feature.FeatureService;
+import com.forsakenblank.omen.features.hearts.MaxHearts;
 import com.forsakenblank.omen.log.AuditLog;
 import com.forsakenblank.omen.net.ConsoleService;
 import com.forsakenblank.omen.net.Handshake;
 import com.forsakenblank.omen.net.SyncService;
+import com.forsakenblank.omen.net.view.ViewService;
 import com.forsakenblank.omen.permission.AccessEditor;
 import com.forsakenblank.omen.permission.LockdownService;
 import com.forsakenblank.omen.permission.PermissionService;
 import com.forsakenblank.omen.permission.RoleStore;
+import com.forsakenblank.omen.setting.PresetStore;
 import com.forsakenblank.omen.setting.SettingService;
 
 import java.nio.file.Path;
@@ -41,10 +44,12 @@ public final class OmenServer {
 	public final PermissionService permissions;
 	public final AccessEditor access;
 	public final SettingService settings;
+	public final PresetStore presets;
 	public final FeatureService features;
 	public final Handshake handshake;
 	public final SyncService sync;
 	public final ConsoleService console;
+	public final ViewService views;
 
 	private OmenServer(MinecraftServer server) {
 		this.server = server;
@@ -56,10 +61,12 @@ public final class OmenServer {
 		this.permissions = new PermissionService(this);
 		this.access = new AccessEditor(this);
 		this.settings = new SettingService(this);
+		this.presets = new PresetStore(this);
 		this.features = new FeatureService(this);
 		this.handshake = new Handshake(this);
 		this.sync = new SyncService(this);
 		this.console = new ConsoleService(this);
+		this.views = new ViewService(this);
 		this.scheduler.every(SAVE_INTERVAL, this.saves::flush);
 	}
 
@@ -91,23 +98,33 @@ public final class OmenServer {
 		}
 
 		this.sync.flush();
+		this.views.flush();
 	}
 
 	void joined(ServerPlayer player) {
 		this.players.joined(player);
+		MaxHearts.refresh(player);
 		this.features.joined(player);
 		this.sync.accessChanged(player);
 		this.sync.activityChanged(player);
+		this.views.changed();
 
 		if (this.permissions.isOwner(player.getUUID())) {
 			this.problems.show(player);
 		}
 	}
 
+	void respawned(ServerPlayer player) {
+		MaxHearts.refresh(player);
+		this.features.respawned(player);
+	}
+
 	void left(ServerPlayer player) {
 		this.features.left(player, false);
 		this.handshake.forget(player.getUUID());
 		this.sync.forget(player.getUUID());
+		this.views.forget(player.getUUID());
+		this.views.changed();
 		this.saves.flush();
 	}
 

@@ -1,8 +1,10 @@
 package com.forsakenblank.omen.setting;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
@@ -26,6 +28,13 @@ public final class SettingRegistry {
 
 	public static @Nullable SettingPage page(String id) {
 		return PAGES.get(id);
+	}
+
+	/** Every setting of every page. */
+	public static List<Setting<?>> settings() {
+		List<Setting<?>> settings = new ArrayList<>();
+		PAGES.values().forEach(page -> settings.addAll(page.settings()));
+		return settings;
 	}
 
 	/** Finds a setting by its full ID. */

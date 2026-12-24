@@ -61,7 +61,7 @@ public abstract class Layer extends AbstractContainerEventHandler {
 	}
 
 	/** Gives everything its place again, after something changed. */
-	protected final void rearrange() {
+	public final void rearrange() {
 		if (this.screenWidth > 0) {
 			this.arrange(this.screenWidth, this.screenHeight);
 		}
@@ -110,9 +110,9 @@ public abstract class Layer extends AbstractContainerEventHandler {
 	}
 
 	/** Escape was pressed. Gives false when there is nothing to do first, so that this layer closes. */
-	boolean escape() {
-		Suggester suggester = this.suggester();
-		return suggester != null && suggester.hide();
+	protected boolean escape() {
+		TextField field = this.typingIn();
+		return field != null && (field.suggester() != null && field.suggester().hide() || field.escape());
 	}
 
 	/** Puts the cursor in a text field, wherever it is in this layer. */
@@ -162,6 +162,12 @@ public abstract class Layer extends AbstractContainerEventHandler {
 
 		if (suggester != null && suggester.mouseClicked(event, this.screenWidth, this.screenHeight)) {
 			return true;
+		}
+
+		TextField field = this.typingIn();
+
+		if (field != null && !field.staysAfterClick(event.x(), event.y())) {
+			this.setFocused(null);
 		}
 
 		return super.mouseClicked(event, doubleClick);

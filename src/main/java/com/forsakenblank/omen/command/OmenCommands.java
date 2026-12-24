@@ -38,6 +38,7 @@ public final class OmenCommands {
 				new HelpLine(UseCommands.useFor(), "usefor <player> <feature> [level] [options]", Text.tr("help.usefor", "Use something as another player")),
 				new HelpLine(SettingCommands.settings(), "settings [page] [setting] [set, reset, role, player or me]", Text.tr("help.settings", "See and change settings")),
 				new HelpLine(SettingCommands.reset(), "reset <feature, setting, group, page or all>", Text.tr("help.reset", "Put settings back to their defaults")),
+				new HelpLine(PresetCommands.build(), "preset <list, save, use, update, rename, delete, export or import>", Text.tr("help.preset", "Save all settings under a name, and switch between them")),
 				new HelpLine(RoleCommands.build(), "role <list, info, create, delete, rename, colour, move, inherit, add, remove or permission>", Text.tr("help.role", "Manage roles")),
 				new HelpLine(AccessCommands.build(), "access <player> [allow, deny, clear or check]", Text.tr("help.access", "Manage the access of one player")),
 				new HelpLine(SafetyCommands.lockdown(), "lockdown <player> [off]", Text.tr("help.lockdown", "Stop a player from using anything in Omen")),

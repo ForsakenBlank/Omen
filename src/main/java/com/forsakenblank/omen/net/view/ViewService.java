@@ -1,0 +1,351 @@
+package com.forsakenblank.omen.net.view;
+
+import com.forsakenblank.omen.Omen;
+import com.forsakenblank.omen.core.Actor;
+import com.forsakenblank.omen.core.OmenServer;
+import com.forsakenblank.omen.core.RefusedException;
+import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.log.AuditEntry;
+import com.forsakenblank.omen.permission.Access;
+import com.forsakenblank.omen.permission.AdminTool;
+import com.forsakenblank.omen.permission.Grants;
+import com.forsakenblank.omen.permission.LockdownService;
+import com.forsakenblank.omen.permission.Nodes;
+import com.forsakenblank.omen.permission.PermissionService;
+import com.forsakenblank.omen.permission.Role;
+import com.forsakenblank.omen.setting.Setting;
+import com.forsakenblank.omen.setting.SettingPage;
+import com.forsakenblank.omen.setting.SettingRegistry;
+import com.forsakenblank.omen.setting.SettingScope;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.NameAndId;
+
+import org.jspecify.annotations.Nullable;
+
+/** Sends players what they have open in the UI, and keeps it up to date. Checks their access every time. */
+public final class ViewService {
+	public static final int AUDIT_PAGE = 50;
+	/** Some entries of the audit log hold a whole role or preset. The file has all of it. */
+	private static final int MAX_TEXT_LENGTH = 1500;
+
+	private final OmenServer omen;
+	private final Map<UUID, Watcher> watchers = new HashMap<>();
+	private boolean changed;
+
+	public ViewService(OmenServer omen) {
+		this.omen = omen;
+	}
+
+	/** Someone who has something open. */
+	private static final class Watcher {
+		private final WatchPayload asked;
+		/** The player it is about, if there is one. Only looked up once, because that can ask Mojang. */
+		private @Nullable NameAndId target;
+		private @Nullable View sent;
+
+		private Watcher(WatchPayload asked) {
+			this.asked = asked;
+		}
+	}
+
+	/** Something changed that can be in a view. At the end of the tick, everyone gets what is different. */
+	public void changed() {
+		this.changed = true;
+	}
+
+	public void forget(UUID player) {
+		this.watchers.remove(player);
+	}
+
+	public void watch(ServerPlayer player, WatchPayload asked) {
+		this.forget(player.getUUID());
+
+		if (asked.kind() == WatchPayload.Kind.NOTHING) {
+			return;
+		}
+
+		Watcher watcher = new Watcher(asked);
+
+		try {
+			this.requireAccess(Actor.of(player), asked);
+			String name = targetPlayer(asked);
+			watcher.target = name == null ? null : this.omen.players.find(name);
+		} catch (RefusedException e) {
+			// Not watched, so asking again is the only way to get something else.
+			this.send(player, watcher, new View.Refused(e.reason()));
+			return;
+		}
+
+		this.watchers.put(player.getUUID(), watcher);
+
+		if (asked.kind() == WatchPayload.Kind.AUDIT) {
+			this.readAudit(player, watcher);
+		} else {
+			this.refresh(player, watcher);
+		}
+	}
+
+	private static @Nullable String targetPlayer(WatchPayload asked) {
+		String target = asked.target();
+		return switch (asked.kind()) {
+			case PLAYER -> target;
+			case ACCESS -> target.startsWith(WatchPayload.Kind.PLAYER_PREFIX) ? target.substring(WatchPayload.Kind.PLAYER_PREFIX.length()) : null;
+			default -> null;
+		};
+	}
+
+	public void flush() {
+		if (!this.changed) {
+			return;
+		}
+
+		this.changed = false;
+
+		for (Map.Entry<UUID, Watcher> entry : List.copyOf(this.watchers.entrySet())) {
+			ServerPlayer player = this.omen.server.getPlayerList().getPlayer(entry.getKey());
+
+			// A page of the audit log stays as it is, because new entries would move it.
+			if (player != null && entry.getValue().asked.kind() != WatchPayload.Kind.AUDIT) {
+				this.refresh(player, entry.getValue());
+			}
+		}
+	}
+
+	private void refresh(ServerPlayer player, Watcher watcher) {
+		View view;
+
+		try {
+			Actor actor = Actor.of(player);
+			this.requireAccess(actor, watcher.asked);
+			view = this.build(actor, watcher);
+		} catch (RefusedException e) {
+			view = new View.Refused(e.reason());
+		}
+
+		if (!view.equals(watcher.sent)) {
+			this.send(player, watcher, view);
+		}
+	}
+
+	private void send(ServerPlayer player, Watcher watcher, View view) {
+		watcher.sent = view;
+		ServerPlayNetworking.send(player, new ViewPayload(watcher.asked.request(), view));
+	}
+
+	private void requireAccess(Actor actor, WatchPayload asked) throws RefusedException {
+		switch (asked.kind()) {
+			case NOTHING -> {
+			}
+			case SETTINGS, OWN_SETTINGS -> {
+				SettingPage page = page(asked);
+
+				if (!this.omen.settings.canSee(actor, page)) {
+					throw new RefusedException(Text.tr("setting.hidden_page", "You do not have access to the settings of %s.", page.name()));
+				}
+			}
+			case PLAYERS, PLAYER -> this.omen.permissions.require(actor, AdminTool.PLAYERS);
+			case ROLES -> this.omen.permissions.require(actor, AdminTool.ROLES);
+			case ACCESS -> this.omen.permissions.require(actor, asked.target().startsWith(WatchPayload.Kind.ROLE) ? AdminTool.ROLES : AdminTool.ACCESS);
+			case LOCKDOWN -> this.omen.permissions.require(actor, AdminTool.LOCKDOWN);
+			case AUDIT -> this.omen.permissions.require(actor, AdminTool.AUDIT);
+			case CONSOLE -> this.omen.permissions.require(actor, AdminTool.CONSOLE);
+			case PRESETS -> this.omen.permissions.require(actor, AdminTool.PRESETS);
+		}
+	}
+
+	private static SettingPage page(WatchPayload asked) throws RefusedException {
+		SettingPage page = SettingRegistry.page(asked.target());
+
+		if (page == null) {
+			throw new RefusedException(Text.tr("setting.unknown_page", "There is no settings page called %s.", asked.target()));
+		}
+
+		return page;
+	}
+
+	private View build(Actor actor, Watcher watcher) throws RefusedException {
+		return switch (watcher.asked.kind()) {
+			case SETTINGS -> this.settings(actor, page(watcher.asked), SettingScope.SERVER);
+			case OWN_SETTINGS -> this.settings(actor, page(watcher.asked), new SettingScope.OfPlayer(actor.requireId(), actor.name()));
+			case PLAYERS -> this.players(this.known(), true);
+			case PLAYER -> this.players(List.of(Objects.requireNonNull(watcher.target).id()), true);
+			case LOCKDOWN -> this.players(this.onlineAndLocked(), false);
+			case ROLES -> this.roles();
+			case ACCESS -> this.access(watcher);
+			case CONSOLE -> audit(this.omen.audit.recent(), false);
+			case PRESETS -> this.presets();
+			case AUDIT, NOTHING -> throw new IllegalStateException(watcher.asked.kind() + " has no view that follows along");
+		};
+	}
+
+	// Settings
+
+	private View settings(Actor actor, SettingPage page, SettingScope scope) {
+		Map<String, String> values = new HashMap<>();
+		List<String> changed = new ArrayList<>();
+
+		for (Setting<?> setting : page.settings()) {
+			values.put(setting.key(), this.valueText(setting, scope));
+
+			if (this.omen.settings.isChanged(setting, scope)) {
+				changed.add(setting.key());
+			}
+		}
+
+		return new View.Settings(this.omen.settings.canEdit(actor, page, scope), values, changed);
+	}
+
+	private <T> String valueText(Setting<T> setting, SettingScope scope) {
+		return setting.type().format(this.omen.settings.get(setting, scope));
+	}
+
+	private View presets() {
+		return new View.Presets(this.omen.presets.all().stream()
+			.map(preset -> new View.PresetInfo(preset.id(), preset.name(), preset.settings().changed().size(), this.omen.settings.differences(preset.settings()).size()))
+			.sorted(Comparator.comparing(View.PresetInfo::name, String.CASE_INSENSITIVE_ORDER))
+			.toList());
+	}
+
+	// Players and roles
+
+	/** Everyone online, and everyone who is offline but has something in Omen. */
+	private Set<UUID> known() {
+		Set<UUID> ids = this.onlineAndLocked();
+		this.omen.roles.all().forEach(role -> ids.addAll(role.members()));
+		this.omen.players.loaded().stream().filter(player -> !player.grants.all().isEmpty()).forEach(player -> ids.add(player.id));
+		return ids;
+	}
+
+	private Set<UUID> onlineAndLocked() {
+		Set<UUID> ids = new HashSet<>(this.omen.lockdown.locks().keySet());
+		this.omen.server.getPlayerList().getPlayers().forEach(player -> ids.add(player.getUUID()));
+		return ids;
+	}
+
+	private View players(Collection<UUID> ids, boolean withRoles) {
+		return new View.Players(
+			ids.stream().map(id -> this.player(id, withRoles))
+				.sorted(Comparator.comparing((View.PlayerInfo player) -> !player.online()).thenComparing(View.PlayerInfo::name, String.CASE_INSENSITIVE_ORDER))
+				.toList(),
+			withRoles ? this.roleTags() : List.of());
+	}
+
+	private View.PlayerInfo player(UUID id, boolean withRoles) {
+		LockdownService.Lock lock = this.omen.lockdown.locks().get(id);
+		boolean online = this.omen.server.getPlayerList().getPlayer(id) != null;
+		String version = online ? this.omen.handshake.version(id) : null;
+		return new View.PlayerInfo(
+			id,
+			this.omen.players.name(id),
+			online,
+			this.omen.permissions.isOwner(id),
+			version == null ? "" : version,
+			withRoles ? this.omen.roles.of(id).stream().filter(role -> !role.isDefault()).map(Role::id).toList() : List.of(),
+			Optional.ofNullable(lock).map(found -> new View.LockInfo(found.by(), found.since().toEpochMilli())));
+	}
+
+	private static View.RoleTag tag(Role role) {
+		return new View.RoleTag(role.id(), role.name(), role.colour());
+	}
+
+	private List<View.RoleTag> roleTags() {
+		return this.omen.roles.all().stream().map(ViewService::tag).toList();
+	}
+
+	private View roles() {
+		return new View.Roles(this.omen.roles.all().stream().map(role -> new View.RoleInfo(
+			tag(role),
+			role.inherits(),
+			role.members().stream()
+				.map(id -> new View.Member(id, this.omen.players.name(id)))
+				.sorted(Comparator.comparing(View.Member::name, String.CASE_INSENSITIVE_ORDER))
+				.toList())).toList());
+	}
+
+	private View access(Watcher watcher) throws RefusedException {
+		String target = watcher.asked.target();
+		NameAndId player = watcher.target;
+
+		if (player != null) {
+			return this.access(
+				Component.literal(player.name()),
+				this.omen.permissions.isOwner(player.id()),
+				this.omen.players.get(player.id()).grants,
+				node -> this.omen.permissions.check(player.id(), node));
+		}
+
+		if (target.startsWith(WatchPayload.Kind.ROLE)) {
+			Role role = this.omen.roles.require(target.substring(WatchPayload.Kind.ROLE.length()));
+			return this.access(role.displayName(), false, role.grants,
+				node -> Objects.requireNonNullElseGet(this.omen.permissions.ofRole(role, node), PermissionService::nothing));
+		}
+
+		return new View.OfAccess(Component.empty(), false, Map.of(), Map.of(), this.roleTags());
+	}
+
+	private View access(Component name, boolean fixed, Grants own, Function<String, Access> result) {
+		Map<String, View.Result> results = new HashMap<>();
+
+		for (String node : Nodes.all()) {
+			Access access = result.apply(node);
+			results.put(node, new View.Result(access.allowed(), access.levels(), access.edit(), access.source()));
+		}
+
+		return new View.OfAccess(name, fixed, Map.copyOf(own.all()), results, this.roleTags());
+	}
+
+	// Audit log
+
+	private void readAudit(ServerPlayer player, Watcher watcher) {
+		String name = watcher.asked.target().isBlank() ? null : watcher.asked.target().trim();
+		int skip = (int) Math.min(Integer.MAX_VALUE, (Math.max(1, watcher.asked.page()) - 1L) * AUDIT_PAGE);
+		UUID id = player.getUUID();
+
+		// One more than fits, to know if there is a next page.
+		this.omen.audit.read(name, skip, AUDIT_PAGE + 1).whenCompleteAsync((entries, error) -> {
+			ServerPlayer reader = this.omen.server.getPlayerList().getPlayer(id);
+
+			if (reader == null || this.watchers.get(id) != watcher) {
+				return;
+			}
+
+			if (error != null) {
+				Omen.LOGGER.error("Could not read the audit log", error);
+				this.send(reader, watcher, new View.Refused(Text.tr("audit.failed", "The audit log could not be read. The server log has the details.")));
+			} else {
+				this.send(reader, watcher, audit(entries.stream().limit(AUDIT_PAGE).toList(), entries.size() > AUDIT_PAGE));
+			}
+		}, this.omen.server);
+	}
+
+	private static View audit(List<AuditEntry> entries, boolean more) {
+		return new View.Audit(entries.stream().map(entry -> new View.AuditLine(
+			entry.time().toEpochMilli(),
+			entry.actorName(),
+			entry.action(),
+			shorten(entry.target()),
+			shorten(entry.before()),
+			shorten(entry.after()))).toList(), more);
+	}
+
+	private static String shorten(String text) {
+		return text.length() <= MAX_TEXT_LENGTH ? text : text.substring(0, MAX_TEXT_LENGTH) + "...";
+	}
+}

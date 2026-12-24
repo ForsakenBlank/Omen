@@ -19,7 +19,7 @@ public abstract class Tab extends Group {
 		this.icon = icon;
 	}
 
-	public final Component name() {
+	public Component name() {
 		return this.name;
 	}
 
@@ -35,6 +35,28 @@ public abstract class Tab extends Group {
 	/** Buttons at the top right, next to the name of the tab. */
 	public List<UiButton> buttons() {
 		return List.of();
+	}
+
+	/** It is on screen from now on. Comes before {@link #refresh}. */
+	public void opened() {
+	}
+
+	/** It is no longer on screen. It can be opened again. */
+	public void closed() {
+	}
+
+	/** If the answers of commands can be read in here. */
+	public boolean showsConsole() {
+		return false;
+	}
+
+	/** Puts a command in the command line in here. Only when it shows the console. */
+	public void fill(String command) {
+	}
+
+	/** The way to the command line in here, for giving it the keyboard. */
+	public List<GuiEventListener> consoleFocus() {
+		return this.startFocus();
 	}
 
 	/** The player opened this tab, or what they have access to changed. */

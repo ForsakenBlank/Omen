@@ -2,11 +2,15 @@ package com.forsakenblank.omen.client.net;
 
 import com.forsakenblank.omen.client.console.Console;
 import com.forsakenblank.omen.client.state.ClientState;
+import com.forsakenblank.omen.client.state.Watching;
 import com.forsakenblank.omen.client.ui.OmenScreen;
+import com.forsakenblank.omen.client.ui.page.PresetTransfer;
 import com.forsakenblank.omen.net.AccessPayload;
 import com.forsakenblank.omen.net.ActivityPayload;
 import com.forsakenblank.omen.net.HelloPayload;
 import com.forsakenblank.omen.net.OpenPayload;
+import com.forsakenblank.omen.net.PresetFilePayload;
+import com.forsakenblank.omen.net.view.ViewPayload;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
@@ -29,6 +33,8 @@ public final class ClientNetworking {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(AccessPayload.TYPE, (payload, context) -> ClientState.setAccess(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ActivityPayload.TYPE, (payload, context) -> ClientState.setActivity(payload));
+		ClientPlayNetworking.registerGlobalReceiver(ViewPayload.TYPE, (payload, context) -> Watching.received(payload));
+		ClientPlayNetworking.registerGlobalReceiver(PresetFilePayload.TYPE, (payload, context) -> PresetTransfer.received(payload));
 		ClientPlayNetworking.registerGlobalReceiver(OpenPayload.TYPE, (payload, context) -> open(context.client()));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			ClientState.clear();

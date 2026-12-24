@@ -5,6 +5,8 @@ import com.forsakenblank.omen.core.OmenServer;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -16,11 +18,25 @@ import org.jspecify.annotations.Nullable;
 
 /** Records what admins do, including the owner. Nothing in game can edit or clear it. */
 public final class AuditLog {
+	private static final int MAX_RECENT = 60;
+
+	private final OmenServer omen;
 	private final MonthlyLog log;
+	/** Newest first. For the admin console, which follows along. */
+	private final Deque<AuditEntry> recent = new ArrayDeque<>();
 	private long recorded;
 
 	public AuditLog(OmenServer omen) {
+		this.omen = omen;
 		this.log = new MonthlyLog(omen.folder.resolve("logs").resolve("audit"), omen.io);
+		// Reading comes before everything that is written from now on, so nothing is in there twice.
+		this.read(null, 0, MAX_RECENT).thenAcceptAsync(older -> older.stream()
+			.limit(MAX_RECENT - this.recent.size())
+			.forEach(this.recent::addLast), omen.server);
+	}
+
+	public List<AuditEntry> recent() {
+		return List.copyOf(this.recent);
 	}
 
 	/** How many entries were added since the server started. Commands use it to see if they were recorded already. */
@@ -31,14 +47,23 @@ public final class AuditLog {
 	public void record(Actor actor, String action, String target, String before, String after) {
 		UUID id = actor.id();
 		this.recorded++;
-		this.log.add(new AuditEntry(
+		AuditEntry entry = new AuditEntry(
 			Instant.now().truncatedTo(ChronoUnit.SECONDS),
 			id == null ? "console" : id.toString(),
 			actor.name(),
 			action,
 			target,
 			before,
-			after).write());
+			after);
+		this.log.add(entry.write());
+		this.recent.addFirst(entry);
+
+		if (this.recent.size() > MAX_RECENT) {
+			this.recent.removeLast();
+		}
+
+		// Nothing that admins look at changes without being recorded here.
+		this.omen.views.changed();
 	}
 
 	/** Reads newest first. With a player name, only what they did and what was done to them. */

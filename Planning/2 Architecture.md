@@ -87,6 +87,7 @@ Everything is under `<world>/omen/`, so each singleplayer world has its own.
 | `logs/blocks/<dimension>/<region>/` | One JSON entry per line, split by 512x512 region, kept 30 days by default |
 
 - UI layout, pins, keybinds, themes and HUD positions belong to the client: `config/omen/client.json`.
+- Exported presets go to `config/omen/presets/`, outside of the world, so they can be moved between worlds and servers. The UI uses the folder on the player's own game, and commands use the one on the server.
 - Every file has a `version` number and a place for upgrades between versions.
 - Write to a temporary file, then rename. Copy data on the server thread, write on the IO thread, and flush on world save and server stop.
 - A file that cannot be read is renamed to `.broken` and reported. Never overwrite it with defaults.
@@ -98,6 +99,7 @@ Everything is under `<world>/omen/`, so each singleplayer world has its own.
 - Handshake on join sends the version and protocol number. A protocol mismatch counts as not having Omen.
 - The server sends the client only what it may see: allowed features and levels, their settings, active states, cooldown end times. Hidden information, such as a cloaked player, is never sent and then hidden on the client.
 - Every payload from a client is checked for permission, limits and rate.
+- What a page in the UI shows about the server is a `View`. The page asks for it with `WatchPayload`, and the server sends it again whenever it changes, until the page closes. Changes always go through commands.
 - Commands from the console go in their own payload. The server puts a marker before and after the answer, so the client shows it in the console.
 - Large lists such as logs and recipes are paged.
 

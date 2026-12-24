@@ -43,6 +43,32 @@ public abstract class Group extends AbstractWidget implements ContainerEventHand
 		this.children.remove(widget);
 	}
 
+	/** Puts other widgets in here. The ones that stay keep the keyboard. */
+	protected final void setChildren(List<? extends AbstractWidget> widgets) {
+		if (this.focused != null && !widgets.contains(this.focused)) {
+			this.setFocused((GuiEventListener) null);
+		}
+
+		this.children.clear();
+		this.children.addAll(widgets);
+	}
+
+	/** Makes a widget usable or not, with everything that is in it. */
+	public static void enable(AbstractWidget widget, boolean usable) {
+		// The keyboard always skips text.
+		if (widget instanceof Label) {
+			return;
+		}
+
+		widget.active = usable;
+
+		if (widget instanceof TextField field) {
+			field.setEditable(usable);
+		} else if (widget instanceof Group group) {
+			group.children.forEach(child -> enable(child, usable));
+		}
+	}
+
 	protected final void clear() {
 		this.setFocused((GuiEventListener) null);
 		this.children.clear();

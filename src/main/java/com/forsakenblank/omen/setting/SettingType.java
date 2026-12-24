@@ -14,6 +14,9 @@ import net.minecraft.network.chat.Component;
 
 /** How the value of a setting is typed, checked, saved and shown. {@code format} always gives text that {@code parse} accepts. */
 public abstract class SettingType<T> {
+	/** The longest value that is sent to players, in characters. */
+	public static final int MAX_TEXT = 1 << 18;
+
 	private final String id;
 
 	protected SettingType(String id) {

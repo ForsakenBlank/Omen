@@ -6,7 +6,6 @@ import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.feature.Feature;
 import com.forsakenblank.omen.feature.FeatureRegistry;
-import com.forsakenblank.omen.permission.Nodes;
 import com.forsakenblank.omen.permission.Role;
 import com.forsakenblank.omen.setting.ListType;
 import com.forsakenblank.omen.setting.Setting;
@@ -16,7 +15,6 @@ import com.forsakenblank.omen.setting.SettingRegistry;
 import com.forsakenblank.omen.setting.SettingScope;
 import com.forsakenblank.omen.setting.SettingType;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -60,7 +58,7 @@ final class SettingCommands {
 
 	static LiteralArgumentBuilder<CommandSourceStack> settings() {
 		return Commands.literal("settings")
-			.requires(CommandTools.visible((omen, actor) -> SettingRegistry.pages().stream().anyMatch(page -> canSee(omen, actor, page))))
+			.requires(CommandTools.visible((omen, actor) -> SettingRegistry.pages().stream().anyMatch(page -> omen.settings.canSee(actor, page))))
 			.executes(CommandTools.run(SettingCommands::listPages))
 			.then(CommandTools.word(PAGE, call -> pages(call).map(SettingPage::id))
 				.executes(CommandTools.run(SettingCommands::showPage))
@@ -71,16 +69,17 @@ final class SettingCommands {
 						NameAndId target = call.player(PLAYER);
 						return new SettingScope.OfPlayer(target.id(), target.name());
 					})))
-					.then(withEdits(Commands.literal("me"), call -> {
-						Actor actor = call.actor();
-						return new SettingScope.OfPlayer(actor.requirePlayer().getUUID(), actor.name());
-					}))));
+					.then(withEdits(Commands.literal("me"), SettingCommands::self))));
+	}
+
+	private static SettingScope self(CommandCall call) throws RefusedException {
+		return new SettingScope.OfPlayer(call.actor().requirePlayer().getUUID(), call.actor().name());
 	}
 
 	private static RequiredArgumentBuilder<CommandSourceStack, String> settingArgument() {
 		return CommandTools.word(SETTING, call -> {
 			SettingPage page = SettingRegistry.page(call.id(PAGE));
-			return page == null || !canSee(call.omen(), call.actor(), page) ? Stream.empty() : page.settings().stream().map(Setting::key);
+			return page == null || !call.omen().settings.canSee(call.actor(), page) ? Stream.empty() : page.settings().stream().map(Setting::key);
 		});
 	}
 
@@ -119,14 +118,8 @@ final class SettingCommands {
 		};
 	}
 
-	/** Admins of a page see it, and so does everyone who can use the feature it belongs to. */
-	private static boolean canSee(OmenServer omen, Actor actor, SettingPage page) {
-		return omen.permissions.allowed(actor, Nodes.settings(page))
-			|| page.ofFeature() && omen.permissions.allowed(actor, Nodes.feature(page.id()));
-	}
-
 	private static Stream<SettingPage> pages(CommandCall call) {
-		return SettingRegistry.pages().stream().filter(page -> canSee(call.omen(), call.actor(), page));
+		return SettingRegistry.pages().stream().filter(page -> call.omen().settings.canSee(call.actor(), page));
 	}
 
 	private static SettingPage page(CommandCall call) throws RefusedException {
@@ -136,7 +129,7 @@ final class SettingCommands {
 			throw new RefusedException(Text.tr("setting.unknown_page", "There is no settings page called %s.", call.id(PAGE)));
 		}
 
-		if (!canSee(call.omen(), call.actor(), page)) {
+		if (!call.omen().settings.canSee(call.actor(), page)) {
 			throw new RefusedException(Text.tr("setting.hidden_page", "You do not have access to the settings of %s.", page.name()));
 		}
 
@@ -276,18 +269,16 @@ final class SettingCommands {
 			.then(Commands.literal("page").then(withConfirm(
 				CommandTools.word(TARGET, call -> resettable(call).map(SettingPage::id)),
 				call -> orUnknown(SettingRegistry.page(call.id(TARGET)), call).settings())))
-			.then(withConfirm(Commands.literal("all"), call -> {
-				List<Setting<?>> settings = new ArrayList<>();
-				SettingRegistry.pages().forEach(page -> settings.addAll(page.settings()));
-				return settings;
-			}))
+			.then(withConfirm(Commands.literal("all"), call -> SettingRegistry.settings()))
 			.then(withConfirm(
 				CommandTools.word(TARGET, call -> FeatureRegistry.all().stream().filter(feature -> canReset(call.omen(), call.actor(), feature.page())).map(Feature::id)),
 				call -> FeatureRegistry.require(call.id(TARGET)).page().settings()));
 	}
 
+	/** For everyone, or only for themselves. */
 	private static boolean canReset(OmenServer omen, Actor actor, SettingPage page) {
-		return omen.permissions.allowed(actor, Nodes.settings(page));
+		return omen.settings.canEdit(actor, page, SettingScope.SERVER)
+			|| !actor.isConsole() && omen.settings.canEdit(actor, page, new SettingScope.OfPlayer(actor.requireId(), actor.name()));
 	}
 
 	private static Stream<SettingPage> resettable(CommandCall call) {
@@ -302,19 +293,24 @@ final class SettingCommands {
 		return found;
 	}
 
-	/** Resetting more than one setting asks first. */
+	/** Resetting more than one setting asks first. With {@code me}, it is about the player's own values. */
 	private static <T extends ArgumentBuilder<CommandSourceStack, T>> T withConfirm(T parent, Settings settings) {
-		return parent
-			.executes(CommandTools.run(call -> ask(call, settings.find(call))))
-			.then(Commands.literal("confirm").executes(CommandTools.admin(call -> resetMany(call, settings.find(call)))));
+		return withConfirm(parent, settings, call -> SettingScope.SERVER)
+			.then(withConfirm(Commands.literal("me"), call -> settings.find(call).stream().filter(setting -> !setting.gameWide()).toList(), SettingCommands::self));
 	}
 
-	private static void ask(CommandCall call, List<Setting<?>> settings) throws RefusedException {
+	private static <T extends ArgumentBuilder<CommandSourceStack, T>> T withConfirm(T parent, Settings settings, Scope scope) {
+		return parent
+			.executes(CommandTools.run(call -> ask(call, settings.find(call), scope.find(call))))
+			.then(Commands.literal("confirm").executes(CommandTools.admin(call -> resetMany(call, settings.find(call), scope.find(call)))));
+	}
+
+	private static void ask(CommandCall call, List<Setting<?>> settings, SettingScope scope) throws RefusedException {
 		for (Setting<?> setting : settings) {
-			call.omen().settings.requireAccess(call.actor(), setting, SettingScope.SERVER);
+			call.omen().settings.requireAccess(call.actor(), setting, scope);
 		}
 
-		List<Setting<?>> changed = settings.stream().filter(setting -> call.omen().settings.isChanged(setting, SettingScope.SERVER)).toList();
+		List<Setting<?>> changed = settings.stream().filter(setting -> call.omen().settings.isChanged(setting, scope)).toList();
 
 		if (changed.isEmpty()) {
 			call.reply(Text.tr("reset.nothing", "Everything here already has its default value."));
@@ -328,11 +324,11 @@ final class SettingCommands {
 		call.reply(Text.clickable(Text.tr("reset.confirm", "To do it, use %s", Text.value(command)), command, Text.tr("click.type", "Click to type this command")));
 	}
 
-	private static void resetMany(CommandCall call, List<Setting<?>> settings) throws RefusedException {
-		int count = call.omen().settings.reset(call.actor(), settings, SettingScope.SERVER);
-		call.reply(Text.tr("reset.done", "Reset %s settings to their defaults.", count));
+	private static void resetMany(CommandCall call, List<Setting<?>> settings, SettingScope scope) throws RefusedException {
+		int count = call.omen().settings.reset(call.actor(), settings, scope);
+		call.reply(Text.tr("reset.done", "Reset %s settings to their defaults%s.", count, scopeText(scope)));
 
-		if (settings.stream().anyMatch(call.omen().settings::hasOverrides)) {
+		if (scope instanceof SettingScope.Server && settings.stream().anyMatch(call.omen().settings::hasOverrides)) {
 			call.reply(Text.muted(Text.tr("reset.overrides", "Values that were set for one role or player are kept. Reset those one by one with /omen settings.")));
 		}
 	}

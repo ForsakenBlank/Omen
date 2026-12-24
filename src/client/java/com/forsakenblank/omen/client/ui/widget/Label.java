@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 /** Text that uses as many lines as it needs. */
-public class Label extends AbstractWidget {
+public class Label extends AbstractWidget implements Row {
 	private int colour = Theme.text();
 
 	public Label(Component text) {
@@ -24,6 +24,7 @@ public class Label extends AbstractWidget {
 		return this;
 	}
 
+	@Override
 	public int heightFor(int width) {
 		return Draw.font().split(this.getMessage(), Math.max(1, width)).size() * Draw.LINE_HEIGHT;
 	}

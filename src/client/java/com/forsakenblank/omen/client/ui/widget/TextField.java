@@ -25,6 +25,7 @@ public class TextField extends EditBox {
 		super(Draw.font(), 0, UiButton.HEIGHT, label);
 		this.setMaxLength(maxLength);
 		this.setTextColor(Theme.text());
+		this.setTextColorUneditable(Theme.textDisabled());
 		this.setResponder(text -> List.copyOf(this.listeners).forEach(Runnable::run));
 	}
 
@@ -56,6 +57,16 @@ public class TextField extends EditBox {
 		if (this.suggester != null) {
 			this.suggester.hide();
 		}
+	}
+
+	/** Escape was pressed while typing here. Gives false when there is nothing to do here first. */
+	public boolean escape() {
+		return false;
+	}
+
+	/** If a click at this place leaves the keyboard here. Clicks on something that takes it itself always work. */
+	public boolean staysAfterClick(double x, double y) {
+		return true;
 	}
 
 	@Override
