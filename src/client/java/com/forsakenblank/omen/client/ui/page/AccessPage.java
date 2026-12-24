@@ -4,6 +4,7 @@ import com.forsakenblank.omen.client.console.Console;
 import com.forsakenblank.omen.client.state.ClientState;
 import com.forsakenblank.omen.client.state.PinTarget;
 import com.forsakenblank.omen.client.state.Watching;
+import com.forsakenblank.omen.client.ui.Actions;
 import com.forsakenblank.omen.client.ui.Area;
 import com.forsakenblank.omen.client.ui.Theme;
 import com.forsakenblank.omen.client.ui.layer.Menu;
@@ -169,7 +170,23 @@ public final class AccessPage extends ViewPage<View.OfAccess> {
 
 		if (!features.isEmpty()) {
 			all.add(new Heading(title));
-			features.forEach(feature -> all.add(this.row(Nodes.feature(feature.id()), feature.icon(), feature.name(), feature.levels())));
+			features.forEach(feature -> {
+				EntryRow row = this.row(Nodes.feature(feature.id()), feature.icon(), feature.name(), feature.levels());
+
+				// What belongs to one person, such as their extra hearts, is changed right here.
+				if (!this.isRole() && ClientState.has(Nodes.settings(feature.page()))) {
+					row.button(new UiButton(Text.tr("ui.settings", "Settings"), () -> this.openSettings(feature))
+						.hint(Text.tr("ui.access.settings", "The settings of this for this player only")));
+				}
+
+				all.add(row);
+			});
+		}
+	}
+
+	private void openSettings(Feature feature) {
+		if (this.view() != null) {
+			Actions.open(SettingsPage.ofPlayer(feature.page(), this.target.substring(WatchPayload.Kind.PLAYER_PREFIX.length()), this.view().name()));
 		}
 	}
 

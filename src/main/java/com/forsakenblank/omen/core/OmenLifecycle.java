@@ -23,7 +23,7 @@ public final class OmenLifecycle {
 
 		ServerPlayerEvents.JOIN.register(player -> with(omen -> omen.joined(player)));
 		ServerPlayerEvents.LEAVE.register(player -> with(omen -> omen.left(player)));
-		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> with(omen -> omen.respawned(newPlayer)));
+		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> with(omen -> omen.respawned(oldPlayer, newPlayer, alive)));
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (entity instanceof ServerPlayer player) {
 				with(omen -> omen.features.died(player));

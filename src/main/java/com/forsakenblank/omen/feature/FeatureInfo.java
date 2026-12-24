@@ -19,7 +19,8 @@ public final class FeatureInfo {
 	int levels = 1;
 	int defaultLevel = 1;
 	boolean needsClient;
-	boolean debuffs = true;
+	boolean used = true;
+	List<Long> cooldowns = List.of(0L);
 	@Nullable String command;
 
 	private FeatureInfo(String id, String name, Item icon) {
@@ -58,9 +59,19 @@ public final class FeatureInfo {
 		return this;
 	}
 
-	/** Leaves out the debuff settings, for things that are never activated. */
-	public FeatureInfo noDebuffs() {
-		this.debuffs = false;
+	/** Leaves out the cooldown, charges, cost and debuffs, for things that are never activated. */
+	public FeatureInfo neverUsed() {
+		this.used = false;
+		return this;
+	}
+
+	/** The default cooldown of each level in milliseconds. Every level then gets a cooldown setting of its own. */
+	public FeatureInfo cooldowns(Long... perLevel) {
+		if (perLevel.length != this.levels) {
+			throw new IllegalArgumentException("Bad cooldowns for " + this.id);
+		}
+
+		this.cooldowns = List.of(perLevel);
 		return this;
 	}
 

@@ -86,7 +86,7 @@ public final class PlayerPage extends ViewPage<View.Players> {
 
 		if (ClientState.has(Nodes.settings(NameSettings.PAGE))) {
 			all.add(new EntryRow(Items.PLAYER_HEAD, NameSettings.PAGE.name(), Text.tr("ui.player.names.description", "Give this player another name or skin, hide their name tag, or leave them off the player list."))
-				.button(new UiButton(Text.tr("ui.open", "Open"), () -> Actions.open(SettingsPage.ofPlayer(NameSettings.PAGE, player.id(), player.name())))));
+				.button(new UiButton(Text.tr("ui.open", "Open"), () -> Actions.open(SettingsPage.ofPlayer(NameSettings.PAGE, player.id().toString(), Text.plain(player.name()))))));
 		}
 
 		if (ClientState.has(AdminTool.LOCKDOWN.node())) {

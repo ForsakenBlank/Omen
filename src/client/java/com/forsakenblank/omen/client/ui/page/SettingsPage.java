@@ -25,7 +25,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
@@ -44,7 +43,7 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 	private final UiButton resetButton = new UiButton(Text.tr("ui.settings.reset_page", "Reset page"), this::resetPage);
 	private final UiButton pinButton;
 	/** Whose values this is about, or null for the server and the player who looks at it. */
-	private final @Nullable UUID player;
+	private final @Nullable String player;
 	/** Shows the values of the player instead of those of the server. */
 	private boolean own;
 
@@ -52,7 +51,7 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 		this(page, page.name(), null);
 	}
 
-	private SettingsPage(SettingPage page, Component name, @Nullable UUID player) {
+	private SettingsPage(SettingPage page, Component name, @Nullable String player) {
 		super(name, PinTarget.OfPage.iconOf(page), View.Settings.class);
 		this.page = page;
 		this.player = player;
@@ -60,8 +59,8 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 		this.own = player == null && !this.isAdmin();
 	}
 
-	/** The values that count for someone else. */
-	public static SettingsPage ofPlayer(SettingPage page, UUID player, String name) {
+	/** @param player their name or UUID */
+	public static SettingsPage ofPlayer(SettingPage page, String player, Component name) {
 		return new SettingsPage(page, Text.tr("ui.settings.of_player", "%s: %s", name, page.name()), player);
 	}
 

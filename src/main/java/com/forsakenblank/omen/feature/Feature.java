@@ -28,8 +28,8 @@ public abstract sealed class Feature permits Ability, Trait, Tool {
 		this.page = SettingPage.feature(info.id, info.name);
 		// Made first, so that the feature's own settings are at the top of the page.
 		this.page.group("general", "General");
-		this.limits = hasLimits ? new FeatureLimits(this.page, sustained) : null;
-		this.debuffs = hasLimits && info.debuffs
+		this.limits = hasLimits && info.used ? new FeatureLimits(this.page, sustained, info.cooldowns) : null;
+		this.debuffs = this.limits != null
 			? this.page.group("debuffs", "Debuffs").add(Setting.of("debuffs", new ListType<>("debuff_list", DebuffType.INSTANCE, MAX_DEBUFFS, debuff -> debuff), List.<Debuff>of())
 				.name("Debuffs")
 				.describe("What using this costs the player afterwards. Each one happens on use, every second while active, or when it ends."))
@@ -86,7 +86,7 @@ public abstract sealed class Feature permits Ability, Trait, Tool {
 		return this.page;
 	}
 
-	/** Cooldown, charges and cost settings. Null for tools, which have none. */
+	/** Cooldown, charges and cost settings. Null for tools, and for what is never activated. */
 	public final @Nullable FeatureLimits limits() {
 		return this.limits;
 	}
@@ -95,9 +95,9 @@ public abstract sealed class Feature permits Ability, Trait, Tool {
 		return this.debuffs;
 	}
 
-	/** The cooldown in milliseconds. Override it when it differs per level. */
-	protected long cooldown(Activation activation) {
-		return this.limits == null ? 0 : activation.setting(this.limits.cooldown);
+	/** The cooldown in milliseconds. */
+	final long cooldown(Activation activation) {
+		return this.limits == null ? 0 : activation.setting(this.limits.cooldown(activation.level()));
 	}
 
 	/** The last check before anything is paid. Refuse here when it cannot work right now. */

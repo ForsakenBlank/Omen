@@ -89,6 +89,30 @@ public final class FeatureService {
 		this.launch(activation);
 	}
 
+	/** One use of a trait that is over right away, such as healing after a hit. Gives false when it did not happen. */
+	public boolean tryOnce(ServerPlayer player, Trait trait) {
+		if (!this.tryTrigger(player, trait)) {
+			return false;
+		}
+
+		this.finish(player, trait);
+		return true;
+	}
+
+	/** Like {@link #trigger}, for uses the player does not ask for, so that they do not have to hear why it did not happen. */
+	public boolean tryTrigger(ServerPlayer player, Trait trait) {
+		if (this.traitLevel(player, trait) == 0) {
+			return false;
+		}
+
+		try {
+			this.trigger(player, trait);
+			return true;
+		} catch (RefusedException e) {
+			return false;
+		}
+	}
+
 	/** If a use of this trait goes on. Always false for traits that are not used. */
 	public boolean isInUse(ServerPlayer player, Trait trait) {
 		return this.inUse.getOrDefault(player.getUUID(), Map.of()).containsKey(trait);
@@ -262,6 +286,7 @@ public final class FeatureService {
 		Component message = switch (reason) {
 			case TURNED_OFF, BROKEN, PERMISSION_LOST, ERROR -> Text.tr("feature.off", "%s is off.", activation.feature().name());
 			case TIME_LIMIT -> Text.tr("feature.ran_out", "%s ran out.", activation.feature().name());
+			case USED_UP -> Text.tr("feature.used_up", "%s is used up.", activation.feature().name());
 			// Panic and lockdown send one message for everything together.
 			case REPLACED, RESPAWNED, DEATH, LOGOUT, SERVER_STOP, PANIC, LOCKDOWN -> null;
 		};
@@ -314,16 +339,23 @@ public final class FeatureService {
 	/** The cooldown and charges a player has left for a feature. */
 	public LimitService.Status limits(ServerPlayer player, Feature feature) throws RefusedException {
 		Activation running = this.active(player.getUUID(), feature);
-		int level = running == null ? this.chooseLevel(player, feature, 0) : running.level();
+		int level = running != null ? running.level() : feature instanceof Trait trait ? this.traitLevel(player, trait) : 0;
+
+		// Also for a trait that is turned off, because its cooldown runs on.
+		if (level == 0) {
+			level = this.chooseLevel(player, feature, 0);
+		}
+
 		return this.limits.status(new Activation(this.omen, player, feature, level, FeatureOptions.NONE));
 	}
 
 	// Traits
 
-	/** A player turns a trait off or on for themselves, or picks a lower level. */
+	/** A player turns a trait off or on for themselves, picks a lower level, or gives it options such as an element. */
 	private void switchTrait(ServerPlayer player, Trait trait, int requested, String optionText) throws RefusedException {
 		this.requireNotStopped(player);
-		FeatureOptions.parse(trait, optionText);
+		FeatureOptions options = FeatureOptions.parse(trait, optionText);
+		boolean picks = !options.text().isEmpty();
 		int allowed = this.omen.permissions.levels(player.getUUID(), trait);
 
 		if (allowed == Levels.NONE) {
@@ -331,20 +363,36 @@ public final class FeatureService {
 		}
 
 		this.requireClient(player, trait);
-		PlayerData data = this.omen.players.get(player.getUUID());
-		boolean turnOff = requested == 0 && this.traitLevel(player, trait) > 0;
+		int before = this.traitLevel(player, trait);
+		boolean turnOff = !picks && requested == 0 && before > 0;
 		boolean ends = !trait.used() || this.isInUse(player, trait);
+		int picked = requested == 0 ? 0 : this.chooseLevel(player, trait, requested);
+		Activation activation = null;
+
+		// Before anything changes, so that a refusal changes nothing at all.
+		if (picks) {
+			int level = picked > 0 ? picked : before > 0 ? before : Levels.highest(allowed);
+			activation = new Activation(this.omen, player, trait, level, options);
+			this.requireReady(activation);
+		}
+
+		PlayerData data = this.omen.players.get(player.getUUID());
 
 		if (turnOff) {
 			data.traits.put(trait.id(), 0);
-		} else if (requested == 0) {
+		} else if (picked > 0) {
+			data.traits.put(trait.id(), picked);
+		} else if (before == 0) {
 			data.traits.remove(trait.id());
-		} else {
-			data.traits.put(trait.id(), this.chooseLevel(player, trait, requested));
 		}
 
 		this.omen.players.changed(data);
 		this.refreshTraits(player, false);
+
+		if (activation != null) {
+			this.launch(activation);
+			return;
+		}
 
 		if (turnOff) {
 			if (ends) {
@@ -434,13 +482,21 @@ public final class FeatureService {
 			running.forEach(this::tick);
 		}
 
+		for (UUID id : List.copyOf(this.applied.keySet())) {
+			ServerPlayer player = this.omen.server.getPlayerList().getPlayer(id);
+
+			if (player != null) {
+				Map.copyOf(this.applied.get(id)).forEach((trait, level) -> this.tickTrait(player, trait, level));
+			}
+		}
+
 		if (!this.applied.isEmpty() && this.omen.scheduler.now() % TICKS_PER_SECOND == 0) {
 			for (UUID id : List.copyOf(this.applied.keySet())) {
 				ServerPlayer player = this.omen.server.getPlayerList().getPlayer(id);
 
 				if (player != null) {
 					this.applied.get(id).keySet().stream()
-						.filter(trait -> !trait.used())
+						.filter(trait -> !trait.used() && trait.busy(player))
 						.forEach(trait -> Debuffs.apply(this.omen, player, trait, Debuff.When.EVERY_SECOND));
 				}
 			}
@@ -452,6 +508,18 @@ public final class FeatureService {
 			if (player != null) {
 				List.copyOf(this.inUse.get(id).keySet()).forEach(trait -> this.tickUse(player, trait));
 			}
+		}
+	}
+
+	private void tickTrait(ServerPlayer player, Trait trait, int level) {
+		ServerPlayer before = Quiet.enter(player);
+
+		try {
+			trait.tick(player, level);
+		} catch (RuntimeException e) {
+			Omen.LOGGER.error("{} failed for {}", trait.id(), player.getGameProfile().name(), e);
+		} finally {
+			Quiet.leave(before);
 		}
 	}
 

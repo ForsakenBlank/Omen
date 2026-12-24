@@ -20,6 +20,7 @@ Under `com.forsakenblank.omen` in `src/main/java`:
 | `feature` | `Feature`, `Ability`, `Trait`, `Tool`, registry, debuffs, costs, cooldowns |
 | `identity` | Who a player appears to be: cloak, disguise, anonymous names, life colours |
 | `movement` | Moving with Omen: what the server allows, and the physics both sides share |
+| `combat` | The fixed order of everything that changes a hit |
 | `command` | Command tree and argument types |
 | `net` | Payload records, handshake, rate limits |
 | `log` | Audit, life, block and punishment logs |
@@ -76,7 +77,7 @@ Built in roles: Admin (everything) and Default (nothing). Results are cached per
 
 ## Saving
 
-Everything is under `<world>/omen/`, so each singleplayer world has its own.
+Everything is under `<world>/omen/`, so each singleplayer world has its own. The only exception is which ores were placed, which is saved in the chunks.
 
 | File | Format |
 | --- | --- |

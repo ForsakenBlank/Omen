@@ -5,6 +5,7 @@ import com.forsakenblank.omen.data.PlayerStore;
 import com.forsakenblank.omen.data.Problems;
 import com.forsakenblank.omen.data.SaveQueue;
 import com.forsakenblank.omen.feature.FeatureService;
+import com.forsakenblank.omen.features.Features;
 import com.forsakenblank.omen.features.hearts.MaxHearts;
 import com.forsakenblank.omen.identity.IdentityService;
 import com.forsakenblank.omen.log.AuditLog;
@@ -122,6 +123,7 @@ public final class OmenServer {
 		this.players.joined(player);
 		MaxHearts.refresh(player);
 		this.features.joined(player);
+		Features.HEALTH.joined(player);
 		this.sync.accessChanged(player);
 		this.sync.activityChanged(player);
 		this.views.changed();
@@ -131,9 +133,11 @@ public final class OmenServer {
 		}
 	}
 
-	void respawned(ServerPlayer player) {
+	/** @param alive true when they left the End, and false after dying */
+	void respawned(ServerPlayer old, ServerPlayer player, boolean alive) {
 		MaxHearts.refresh(player);
 		this.features.respawned(player);
+		Features.HEALTH.respawned(old, player, alive);
 		this.movement.respawned(player);
 	}
 

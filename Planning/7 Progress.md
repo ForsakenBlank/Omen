@@ -7,7 +7,7 @@ Tick a phase when it is finished and pushed.
 - [x] Phase 3: Settings and Admin pages
 - [x] Phase 4: Cloak, Disguise and identity
 - [x] Phase 5: Movement
-- [ ] Phase 6: Combat and survival
+- [x] Phase 6: Combat and survival
 - [ ] Phase 7: Storage and utility
 - [ ] Phase 8: Bots and information abilities
 - [ ] Phase 9: Lives, death and messages
@@ -158,3 +158,36 @@ Different from the plan, or decided here:
 Known limits:
 
 - Minecraft allows a player to claim more than these checks can see, as it does without Omen. Finding cheaters is part of phase 12, which can ask Omen what it allowed.
+
+### Phase 6: Combat and survival
+
+Branch: `claude/zealous-noether-zstdvl`. It builds locally, and every push builds on GitHub Actions. Nothing was tried in game yet. Every mixin target was compared with the code of 1.21.11, but that does not replace trying it.
+
+What to know:
+
+- **The owner and admins have all seven traits right away, at the highest level.** That includes 5 extra hearts, and a hint after joining to pick an element. Switch them off in the Traits tab.
+- Everything here also works for players without Omen, because the server does all of it.
+- Commands: `/freezetouch [level]`, and `/element fire`, `/element water` or `/element earth`. `/element` alone switches the trait off or on.
+- A hit goes through a fixed order: Berserk makes it stronger, Minecraft takes the damage off, Lifesteal heals the attacker with what was really taken, and then Second Wind can save the victim. A hit that kills still heals.
+- Traits can be changed for one person on their access page now. Admin, Access, the player, then Settings next to the ability or trait.
+- Extra hearts are empty when someone gets them, like with a health boost. They are full after dying.
+- One use, for the cooldown, cost and debuffs: a hit that heals for Lifesteal, a save for Second Wind, a doubled drop for Scavenger, and picking an element for Elemental Affinity. For Berserk it is from the first stronger hit until the health is back above the threshold, and for Item Magnet for as long as there is something to pull.
+
+Different from the plan, or decided here:
+
+- Health has no cooldown, charges or cost either, because it is never activated. It starts at 5 extra hearts, because the plan did not name a default.
+- A totem is used before Second Wind. With a totem in the hand, the hit would not kill.
+- Second Wind has one cooldown setting per level, instead of the usual single one.
+- Berserk grows from nothing at half health to the full multiplier with no health left. It counts for arrows too.
+- Freeze Touch only counts for hits by hand. A hit that is completely blocked, or that kills, does not use it up. The frost does no damage. Leather armour keeps the frost off, like in powder snow, but not the slowness.
+- Lifesteal has an extra setting, "Also from mobs", off by default. It makes trying it alone possible.
+- "Can change it later" of Elemental Affinity is off by default, but on for admins. To see what a player gets, switch it off for yourself.
+- Scavenger drops everything from that mob or ore a second time. What a mob wears, holds or picked up never counts.
+- Ores that were pushed by a piston or made by a command count as placed too. This is saved in the chunks and not in the `omen` folder, so that it always fits the blocks.
+- Item Magnet leaves things alone that do not fit in the inventory. It pauses during Cloak 3, because flying items would show where the player is.
+- Something the player throws away comes back after 2 seconds, unless it is on the ignore list.
+
+Known limits:
+
+- Ores that were placed before this version cannot be told apart from natural ones.
+- Item Magnet does not pull through walls.

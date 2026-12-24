@@ -18,6 +18,8 @@ import java.util.UUID;
 
 import com.google.gson.JsonObject;
 
+import net.minecraft.server.level.ServerPlayer;
+
 import org.jspecify.annotations.Nullable;
 
 /** The values of all settings. Looked up for a player, then their roles from high to low, then the server, then the default. */
@@ -166,6 +168,12 @@ public final class SettingService implements Savable {
 	public <T> void set(Actor actor, Setting<T> setting, SettingScope scope, T value) throws RefusedException {
 		this.requireAccess(actor, setting, scope);
 		this.apply(actor, setting, scope, value);
+	}
+
+	/** A player picks something for themselves that a feature lets them pick. The feature decides if they may. */
+	public <T> void choose(ServerPlayer player, Setting<T> setting, T value) {
+		Actor actor = Actor.of(player);
+		this.apply(actor, setting, new SettingScope.OfPlayer(player.getUUID(), actor.name()), value);
 	}
 
 	/** Goes back to the next layer. Gives false when there was nothing to reset. */

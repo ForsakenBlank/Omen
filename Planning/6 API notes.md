@@ -64,6 +64,21 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - Golden hearts are `getAbsorptionAmount`, limited by the `MAX_ABSORPTION` attribute. `Player` keeps them in its own `internalSetAbsorptionAmount`. When they are 0, the absorption effect ends.
 - While a player loads, the absorption is set before the health.
 
+- While a player loads, their health is cut off at the maximum without modifiers that are not saved. After a respawn the same happens. `Health` puts it back.
+
+### Damage and drops
+
+- `LivingEntity#hurtServer` is where all damage goes through. `Player` and `ServerPlayer` refuse some before it. In it: refusals and `ALLOW_DAMAGE`, then blocking, then `actuallyHurt` (armour, golden hearts, health), then `checkTotemDeathProtection`, then `die`.
+- `AFTER_DAMAGE` does not come for hits that kill, and its numbers are from before armour. Compare the health around `actuallyHurt` for what was really lost.
+- `@Mixin(priority = 1500)` puts an injection after the one of Fabric at the same place.
+- Frost thaws by 2 ticks each tick, and `setTicksFrozen` can go above `getTicksRequiredToFreeze()`. So a higher number stays completely frozen for longer without any code that ticks.
+- `LootTableEvents.MODIFY_DROPS` also runs for loot tables inside others. Compare the table with `getLootTable()` of the mob or block, otherwise it counts twice. Equipment of mobs does not come through it.
+- A block is already gone when its drops are made. `PlayerBlockBreakEvents.BEFORE` is the last moment to look at it.
+- World generation never uses `LevelChunk#setBlockState`, so everything that comes through there was changed later. It gives null when nothing changed.
+- Data attachments (`AttachmentRegistry`) on chunks are saved with the chunk and are written on the server thread. Without `syncWith` players never hear of them. Changing a value in place needs `chunk.markUnsaved()`.
+- `Entity#fireImmune` covers fire, lava and burning. `WATER_MOVEMENT_EFFICIENCY` is what Depth Strider uses, and `BLOCK_BREAK_SPEED` is for mining. Both are sent to the player's own game.
+- Entities only tell others about a new speed with `needsSync = true`.
+
 ### Moving
 
 - `ServerGamePacketListenerImpl#handleMovePlayer` has three checks. "Moved too quickly" looks at the way since the start of the tick. "Moved wrongly" moves the player again and only compares sideways, and is off during `applyPostImpulseGraceTime`. Flying kicks after 80 ticks with nothing but air around, unless `allowFlight()`.
@@ -135,6 +150,13 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - A trait that does something only when the player uses it is made with `super(info, true)`. A use starts with `trigger` and ends with `omen.features.finish(player, trait)`. `isInUse` tells if one goes on, `busy` when its time counts, and `interrupted` is for the panic button. Debuffs then follow the use. Traits that are always on, such as Health, keep `super(info)`.
 - `omen.features.isStillAllowed(activation)` is for abilities that wait before they do something.
 - `LimitService.checkCost` also works on the player's own game.
+- `Trait#tick` runs every tick for everyone who has the trait. `omen.features.tryOnce(player, trait)` is for uses that are over right away and that nobody asked for, and `tryTrigger` is the same for uses that go on. Both give false instead of a refusal.
+- `FeatureInfo.neverUsed()` leaves out the cooldown, charges, cost and debuffs. `cooldowns(...)` gives every level a cooldown setting of its own.
+- Traits can have options too. Using one with an option, such as `/element fire`, does not switch it off but goes through `canActivate` and `triggered`. `omen.settings.choose(player, setting, value)` keeps what a player picked as their own value of a setting.
+- `StopReason.USED_UP` is for abilities that wait for one moment, such as the next hit.
+- `combat/Combat` has the fixed order of everything that changes a hit. More of it, such as a grace period, friendly fire or arena rules, should go through there or refuse it in `ALLOW_DAMAGE`, which comes before.
+- `PlacedOres` knows which ores are not from the world itself.
+- The access page of a player opens the settings of a feature for that player. `SettingsPage.ofPlayer` takes a name or UUID.
 
 ## Movement, for later phases
 

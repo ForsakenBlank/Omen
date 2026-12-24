@@ -87,7 +87,7 @@ final class OwnTrait {
 		this.waiting.removeIf(use -> use.move <= answered);
 		FeatureLimits limits = Objects.requireNonNull(this.trait.limits());
 		ClientState.Status status = ClientState.status(this.trait);
-		long cooldown = this.setting(limits.cooldown);
+		long cooldown = this.setting(limits.cooldown(Math.max(1, status.level())));
 		long wait = status.cooldownLeft();
 
 		if (cooldown > 0 && !this.waiting.isEmpty()) {

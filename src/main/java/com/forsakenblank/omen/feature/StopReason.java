@@ -7,6 +7,8 @@ public enum StopReason {
 	TIME_LIMIT(true),
 	/** Something in the feature's own rules ended it, such as getting hit. */
 	BROKEN(true),
+	/** It did what it was turned on for. */
+	USED_UP(true),
 	/** Another level or option takes its place right away. */
 	REPLACED(false),
 	/** The player got a new body, for example when leaving the End. It starts again right away. */

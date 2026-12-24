@@ -37,11 +37,15 @@ public abstract non-sealed class Trait extends Feature {
 	protected void remove(ServerPlayer player) {
 	}
 
-	/** The trait does its thing, such as one jump in the air. Started with {@link FeatureService#trigger}. */
+	/** Every tick while the player has this trait. Keep it cheap, because it runs for everyone who has it. */
+	protected void tick(ServerPlayer player, int level) {
+	}
+
+	/** The trait does its thing, such as one jump in the air. Started with {@link FeatureService#trigger}, or by a player who gave options. */
 	protected void triggered(Activation activation) {
 	}
 
-	/** If the use that goes on is doing something right now. Time only counts for debuffs while it does. */
+	/** If it is doing something right now. Time only counts for debuffs while it does. */
 	protected boolean busy(ServerPlayer player) {
 		return true;
 	}
