@@ -98,6 +98,7 @@ Everything is under `<world>/omen/`, so each singleplayer world has its own.
 - Handshake on join sends the version and protocol number. A protocol mismatch counts as not having Omen.
 - The server sends the client only what it may see: allowed features and levels, their settings, active states, cooldown end times. Hidden information, such as a cloaked player, is never sent and then hidden on the client.
 - Every payload from a client is checked for permission, limits and rate.
+- Commands from the console go in their own payload. The server puts a marker before and after the answer, so the client shows it in the console.
 - Large lists such as logs and recipes are paged.
 
 ## Identity

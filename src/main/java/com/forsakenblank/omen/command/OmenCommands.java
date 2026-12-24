@@ -2,6 +2,7 @@ package com.forsakenblank.omen.command;
 
 import com.forsakenblank.omen.Omen;
 import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.net.OpenPayload;
 import com.forsakenblank.omen.permission.Role;
 
 import java.util.List;
@@ -10,11 +11,13 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 
 /** {@code /omen} and everything under it. */
 public final class OmenCommands {
@@ -41,12 +44,23 @@ public final class OmenCommands {
 				new HelpLine(SafetyCommands.panic(), "panic [hold or release]", Text.tr("help.panic", "Turn off every ability for everyone")),
 				new HelpLine(SafetyCommands.audit(), "audit [page], or audit player <player> [page]", Text.tr("help.audit", "See what admins did")));
 
-			var root = Commands.literal("omen").executes(CommandTools.run(call -> help(call, lines)));
+			var root = Commands.literal("omen").executes(CommandTools.run(call -> open(call, lines)));
 			root.then(Commands.literal("help").executes(CommandTools.run(call -> help(call, lines))));
 			lines.forEach(line -> root.then(line.command()));
 			dispatcher.register(root);
 			UseCommands.registerShort(dispatcher);
 		});
+	}
+
+	/** Opens the Omen screen, or prints help for the console and players without Omen. */
+	private static void open(CommandCall call, List<HelpLine> lines) {
+		ServerPlayer player = call.actor().player();
+
+		if (player != null && call.omen().handshake.hasOmen(player.getUUID())) {
+			ServerPlayNetworking.send(player, OpenPayload.INSTANCE);
+		} else {
+			help(call, lines);
+		}
 	}
 
 	private static void help(CommandCall call, List<HelpLine> lines) {

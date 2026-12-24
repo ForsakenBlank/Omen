@@ -12,10 +12,12 @@ import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.StringUtil;
 
 /** Registers every payload, and the server's side of receiving them. */
 public final class OmenNetworking {
 	private static final RateLimiter USE_LIMIT = new RateLimiter(20, 10);
+	private static final RateLimiter RUN_LIMIT = new RateLimiter(20, 5);
 
 	private OmenNetworking() {
 	}
@@ -25,7 +27,10 @@ public final class OmenNetworking {
 		PayloadTypeRegistry.configurationC2S().register(HelloPayload.TYPE, HelloPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(AccessPayload.TYPE, AccessPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(ActivityPayload.TYPE, ActivityPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(ConsolePayload.TYPE, ConsolePayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(OpenPayload.TYPE, OpenPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(UsePayload.TYPE, UsePayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(RunPayload.TYPE, RunPayload.CODEC);
 
 		ServerConfigurationConnectionEvents.CONFIGURE.register((connection, server) -> {
 			OmenServer omen = OmenServer.get();
@@ -42,7 +47,11 @@ public final class OmenNetworking {
 			}
 		});
 		ServerPlayNetworking.registerGlobalReceiver(UsePayload.TYPE, (payload, context) -> use(context.player(), payload));
-		ServerPlayerEvents.LEAVE.register(player -> USE_LIMIT.forget(player.getUUID()));
+		ServerPlayNetworking.registerGlobalReceiver(RunPayload.TYPE, (payload, context) -> run(context.player(), payload));
+		ServerPlayerEvents.LEAVE.register(player -> {
+			USE_LIMIT.forget(player.getUUID());
+			RUN_LIMIT.forget(player.getUUID());
+		});
 	}
 
 	/** Goes through exactly the same checks as the command. */
@@ -57,6 +66,21 @@ public final class OmenNetworking {
 			omen.features.use(player, FeatureRegistry.require(payload.feature()), payload.level(), payload.options());
 		} catch (RefusedException e) {
 			player.sendSystemMessage(Text.bad(e.reason()));
+		}
+	}
+
+	private static void run(ServerPlayer player, RunPayload payload) {
+		OmenServer omen = OmenServer.get();
+
+		// The same characters that Minecraft refuses in chat.
+		if (omen == null || !payload.command().codePoints().allMatch(StringUtil::isAllowedChatCharacter)) {
+			return;
+		}
+
+		if (RUN_LIMIT.allow(player.getUUID())) {
+			omen.console.run(player, payload.command());
+		} else {
+			omen.console.answer(player, () -> player.sendSystemMessage(Text.bad(Text.tr("console.too_fast", "That was too fast. Wait a moment and try again."))));
 		}
 	}
 }

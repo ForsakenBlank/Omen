@@ -6,6 +6,7 @@ import com.forsakenblank.omen.data.Problems;
 import com.forsakenblank.omen.data.SaveQueue;
 import com.forsakenblank.omen.feature.FeatureService;
 import com.forsakenblank.omen.log.AuditLog;
+import com.forsakenblank.omen.net.ConsoleService;
 import com.forsakenblank.omen.net.Handshake;
 import com.forsakenblank.omen.net.SyncService;
 import com.forsakenblank.omen.permission.AccessEditor;
@@ -43,6 +44,7 @@ public final class OmenServer {
 	public final FeatureService features;
 	public final Handshake handshake;
 	public final SyncService sync;
+	public final ConsoleService console;
 
 	private OmenServer(MinecraftServer server) {
 		this.server = server;
@@ -57,6 +59,7 @@ public final class OmenServer {
 		this.features = new FeatureService(this);
 		this.handshake = new Handshake(this);
 		this.sync = new SyncService(this);
+		this.console = new ConsoleService(this);
 		this.scheduler.every(SAVE_INTERVAL, this.saves::flush);
 	}
 

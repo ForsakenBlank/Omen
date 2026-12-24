@@ -9,6 +9,7 @@ import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.permission.LockdownService;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -106,14 +107,16 @@ final class SafetyCommands {
 		OmenServer omen = call.omen();
 		int skip = (int) Math.min(Integer.MAX_VALUE, (long) (page - 1) * PAGE_SIZE);
 		// One more than fits, to know if there is a next page.
-		omen.audit.read(player, skip, PAGE_SIZE + 1).whenComplete((entries, error) -> omen.server.execute(() -> {
-			if (error != null) {
-				Omen.LOGGER.error("Could not read the audit log", error);
+		CompletableFuture<List<AuditEntry>> reading = omen.audit.read(player, skip, PAGE_SIZE + 1);
+		Runnable answer = omen.console.later(() -> {
+			if (reading.isCompletedExceptionally()) {
+				Omen.LOGGER.error("Could not read the audit log", reading.exceptionNow());
 				CommandCall.fail(call.context().getSource(), Text.tr("audit.failed", "The audit log could not be read. The server log has the details."));
 			} else {
-				showAudit(call, player, page, entries);
+				showAudit(call, player, page, reading.join());
 			}
-		}));
+		});
+		reading.whenComplete((entries, error) -> omen.server.execute(answer));
 	}
 
 	private static void showAudit(CommandCall call, @Nullable String player, int page, List<AuditEntry> entries) {

@@ -39,6 +39,23 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - `Component.translatableWithFallback` arguments must be text, numbers, booleans or components. Write `%%` for a percent sign.
 - `net.minecraft.util.Util` has `NIL_UUID` and `getMillis()`. `@Nullable` is `org.jspecify.annotations.Nullable`.
 
+### Screens and drawing
+
+- Input methods take events: `mouseClicked(MouseButtonEvent, boolean doubleClick)`, `keyPressed(KeyEvent)`, `charTyped(CharacterEvent)`. `KeyEvent` has `isEscape()`, `isConfirmation()`, `isCycleFocus()` and more.
+- `ContainerEventHandler#mouseClicked` gives true when there is any child under the mouse, also when the child did nothing. Releases and drags only go to the focused child, and only for the left button.
+- `Screen#init` only runs the first time. After that, and when resizing, `repositionElements` runs.
+- `GuiGraphics#nextStratum()` puts what follows over everything before it. The blur can only be used once per frame.
+- `EditBox` scrolls its text out of sight when the text is set before it has a width. `TextField` fixes that.
+- Text that can be clicked: draw it with `graphics.textRenderer(...)` and find the click with `ActiveTextCollector.ClickableStyleFinder`.
+- `KeyMapping.Category.register(Identifier)`, named by `key.category.<namespace>.<path>`.
+- `StringWidget.clipText(text, font, width)` shortens text with dots.
+
+### Order of packets
+
+- On the server, custom payloads and chat commands wait in different queues, so their order is not kept. That is why the console sends the command inside its own payload.
+- On the client, custom payloads and system messages stay in order.
+- `SignableCommand.hasSignableArguments(parseResults)` tells if a command needs a signature. Those only work with `connection.sendCommand`.
+
 ## Reported from the primer in summary, so check first
 
 - `Mth#clampedLerp` has a different argument order.
@@ -68,3 +85,18 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - Messages use `Text.tr(key, fallback, args)`, and the same text goes in `en_us.json`.
 - Raise `Handshake.PROTOCOL` whenever a payload changes.
 - On the client, `ClientState` has what the server sent. `UsePayload` asks the server to use a feature.
+
+## Omen interface, for later phases
+
+- Colours only come from `ui/Theme`. Shared drawing is in `ui/Draw`.
+- `UiScreen` holds layers. `UiScreen.show(layer)` opens a `Popup`, `ConfirmPopup` or `Menu` on top, and Escape closes the top one.
+- Widgets are in `ui/widget`: `UiButton`, `Toggle`, `Slider`, `TextField` (with `suggest` for autocomplete), `Dropdown`, `ListView`, `Label`, and the containers `Group`, `ScrollPanel` and `Form`. Place them with `Group.put`, which also arranges what is inside. `Form` makes rows with a label, for settings pages. `ItemPopup` picks an item.
+- A new tab extends `Tab` and goes in the list in `OmenScreen`. Tabs that are lists of things extend `ListTab`.
+- Everything the UI does goes through `ui/Actions`. Phase 3 only has to change `openPage` and `openTool` to open its own pages. Pins follow by themselves.
+- `Console.run(command)` runs a command and shows the answer in the console. Commands that answer later, such as after reading a file, wrap the answer in `omen.console.later(...)`.
+- Console commands arrive as `RunPayload` and not as a chat packet. Anything that blocks commands, such as freeze (phase 12) or switching commands off (phase 11), must hook `Commands#performCommand` and not the chat packet.
+- `UsePayload` is for keys (UI-09), because its answers go to chat and the action bar.
+- `ClientState.status(feature)` has what is on, the time left, the cooldown and the charges. `ClientState.access(id)` and `has(node)` tell what the player may do.
+- `FeatureOption` types are asked for suggestions on the client in the UI, and on the server in commands.
+- `ClientData` is `client.json`. Call `ClientData.changed()` after changing it.
+- New UI text needs its key in `en_us.json` too.
