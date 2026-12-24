@@ -225,6 +225,12 @@ public final class OmenScreen extends UiScreen {
 				this.tab = tab;
 			}
 
+			/** The tab that opens chooses what gets the keyboard. */
+			@Override
+			public boolean shouldTakeFocusAfterInteraction() {
+				return false;
+			}
+
 			@Override
 			public void onPress(InputWithModifiers input) {
 				Frame.this.show(this.tab);

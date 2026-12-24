@@ -67,6 +67,12 @@ public class UiButton extends AbstractButton {
 		return Draw.font().width(this.getMessage()) + 2 * PADDING + icon;
 	}
 
+	/** Clicking it does not take the keyboard away from where the player is typing. */
+	@Override
+	public boolean shouldTakeFocusAfterInteraction() {
+		return false;
+	}
+
 	@Override
 	public void onPress(InputWithModifiers input) {
 		this.action.run();

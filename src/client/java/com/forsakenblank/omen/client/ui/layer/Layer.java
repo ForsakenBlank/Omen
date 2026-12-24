@@ -43,6 +43,14 @@ public abstract class Layer extends AbstractContainerEventHandler {
 		return Collections.unmodifiableList(this.widgets);
 	}
 
+	/** Minecraft gives the focus to what was clicked, also when the click just took it away from here. */
+	@Override
+	public void setFocused(@Nullable GuiEventListener listener) {
+		if (listener == null || this.widgets.contains(listener)) {
+			super.setFocused(listener);
+		}
+	}
+
 	/** Gives everything its place. */
 	protected abstract void arrange(int width, int height);
 
