@@ -633,7 +633,7 @@ public final class IdentityService {
 
 	/** Looks again at who may see an entity, such as an arrow that stopped flying. */
 	public void refreshTracking(Entity entity) {
-		TrackedEntry tracked = this.faces.isEmpty() && !this.changed ? null : tracked(entity);
+		TrackedEntry tracked = tracked(entity);
 
 		if (tracked != null) {
 			((ServerLevel) entity.level()).players().forEach(tracked::omen$update);
