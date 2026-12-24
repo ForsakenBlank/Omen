@@ -68,7 +68,7 @@ Built in roles: Admin (everything) and Default (nothing). Results are cached per
 ## Commands
 
 - `/omen` opens the UI, or prints help without the client part.
-- Every feature: `/omen use <feature> [level] [options]`, `/omen settings <feature> ...`, `/omen reset <feature>`.
+- Every feature: `/omen use <feature> [level] [options]`, `/omen settings <feature> ...`, `/omen reset <feature>`. Using it as another player: `/omen usefor <player> <feature> ...`.
 - Admin: `/omen role`, `/omen access`, `/omen lockdown`, `/omen panic`, `/omen audit`, `/omen preset`.
 - Short names such as `/cloak`, `/voidchest`, `/spectate`, `/home`. If another mod already uses the name, skip it and log it. The `/omen` form always works.
 - Every command works from the server console where a player is not needed. Admin forms take a target player.
@@ -80,6 +80,7 @@ Everything is under `<world>/omen/`, so each singleplayer world has its own.
 | File | Format |
 | --- | --- |
 | `settings.json`, `roles.json`, `presets/*.json`, `loadouts.json`, `teams.json`, `arenas/*.json` | JSON |
+| `lockdown.json` | JSON. Who is locked down, and if the panic button is held |
 | `players/<uuid>.json` | Grants, own settings, lives, homes, cooldowns |
 | `voidchest/<uuid>/<page>.nbt`, `snapshots/*.nbt`, arena blocks | Compressed NBT with registry aware item codecs |
 | `logs/audit/`, `logs/lives/`, `logs/punishments/` | One JSON entry per line, one file per month |

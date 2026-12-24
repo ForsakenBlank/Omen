@@ -6,7 +6,8 @@ Every chat adds what it learns here. Keep it short: exact names, one line each.
 
 - The mapped Minecraft jars are the best source. A local `./gradlew build` creates them even if the build fails later on. They are in `~/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/`, in `minecraft-common` and `minecraft-clientonly`. Use `javap -p -cp <common jar>:<client jar> <class>`.
 - Gradle must run on Java 25, because this Loom version needs it. The mod itself still targets Java 21. In the cloud: `apt-get install -y openjdk-25-jdk-headless`, then `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./gradlew build`.
-- Local cloud builds did not finish while planning. Maven Central randomly answered 404 and 429 for files that exist. The Minecraft, Fabric and Modrinth sites are allowed and worked. The GitHub Actions build works, so use that as the real check.
+- Local cloud builds work with a mirror. Maven Central randomly answers 404 and 429 there, but `https://maven-central.storage-download.googleapis.com/maven2/` is fine. Write an init script outside the repo that swaps the URL of every repository containing `repo.maven.apache.org` (in `beforeSettings` for `pluginManagement`, and in `allprojects`), and run `./gradlew --init-script <file> build`. The first time also add `--refresh-dependencies`. After that a build takes seconds.
+- `./gradlew genSources` takes about a minute and gives readable source of all of Minecraft in `.gradle/loom-cache/minecraftMaven/`, in the `-sources.jar` files. The Fabric API sources are in `.gradle/loom-cache/remapped_mods/`.
 
 ## Confirmed in the NeoForge 1.21.11 primer (vanilla changes, Mojang names)
 
@@ -29,6 +30,15 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - `net.minecraft.world.entity.decoration.Mannequin` extends `Avatar`, with a profile, pose, immovable flag and description. Used for Decoy levels 1 and 2 and the replay ghost.
 - `net.minecraft.gizmos.Gizmos` exists. Candidate for arena outlines.
 
+- `GameProfile` is a record: `id()` and `name()`. `NameAndId(id, name)` in `net.minecraft.server.players` is used for players who may be offline. `ServerPlayer#nameAndId()`.
+- `server.services().nameToIdCache()` finds offline players. `get(String)` asks Mojang and blocks, `get(UUID)` only looks in the cache.
+- `CommandSourceStack#sendSystemMessage` answers the entity, not whoever typed the command. The private field `source` is who really typed it, also after `/execute as`. `CommandSourceStackAccessor` reads it.
+- Command requirements are also tested with a source whose server is null, to find restricted commands and to read functions. A click on a restricted command asks for confirmation, so use `ClickEvent.SuggestCommand`.
+- Unquoted word arguments only allow letters, numbers and `_ - . +`. Use a greedy string at the end for anything with `*`, `,`, `#` or `:`.
+- `Inventory#clearOrCountMatchingItems(predicate, 0, craftSlots)` only counts. Any other number takes that many.
+- `Component.translatableWithFallback` arguments must be text, numbers, booleans or components. Write `%%` for a percent sign.
+- `net.minecraft.util.Util` has `NIL_UUID` and `getMillis()`. `@Nullable` is `org.jspecify.annotations.Nullable`.
+
 ## Reported from the primer in summary, so check first
 
 - `Mth#clampedLerp` has a different argument order.
@@ -37,8 +47,24 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 
 - `HudElementRegistry` replaces the old HUD callback. Docs: https://docs.fabricmc.net/develop/rendering/hud
 - World render events were redone for 1.21.11 and separate extraction from rendering. Post: https://fabricmc.net/2025/12/05/12111.html
-- Payloads are registered through `PayloadTypeRegistry`. Check the method names in the jar.
+- Payloads are registered with `PayloadTypeRegistry.playC2S()`, `playS2C()`, `configurationC2S()` and `configurationS2C()`, then `.register(TYPE, CODEC)`.
+- Play payload handlers run on the server or client thread. Everything in the configuration phase runs on the network thread, including `ServerConfigurationConnectionEvents.CONFIGURE` and its payload handlers.
+- `ServerPlayerEvents.JOIN` and `LEAVE` are the best moments to add and clean up player state. `LEAVE` comes before the player is saved. The command list is sent before `JOIN`.
+- `SERVER_STOPPING` comes before players are saved and removed. `ServerLivingEntityEvents.AFTER_DEATH` also fires for players.
 
 ## Carpet
 
 - 1.4.194 is the newest for 1.21.11, MIT licence. Modrinth version ID `HzPcczDK`, file `fabric-carpet-1.21.11-1.4.194+v251223.jar`. Page: https://modrinth.com/mod/carpet
+
+## Omen framework, for later phases
+
+- A new feature extends `Ability`, `Trait` or `Tool`, takes a `FeatureInfo`, and is registered with `FeatureRegistry.register` from `Omen#onInitialize`. Commands, permission, settings page, limits and debuffs follow by themselves.
+- Own settings: `this.setting(Setting.of(key, type, default).name(...).describe(...))` in the constructor. Read them with `activation.setting(...)` or `omen.settings.get(setting, uuid)`.
+- Refuse in `canActivate` by throwing `RefusedException`. After that the cost is taken.
+- An ability must undo everything in `stop`, for every `StopReason`. Rules of the feature itself end it with `omen.features.stop(activation, StopReason.BROKEN)`.
+- `Trait#apply` can be called again at any time, so replace what was there. One use of a trait, such as a jump, goes through `omen.features.trigger(player, trait)`.
+- New admin tools go in `AdminTool`. New server settings pages are registered in `core/ServerSettings`.
+- Steps that phases 12 and 14 add to the activation path go in `FeatureService#requireNotStopped` (freeze) and `requireReady` (arena rules).
+- Messages use `Text.tr(key, fallback, args)`, and the same text goes in `en_us.json`.
+- Raise `Handshake.PROTOCOL` whenever a payload changes.
+- On the client, `ClientState` has what the server sent. `UsePayload` asks the server to use a feature.
