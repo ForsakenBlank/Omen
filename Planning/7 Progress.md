@@ -6,7 +6,7 @@ Tick a phase when it is finished and pushed.
 - [x] Phase 2: Interface, Home and Console
 - [x] Phase 3: Settings and Admin pages
 - [x] Phase 4: Cloak, Disguise and identity
-- [ ] Phase 5: Movement
+- [x] Phase 5: Movement
 - [ ] Phase 6: Combat and survival
 - [ ] Phase 7: Storage and utility
 - [ ] Phase 8: Bots and information abilities
@@ -129,3 +129,32 @@ Known limits:
 
 - A skin of someone who is not online is looked up at Mojang. That takes a moment, and does not work without internet.
 - Your own footsteps only go quiet with Omen on your own game. Others never hear them either way.
+
+### Phase 5: Movement
+
+Branch: `claude/amazing-keller-s8r0bs`. It builds locally, and every push builds on GitHub Actions. Nothing was tried in game yet. Every mixin target was compared with the bytecode of 1.21.11, but that does not replace trying it.
+
+What to know:
+
+- Server and players need this same build, because the network protocol number went up to 5.
+- **The owner and admins have all four traits right away, at the highest level.** Walking into a wall climbs it, and water holds you up until you crouch. Switch them off in the Traits tab, or pick a lower level there.
+- Commands: `/blink [level]` and `/swap [level]`. The dash key is `R`, in Minecraft's controls under Omen.
+- Double jump, dash, climbing and walking on water happen on the player's own game right away. The server checks each one, and puts the player back when it was not allowed.
+- Dash is always level, also when looking up or down. It works on the ground too.
+- One use of Wall Climb is from the first hold until landing, and one use of Water Walker is from the first step until land or sinking. Cooldown, charges, cost and debuffs count per use. For Double Jump and Dash, the debuff "when it ends" comes on landing.
+- Jumps, dashes and climbing time also come back in water, on ladders, while riding and while flying in creative.
+
+Different from the plan, or decided here:
+
+- In creative, pressing jump twice quickly still starts flying. Press it a bit slower for a double jump, or test in survival.
+- With an elytra on, jumping in the air opens the elytra as usual and not a double jump. Otherwise 100 jumps would make the elytra useless.
+- Falling on water does no damage with Water Walker, the same as normal water.
+- Water Walker also works on flowing water, and on seagrass and other plants in water.
+- Swap has a warning sound setting, off by default, and a warning time of half a second before the swap happens. The cost is not given back when the other player is gone by then.
+- Swap does not work on players who are hidden or disguised as a mob, unless you see through that. It would tell who they are.
+- Blink lets you fall on at the same speed, but the fall starts counting again from the new place. It goes through as many thin walls as there are on the way.
+- Debuffs of traits that are used, such as these four, only count during a use. Before this they would have counted all the time.
+
+Known limits:
+
+- Minecraft allows a player to claim more than these checks can see, as it does without Omen. Finding cheaters is part of phase 12, which can ask Omen what it allowed.

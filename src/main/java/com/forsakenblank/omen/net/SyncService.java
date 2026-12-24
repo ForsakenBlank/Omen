@@ -137,6 +137,6 @@ public final class SyncService {
 			}
 		}
 
-		return new ActivityPayload(this.omen.lockdown.isHeld(), active, traits, limits);
+		return new ActivityPayload(this.omen.lockdown.isHeld(), active, traits, limits, this.omen.movement.lastMove(player));
 	}
 }

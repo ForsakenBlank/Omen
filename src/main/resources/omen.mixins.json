@@ -42,6 +42,9 @@
 		"identity.ServerLevelMixin",
 		"identity.SetPlayerTeamInvoker",
 		"identity.TrackedEntityMixin",
+		"movement.EntityMixin",
+		"movement.LivingEntityMixin",
+		"movement.ServerGamePacketListenerImplMixin",
 		"silentstep.EntityMixin",
 		"silentstep.LivingEntityMixin"
 	],

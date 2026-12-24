@@ -2,12 +2,14 @@ package com.forsakenblank.omen.client;
 
 import com.forsakenblank.omen.client.console.Console;
 import com.forsakenblank.omen.client.hud.OmenHud;
+import com.forsakenblank.omen.client.movement.ClientMovement;
 import com.forsakenblank.omen.client.net.ClientNetworking;
 import com.forsakenblank.omen.client.state.ClientData;
 import com.forsakenblank.omen.client.state.ClientState;
 import com.forsakenblank.omen.client.state.OnlinePlayers;
 import com.forsakenblank.omen.core.OnlineNames;
 import com.forsakenblank.omen.features.Features;
+import com.forsakenblank.omen.features.waterwalker.WaterWalker;
 import com.forsakenblank.omen.identity.OwnLook;
 
 import com.mojang.authlib.GameProfile;
@@ -22,6 +24,7 @@ public class OmenClient implements ClientModInitializer {
 		ClientData.load();
 		OnlineNames.setClient(() -> OnlinePlayers.all().stream().map(GameProfile::name));
 		OwnLook.setClient(() -> ClientState.status(Features.CLOAK).level(), () -> ClientState.status(Features.SILENT_STEP).level());
+		WaterWalker.setClient(ClientMovement::waterLevel);
 		OmenKeys.register();
 		ClientNetworking.register();
 		Console.register();

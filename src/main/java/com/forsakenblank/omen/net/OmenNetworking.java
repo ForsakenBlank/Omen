@@ -28,6 +28,8 @@ public final class OmenNetworking {
 	private static final RateLimiter RUN_LIMIT = new RateLimiter(20, 5);
 	private static final RateLimiter WATCH_LIMIT = new RateLimiter(20, 5);
 	private static final RateLimiter FILE_LIMIT = new RateLimiter(5, 1);
+	/** Two for every tick is more than anyone needs. The burst is for connections that stood still for a moment. */
+	private static final RateLimiter MOVE_LIMIT = new RateLimiter(200, 40);
 
 	private OmenNetworking() {
 	}
@@ -39,9 +41,11 @@ public final class OmenNetworking {
 		PayloadTypeRegistry.playS2C().register(ActivityPayload.TYPE, ActivityPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(ConsolePayload.TYPE, ConsolePayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(OpenPayload.TYPE, OpenPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(LetGoPayload.TYPE, LetGoPayload.CODEC);
 		PayloadTypeRegistry.playS2C().registerLarge(ViewPayload.TYPE, ViewPayload.CODEC, ViewPayload.MAX_SIZE);
 		PayloadTypeRegistry.playS2C().registerLarge(PresetFilePayload.TYPE, PresetFilePayload.CODEC, PresetFilePayload.MAX_SIZE);
 		PayloadTypeRegistry.playC2S().register(UsePayload.TYPE, UsePayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(MovePayload.TYPE, MovePayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(RunPayload.TYPE, RunPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(WatchPayload.TYPE, WatchPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(ExportPayload.TYPE, ExportPayload.CODEC);
@@ -62,12 +66,14 @@ public final class OmenNetworking {
 			}
 		});
 		ServerPlayNetworking.registerGlobalReceiver(UsePayload.TYPE, (payload, context) -> use(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(MovePayload.TYPE, (payload, context) -> move(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(RunPayload.TYPE, (payload, context) -> run(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(WatchPayload.TYPE, (payload, context) -> watch(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(ExportPayload.TYPE, (payload, context) -> exportPreset(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(PresetFilePayload.TYPE, (payload, context) -> importPreset(context.player(), payload));
 		ServerPlayerEvents.LEAVE.register(player -> {
 			USE_LIMIT.forget(player.getUUID());
+			MOVE_LIMIT.forget(player.getUUID());
 			RUN_LIMIT.forget(player.getUUID());
 			WATCH_LIMIT.forget(player.getUUID());
 			FILE_LIMIT.forget(player.getUUID());
@@ -86,6 +92,14 @@ public final class OmenNetworking {
 			omen.features.use(player, FeatureRegistry.require(payload.feature()), payload.level(), payload.options());
 		} catch (RefusedException e) {
 			player.sendSystemMessage(Text.bad(e.reason()));
+		}
+	}
+
+	private static void move(ServerPlayer player, MovePayload payload) {
+		OmenServer omen = OmenServer.get();
+
+		if (omen != null) {
+			omen.movement.received(player, payload, !MOVE_LIMIT.allow(player.getUUID()));
 		}
 	}
 

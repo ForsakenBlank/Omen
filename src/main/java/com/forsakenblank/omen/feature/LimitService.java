@@ -7,7 +7,10 @@ import com.forsakenblank.omen.data.PlayerData;
 import com.forsakenblank.omen.setting.DurationType;
 import com.forsakenblank.omen.setting.ItemAmount;
 
+import java.util.List;
+
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.Item;
 
@@ -68,30 +71,33 @@ public final class LimitService {
 			throw new RefusedException(Text.tr("limit.charges", "%s has no charges left. The next one is ready in %s.", activation.feature().name(), DurationType.secondsLeft(status.nextCharge)));
 		}
 
-		ServerPlayer player = activation.player();
+		checkCost(activation.player(), activation.feature(), activation.setting(limits.costLevels), activation.setting(limits.costItems), activation.setting(limits.costHunger), 1);
+	}
 
+	/**
+	 * Refuses when a player cannot pay. Also used by the player's own game, for what it does before the server answers.
+	 *
+	 * @param times how many uses have to be paid for together
+	 */
+	public static void checkCost(Player player, Feature feature, int levels, List<ItemAmount> items, int hunger, int times) throws RefusedException {
 		if (player.hasInfiniteMaterials()) {
 			return;
 		}
 
-		int levels = activation.setting(limits.costLevels);
-
-		if (player.experienceLevel < levels) {
-			throw new RefusedException(Text.tr("limit.levels", "%s costs %s XP levels. You have %s.", activation.feature().name(), levels, player.experienceLevel));
+		if (player.experienceLevel < levels * times) {
+			throw new RefusedException(Text.tr("limit.levels", "%s costs %s XP levels. You have %s.", feature.name(), levels, player.experienceLevel));
 		}
 
-		for (ItemAmount cost : activation.setting(limits.costItems)) {
+		for (ItemAmount cost : items) {
 			int carried = countItems(player, cost.item());
 
-			if (carried < cost.count()) {
-				throw new RefusedException(Text.tr("limit.items", "%s costs %s x %s. You have %s.", activation.feature().name(), cost.count(), cost.item().getName(), carried));
+			if (carried < cost.count() * times) {
+				throw new RefusedException(Text.tr("limit.items", "%s costs %s x %s. You have %s.", feature.name(), cost.count(), cost.item().getName(), carried));
 			}
 		}
 
-		int hunger = activation.setting(limits.costHunger);
-
-		if (player.getFoodData().getFoodLevel() < hunger) {
-			throw new RefusedException(Text.tr("limit.hunger", "%s costs %s hunger points. You have %s.", activation.feature().name(), hunger, player.getFoodData().getFoodLevel()));
+		if (player.getFoodData().getFoodLevel() < hunger * times) {
+			throw new RefusedException(Text.tr("limit.hunger", "%s costs %s hunger points. You have %s.", feature.name(), hunger, player.getFoodData().getFoodLevel()));
 		}
 	}
 
@@ -124,7 +130,7 @@ public final class LimitService {
 		this.omen.players.changed(data);
 	}
 
-	private static int countItems(ServerPlayer player, Item item) {
+	private static int countItems(Player player, Item item) {
 		// A limit of 0 only counts and takes nothing.
 		return player.getInventory().clearOrCountMatchingItems(stack -> stack.is(item), 0, player.inventoryMenu.getCraftSlots());
 	}

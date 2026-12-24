@@ -16,6 +16,7 @@ public final class OmenKeys {
 	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Omen.id("main"));
 	private static final KeyMapping OPEN = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.omen.open", InputConstants.KEY_O, CATEGORY));
 	private static final KeyMapping COMMAND_LINE = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.omen.command_line", InputConstants.KEY_I, CATEGORY));
+	private static final KeyMapping DASH = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.omen.dash", InputConstants.KEY_R, CATEGORY));
 
 	private OmenKeys() {
 	}
@@ -36,6 +37,17 @@ public final class OmenKeys {
 				minecraft.setScreen(new CommandLineScreen());
 			}
 		}
+	}
+
+	/** If the dash key was pressed since the last time this was asked. */
+	public static boolean takeDash() {
+		boolean pressed = false;
+
+		while (DASH.consumeClick()) {
+			pressed = true;
+		}
+
+		return pressed;
 	}
 
 	/** Opens and closes the Omen screen. */

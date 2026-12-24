@@ -19,6 +19,7 @@ Under `com.forsakenblank.omen` in `src/main/java`:
 | `permission` | Roles, grants, temporary grants, lockdown, `PermissionService` |
 | `feature` | `Feature`, `Ability`, `Trait`, `Tool`, registry, debuffs, costs, cooldowns |
 | `identity` | Who a player appears to be: cloak, disguise, anonymous names, life colours |
+| `movement` | Moving with Omen: what the server allows, and the physics both sides share |
 | `command` | Command tree and argument types |
 | `net` | Payload records, handshake, rate limits |
 | `log` | Audit, life, block and punishment logs |
@@ -26,7 +27,7 @@ Under `com.forsakenblank.omen` in `src/main/java`:
 | `features.<name>` | One package per feature |
 | `mixin` | Mixins, grouped by feature |
 
-Under `com.forsakenblank.omen.client` in `src/client/java`: `ui` (screens and widgets), `hud`, `net`, `state` (synced copies), `features`, `mixin`.
+Under `com.forsakenblank.omen.client` in `src/client/java`: `ui` (screens and widgets), `hud`, `net`, `state` (synced copies), `movement`, `mixin`.
 
 ## Feature framework
 
@@ -102,6 +103,7 @@ Everything is under `<world>/omen/`, so each singleplayer world has its own.
 - What a page in the UI shows about the server is a `View`. The page asks for it with `WatchPayload`, and the server sends it again whenever it changes, until the page closes. Changes always go through commands.
 - Commands from the console go in their own payload. The server puts a marker before and after the answer, so the client shows it in the console.
 - Large lists such as logs and recipes are paged.
+- Movement traits happen on the player's own game first. It sends a `MovePayload` for each one, in order with Minecraft's movement packets, and the server allows it or puts the player back.
 
 ## Identity
 

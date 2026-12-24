@@ -2,10 +2,28 @@ package com.forsakenblank.omen.feature;
 
 import net.minecraft.server.level.ServerPlayer;
 
-/** Something built into a player. It is always on while they have it, unless they turn it off themselves. */
+/**
+ * Something built into a player. It is always on while they have it, unless they turn it off themselves.
+ *
+ * <p>Some traits do nothing until the player does something, such as a jump in the air. One such use starts with
+ * {@link FeatureService#trigger} and lasts until {@link FeatureService#finish}. The debuffs of these traits belong to the
+ * use, and not to having the trait.
+ */
 public abstract non-sealed class Trait extends Feature {
+	private final boolean used;
+
 	protected Trait(FeatureInfo info) {
+		this(info, false);
+	}
+
+	/** @param used true when it only does something while the player uses it */
+	protected Trait(FeatureInfo info, boolean used) {
 		super(info, true, false);
+		this.used = used;
+	}
+
+	public final boolean used() {
+		return this.used;
 	}
 
 	/**
@@ -21,5 +39,14 @@ public abstract non-sealed class Trait extends Feature {
 
 	/** The trait does its thing, such as one jump in the air. Started with {@link FeatureService#trigger}. */
 	protected void triggered(Activation activation) {
+	}
+
+	/** If the use that goes on is doing something right now. Time only counts for debuffs while it does. */
+	protected boolean busy(ServerPlayer player) {
+		return true;
+	}
+
+	/** The panic button or a lockdown ended a use in the middle. */
+	protected void interrupted(ServerPlayer player) {
 	}
 }

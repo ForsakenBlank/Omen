@@ -34,6 +34,8 @@ public final class FeatureService {
 	private final Map<UUID, Map<String, Activation>> active = new HashMap<>();
 	/** The level of each trait that is applied to a player right now. */
 	private final Map<UUID, Map<Trait, Integer>> applied = new HashMap<>();
+	/** The traits that players are using right now, and for how many ticks they did something. */
+	private final Map<UUID, Map<Trait, Integer>> inUse = new HashMap<>();
 	/** Abilities that began while their player was still joining, until they are really turned on. */
 	private final List<Activation> early = new ArrayList<>();
 
@@ -85,6 +87,46 @@ public final class FeatureService {
 		Activation activation = new Activation(this.omen, player, trait, level, FeatureOptions.parse(trait, ""));
 		this.requireReady(activation);
 		this.launch(activation);
+	}
+
+	/** If a use of this trait goes on. Always false for traits that are not used. */
+	public boolean isInUse(ServerPlayer player, Trait trait) {
+		return this.inUse.getOrDefault(player.getUUID(), Map.of()).containsKey(trait);
+	}
+
+	/** The use of a trait came to its normal end, such as landing after a jump. Does nothing when there was none. */
+	public void finish(ServerPlayer player, Trait trait) {
+		if (this.endUse(player, trait)) {
+			Debuffs.apply(this.omen, player, trait, Debuff.When.ON_END);
+		}
+	}
+
+	/** Gives false when it was not in use. */
+	private boolean endUse(ServerPlayer player, Trait trait) {
+		Map<Trait, Integer> traits = this.inUse.get(player.getUUID());
+
+		if (traits == null || traits.remove(trait) == null) {
+			return false;
+		}
+
+		if (traits.isEmpty()) {
+			this.inUse.remove(player.getUUID());
+		}
+
+		return true;
+	}
+
+	/** If something that was started a moment ago may still go on. For abilities that wait before they do something. */
+	public boolean isStillAllowed(Activation activation) {
+		ServerPlayer player = activation.player();
+
+		try {
+			this.requireNotStopped(player);
+		} catch (RefusedException e) {
+			return false;
+		}
+
+		return Levels.has(this.omen.permissions.levels(player.getUUID(), activation.feature()), activation.level());
 	}
 
 	/** Step 1: the panic button and lockdown. */
@@ -170,7 +212,13 @@ public final class FeatureService {
 
 					ability.start(activation);
 				}
-				case Trait trait -> trait.triggered(activation);
+				case Trait trait -> {
+					if (trait.used()) {
+						this.inUse.computeIfAbsent(activation.player().getUUID(), id -> new LinkedHashMap<>()).putIfAbsent(trait, 0);
+					}
+
+					trait.triggered(activation);
+				}
 				case Tool tool -> tool.use(activation);
 			}
 		} catch (RuntimeException e) {
@@ -238,6 +286,11 @@ public final class FeatureService {
 		List<Activation> running = List.copyOf(this.active(player.getUUID()));
 		running.forEach(activation -> this.stop(activation, reason));
 
+		for (Trait trait : List.copyOf(this.inUse.getOrDefault(player.getUUID(), Map.of()).keySet())) {
+			this.endUse(player, trait);
+			trait.interrupted(player);
+		}
+
 		if (reason == StopReason.LOCKDOWN) {
 			this.removeTraits(player);
 		}
@@ -280,6 +333,7 @@ public final class FeatureService {
 		this.requireClient(player, trait);
 		PlayerData data = this.omen.players.get(player.getUUID());
 		boolean turnOff = requested == 0 && this.traitLevel(player, trait) > 0;
+		boolean ends = !trait.used() || this.isInUse(player, trait);
 
 		if (turnOff) {
 			data.traits.put(trait.id(), 0);
@@ -293,7 +347,10 @@ public final class FeatureService {
 		this.refreshTraits(player, false);
 
 		if (turnOff) {
-			Debuffs.apply(this.omen, player, trait, Debuff.When.ON_END);
+			if (ends) {
+				Debuffs.apply(this.omen, player, trait, Debuff.When.ON_END);
+			}
+
 			this.tell(player, Text.tr("feature.off", "%s is off.", trait.name()));
 		} else {
 			this.tell(player, Text.tr("feature.on", "%s is on.", trait.nameWithLevel(this.traitLevel(player, trait))));
@@ -352,6 +409,7 @@ public final class FeatureService {
 	private void removeTrait(ServerPlayer player, Trait trait) {
 		Map<Trait, Integer> levels = this.applied.get(player.getUUID());
 		levels.remove(trait);
+		this.endUse(player, trait);
 
 		if (levels.isEmpty()) {
 			this.applied.remove(player.getUUID());
@@ -381,9 +439,33 @@ public final class FeatureService {
 				ServerPlayer player = this.omen.server.getPlayerList().getPlayer(id);
 
 				if (player != null) {
-					this.applied.get(id).keySet().forEach(trait -> Debuffs.apply(this.omen, player, trait, Debuff.When.EVERY_SECOND));
+					this.applied.get(id).keySet().stream()
+						.filter(trait -> !trait.used())
+						.forEach(trait -> Debuffs.apply(this.omen, player, trait, Debuff.When.EVERY_SECOND));
 				}
 			}
+		}
+
+		for (UUID id : List.copyOf(this.inUse.keySet())) {
+			ServerPlayer player = this.omen.server.getPlayerList().getPlayer(id);
+
+			if (player != null) {
+				List.copyOf(this.inUse.get(id).keySet()).forEach(trait -> this.tickUse(player, trait));
+			}
+		}
+	}
+
+	private void tickUse(ServerPlayer player, Trait trait) {
+		Integer ticks = this.inUse.getOrDefault(player.getUUID(), Map.of()).get(trait);
+
+		if (ticks == null || !trait.busy(player)) {
+			return;
+		}
+
+		this.inUse.get(player.getUUID()).put(trait, ticks + 1);
+
+		if ((ticks + 1) % TICKS_PER_SECOND == 0) {
+			Debuffs.apply(this.omen, player, trait, Debuff.When.EVERY_SECOND);
 		}
 	}
 
@@ -546,6 +628,7 @@ public final class FeatureService {
 		}
 
 		this.applied.remove(player.getUUID());
+		this.inUse.remove(player.getUUID());
 		this.refreshTraits(player, false);
 	}
 

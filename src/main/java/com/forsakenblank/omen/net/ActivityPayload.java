@@ -15,16 +15,18 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 /**
  * Tells a player what they have on and what is on cooldown.
  *
- * @param held   if the panic button is held
- * @param traits the level of each trait that is on
+ * @param held     if the panic button is held
+ * @param traits   the level of each trait that is on
+ * @param lastMove the last {@link MovePayload} that is counted in this
  */
-public record ActivityPayload(boolean held, List<Active> active, Map<String, Integer> traits, List<Limit> limits) implements CustomPacketPayload {
+public record ActivityPayload(boolean held, List<Active> active, Map<String, Integer> traits, List<Limit> limits, int lastMove) implements CustomPacketPayload {
 	public static final Type<ActivityPayload> TYPE = new Type<>(Omen.id("activity"));
 	public static final StreamCodec<ByteBuf, ActivityPayload> CODEC = StreamCodec.composite(
 		ByteBufCodecs.BOOL, ActivityPayload::held,
 		Active.CODEC.apply(ByteBufCodecs.list()), ActivityPayload::active,
 		ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT), ActivityPayload::traits,
 		Limit.CODEC.apply(ByteBufCodecs.list()), ActivityPayload::limits,
+		ByteBufCodecs.VAR_INT, ActivityPayload::lastMove,
 		ActivityPayload::new);
 
 	@Override

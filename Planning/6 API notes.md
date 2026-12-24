@@ -53,6 +53,7 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 ### Order of packets
 
 - On the server, custom payloads and chat commands wait in different queues, so their order is not kept. That is why the console sends the command inside its own payload.
+- Custom payloads and movement packets do share a queue on the server, `PacketProcessor`. So something sent before a move is always handled before it.
 - On the client, custom payloads and system messages stay in order.
 - `SignableCommand.hasSignableArguments(parseResults)` tells if a command needs a signature. Those only work with `connection.sendCommand`.
 
@@ -62,6 +63,15 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - `AttributeInstance#addOrUpdateTransientModifier` is not saved with the player. The client works out attributes from the modifiers itself, so changing only the result on the server shows wrong hearts.
 - Golden hearts are `getAbsorptionAmount`, limited by the `MAX_ABSORPTION` attribute. `Player` keeps them in its own `internalSetAbsorptionAmount`. When they are 0, the absorption effect ends.
 - While a player loads, the absorption is set before the health.
+
+### Moving
+
+- `ServerGamePacketListenerImpl#handleMovePlayer` has three checks. "Moved too quickly" looks at the way since the start of the tick. "Moved wrongly" moves the player again and only compares sideways, and is off during `applyPostImpulseGraceTime`. Flying kicks after 80 ticks with nothing but air around, unless `allowFlight()`.
+- The server also moves every player by itself in `doTick`, with gravity, and puts them back after. The blocks on that way still count, so someone who stands on nothing gets burned by lava far below. Set `setDeltaMovement` on the server too when the player's own game does something new. It is not sent to the player without `hurtMarked`.
+- That also changes `onGround()` and `isInWater()` on the server between packets. Use `packet.isOnGround()` and `FluidSurface.isWet`.
+- `LivingEntity#canStandOnFluid` is not good enough for players. It only holds on still water, at half the height, where the player is wet and cannot sprint.
+- `LocalPlayer#tick` moves first, then sends keys, sprinting and the place. Right before `AbstractClientPlayer#aiStep` in `LocalPlayer#aiStep`, all keys are read and nothing has moved yet.
+- `Entity.collideBoundingBox(entity, way, box, level, List.of())` tells how far any box can move.
 
 ### What the server tells players
 
@@ -121,6 +131,18 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - `Setting.Builder#forAdmins(value)` gives admins another default. `omen.permissions.isAdmin(id)` tells who that is.
 - `Ability#joining` comes before anyone is told that a player joins, for abilities that are on again at login.
 - `OnlineNames.get()` gives names for suggestions, on the server and in the UI.
+
+- A trait that does something only when the player uses it is made with `super(info, true)`. A use starts with `trigger` and ends with `omen.features.finish(player, trait)`. `isInUse` tells if one goes on, `busy` when its time counts, and `interrupted` is for the panic button. Debuffs then follow the use. Traits that are always on, such as Health, keep `super(info)`.
+- `omen.features.isStillAllowed(activation)` is for abilities that wait before they do something.
+- `LimitService.checkCost` also works on the player's own game.
+
+## Movement, for later phases
+
+- `omen.movement.cause(player)` tells what Omen did that explains how a player moves right now, or null. The cheat flags of phase 12 have to ask this first, for speed and flying. It counts a moment longer than the movement itself.
+- `omen.movement.teleport(player, place, keepSpeed)` is for every teleport within a world, such as homes. It handles vehicles, beds and falling, and counts as a cause. `TeleportEffects.show` has the sound and particles.
+- `MovementService` is the server's side, `ClientMovement` the player's side, and `MovePhysics` and `FluidSurface` are shared.
+- Freeze (phase 12) can go in `MovePhysics.isOnFoot` on the server, next to `FeatureService#requireNotStopped`, which already refuses new uses.
+- A new kind of movement gets a `MovePayload.Kind` and an `OwnTrait` in `ClientMovement`. The server answers through `ActivityPayload.lastMove`, so that cooldowns and charges are right with a high ping.
 
 ## Identity, for later phases
 
