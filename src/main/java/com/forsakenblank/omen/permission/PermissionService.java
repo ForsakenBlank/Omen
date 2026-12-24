@@ -1,0 +1,161 @@
+package com.forsakenblank.omen.permission;
+
+import com.forsakenblank.omen.core.Actor;
+import com.forsakenblank.omen.core.OmenServer;
+import com.forsakenblank.omen.core.OwnerIds;
+import com.forsakenblank.omen.core.RefusedException;
+import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.feature.Feature;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import com.mojang.authlib.GameProfile;
+
+import net.minecraft.network.chat.Component;
+
+/** Answers who may do what. Answers are remembered until anything about access changes. */
+public final class PermissionService {
+	private final OmenServer omen;
+	private final Map<UUID, Map<String, Access>> cache = new HashMap<>();
+	private boolean changed;
+
+	public PermissionService(OmenServer omen) {
+		this.omen = omen;
+	}
+
+	/** The UUID in {@link OwnerIds}, and the host of a singleplayer or LAN world. */
+	public boolean isOwner(UUID player) {
+		GameProfile host = this.omen.server.getSingleplayerProfile();
+		return OwnerIds.isOwner(player) || host != null && host.id().equals(player);
+	}
+
+	public boolean isOwner(Actor actor) {
+		return actor.isConsole() || this.isOwner(actor.requireId());
+	}
+
+	public Access check(UUID player, String node) {
+		Map<String, Access> known = this.cache.computeIfAbsent(player, id -> new HashMap<>());
+		Access access = known.get(node);
+
+		if (access == null) {
+			access = this.omen.lockdown.isLocked(player) && !this.isOwner(player)
+				? new Access(false, Levels.NONE, false, Text.tr("access.lockdown", "being locked down"))
+				: this.decide(player, node);
+			known.put(node, access);
+		}
+
+		return access;
+	}
+
+	public Access check(Actor actor, String node) {
+		return actor.isConsole() ? owner() : this.check(actor.requireId(), node);
+	}
+
+	/** The answer without looking at lockdown. */
+	Access decide(UUID player, String node) {
+		if (this.isOwner(player)) {
+			return owner();
+		}
+
+		Grant own = this.omen.players.get(player).grants.decide(node);
+
+		if (own != null) {
+			return Access.from(own, Text.tr("access.own", "their own access"));
+		}
+
+		for (Role role : this.omen.roles.of(player)) {
+			for (Role source : this.omen.roles.withInherited(role)) {
+				Grant grant = source.grants.decide(node);
+
+				if (grant != null) {
+					Component from = source == role
+						? Text.tr("access.role", "the role %s", role.displayName())
+						: Text.tr("access.inherited", "the role %s, which inherits %s", role.displayName(), source.displayName());
+					return Access.from(grant, from);
+				}
+			}
+		}
+
+		return new Access(false, Levels.NONE, false, Text.tr("access.nothing", "nothing giving it"));
+	}
+
+	private static Access owner() {
+		return Access.from(Grant.EVERYTHING, Text.tr("access.owner", "being the owner"));
+	}
+
+	public boolean allowed(Actor actor, String node) {
+		return this.check(actor, node).allowed();
+	}
+
+	/** The levels of a feature this player may use, without levels that do not exist. */
+	public int levels(UUID player, Feature feature) {
+		Access access = this.check(player, Nodes.feature(feature.id()));
+		return access.allowed() ? access.levels() & Levels.upTo(feature.levels()) : Levels.NONE;
+	}
+
+	public boolean canEdit(Actor actor, String featureNode) {
+		Access access = this.check(actor, featureNode);
+		return access.allowed() && access.edit();
+	}
+
+	public void require(Actor actor, AdminTool tool) throws RefusedException {
+		if (!this.allowed(actor, tool.node())) {
+			throw new RefusedException(Text.tr("access.no_tool", "You do not have access to: %s.", tool.displayName()));
+		}
+	}
+
+	/** The owner cannot be changed by anyone else. */
+	public void requireNotOwner(Actor actor, UUID target) throws RefusedException {
+		if (this.isOwner(target) && !this.isOwner(actor)) {
+			throw new RefusedException(Text.tr("access.is_owner", "The owner cannot be changed by anyone else."));
+		}
+	}
+
+	/** If the actor has everything in this grant. Nobody can give what they do not have. */
+	public boolean holds(Actor actor, String node, Grant grant) {
+		if (this.isOwner(actor)) {
+			return true;
+		}
+
+		// Someone who has every permission one by one does not have the ones that are added later.
+		if (Nodes.isWildcard(node) && !covers(this.check(actor, node), Levels.ALL, node, grant)) {
+			return false;
+		}
+
+		for (String single : Nodes.covered(node)) {
+			Feature feature = Nodes.featureOf(single);
+			int existing = feature == null ? Levels.ALL : Levels.upTo(feature.levels());
+
+			if (!covers(this.check(actor, single), existing, single, grant)) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	private static boolean covers(Access access, int existingLevels, String node, Grant grant) {
+		if (!access.allowed()) {
+			return false;
+		}
+
+		return !Nodes.isForFeatures(node)
+			|| (grant.levels() & existingLevels & ~access.levels()) == 0 && (access.edit() || !grant.edit());
+	}
+
+	/** Forgets all answers. At the end of the tick, commands, abilities and clients follow. */
+	public void accessChanged() {
+		this.cache.clear();
+		this.omen.settings.forgetCache();
+		this.changed = true;
+	}
+
+	/** If access changed since the last call. */
+	public boolean takeChanged() {
+		boolean result = this.changed;
+		this.changed = false;
+		return result;
+	}
+}

@@ -1,0 +1,83 @@
+package com.forsakenblank.omen.command;
+
+import com.forsakenblank.omen.Omen;
+import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.permission.Role;
+
+import java.util.List;
+
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.Event;
+
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+
+/** {@code /omen} and everything under it. */
+public final class OmenCommands {
+	private OmenCommands() {
+	}
+
+	/** One line of the help. Only shown to people who can use the command. */
+	private record HelpLine(LiteralArgumentBuilder<CommandSourceStack> command, String usage, Component description) {
+	}
+
+	public static void register() {
+		// Runs after other mods, so that it is known which short names are taken.
+		Identifier late = Omen.id("late");
+		CommandRegistrationCallback.EVENT.addPhaseOrdering(Event.DEFAULT_PHASE, late);
+		CommandRegistrationCallback.EVENT.register(late, (dispatcher, registries, environment) -> {
+			List<HelpLine> lines = List.of(
+				new HelpLine(UseCommands.use(), "use <feature> [level] [options]", Text.tr("help.use", "Use an ability, trait or tool")),
+				new HelpLine(UseCommands.useFor(), "usefor <player> <feature> [level] [options]", Text.tr("help.usefor", "Use something as another player")),
+				new HelpLine(SettingCommands.settings(), "settings [page] [setting] [set, reset, role, player or me]", Text.tr("help.settings", "See and change settings")),
+				new HelpLine(SettingCommands.reset(), "reset <feature, setting, group, page or all>", Text.tr("help.reset", "Put settings back to their defaults")),
+				new HelpLine(RoleCommands.build(), "role <list, info, create, delete, rename, colour, move, inherit, add, remove or permission>", Text.tr("help.role", "Manage roles")),
+				new HelpLine(AccessCommands.build(), "access <player> [allow, deny, clear or check]", Text.tr("help.access", "Manage the access of one player")),
+				new HelpLine(SafetyCommands.lockdown(), "lockdown <player> [off]", Text.tr("help.lockdown", "Stop a player from using anything in Omen")),
+				new HelpLine(SafetyCommands.panic(), "panic [hold or release]", Text.tr("help.panic", "Turn off every ability for everyone")),
+				new HelpLine(SafetyCommands.audit(), "audit [page], or audit player <player> [page]", Text.tr("help.audit", "See what admins did")));
+
+			var root = Commands.literal("omen").executes(CommandTools.run(call -> help(call, lines)));
+			root.then(Commands.literal("help").executes(CommandTools.run(call -> help(call, lines))));
+			lines.forEach(line -> root.then(line.command()));
+			dispatcher.register(root);
+			UseCommands.registerShort(dispatcher);
+		});
+	}
+
+	private static void help(CommandCall call, List<HelpLine> lines) {
+		call.reply(Text.title(Text.tr("help.title", "Omen %s", Omen.version())));
+
+		if (call.omen().permissions.isOwner(call.actor())) {
+			call.reply(Text.tr("help.owner", "You are the owner and can use everything."));
+		} else {
+			call.reply(CommandTools.line(Text.tr("help.roles", "Your roles"),
+				CommandTools.join(call.omen().roles.of(call.actor().requireId()).stream().map(Role::displayName).toList())));
+		}
+
+		if (!call.actor().isConsole() && call.omen().lockdown.isLocked(call.actor().requireId())) {
+			call.reply(Text.bad(Text.tr("feature.locked", "You are locked down and cannot use anything in Omen.")));
+			return;
+		}
+
+		boolean any = false;
+
+		for (HelpLine line : lines) {
+			if (line.command().getRequirement().test(call.context().getSource())) {
+				String command = "/omen " + line.usage();
+				String start = "/omen " + line.command().getLiteral() + " ";
+				call.reply(Text.clickable(Text.value(command), start, Text.tr("click.type", "Click to type this command"))
+					.append(Text.muted(Component.literal("  ").append(line.description()))));
+				any = true;
+			}
+		}
+
+		if (!any) {
+			call.reply(Text.muted(Text.tr("help.nothing", "You do not have access to anything in Omen yet.")));
+		}
+	}
+}

@@ -3,13 +3,13 @@
 	"id": "omen",
 	"version": "${version}",
 	"name": "Omen",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"description": "Server management, abilities, traits and event tools. One jar for servers, players and singleplayer.",
 	"authors": [
-		"Me!"
+		"ForsakenBlank"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"homepage": "https://github.com/ForsakenBlank/Omen",
+		"sources": "https://github.com/ForsakenBlank/Omen"
 	},
 	"license": "CC0-1.0",
 	"icon": "assets/omen/icon.png",

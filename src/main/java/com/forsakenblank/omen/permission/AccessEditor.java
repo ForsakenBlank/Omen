@@ -1,0 +1,323 @@
+package com.forsakenblank.omen.permission;
+
+import com.forsakenblank.omen.core.Actor;
+import com.forsakenblank.omen.core.OmenServer;
+import com.forsakenblank.omen.core.RefusedException;
+import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.data.PlayerData;
+import com.forsakenblank.omen.feature.Feature;
+import com.forsakenblank.omen.setting.ColourType;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+
+import net.minecraft.server.players.NameAndId;
+import net.minecraft.util.StringUtil;
+import net.minecraft.util.Util;
+
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Every change to roles and access goes through here, where it is checked and logged.
+ *
+ * <p>Nobody can give what they do not have. Taking something away can also give someone a permission, because a lower role
+ * decides from then on. {@link #guarded} looks for that.
+ */
+public final class AccessEditor {
+	private static final int MAX_NAME_LENGTH = 32;
+
+	private final OmenServer omen;
+
+	public AccessEditor(OmenServer omen) {
+		this.omen = omen;
+	}
+
+	public Role createRole(Actor actor, String name) throws RefusedException {
+		this.omen.permissions.require(actor, AdminTool.ROLES);
+		String clean = checkName(name);
+		String id = clean.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
+
+		if (id.isEmpty()) {
+			throw new RefusedException(Text.tr("role.bad_name", "A role name needs at least one letter from a to z or a number."));
+		}
+
+		if (this.omen.roles.get(id) != null) {
+			throw new RefusedException(Text.tr("role.exists", "There already is a role called %s.", id));
+		}
+
+		Role role = new Role(id, clean, Role.WHITE);
+		this.omen.roles.add(role);
+		this.rolesChanged(actor, "role create", id, "", clean);
+		return role;
+	}
+
+	private static String checkName(String name) throws RefusedException {
+		String clean = name.trim();
+
+		if (clean.isEmpty() || clean.length() > MAX_NAME_LENGTH || !clean.equals(StringUtil.filterText(clean))) {
+			throw new RefusedException(Text.tr("role.name_length", "A role name must be 1 to %s normal characters.", MAX_NAME_LENGTH));
+		}
+
+		return clean;
+	}
+
+	public void deleteRole(Actor actor, Role role) throws RefusedException {
+		this.requireWholeRole(actor, role);
+
+		if (role.isBuiltIn()) {
+			throw new RefusedException(Text.tr("role.built_in", "%s is built in and cannot be deleted.", role.displayName()));
+		}
+
+		String before = role.write().toString();
+		int position = this.omen.roles.all().indexOf(role);
+		Map<Role, List<String>> inherits = new HashMap<>();
+		this.omen.roles.all().forEach(other -> inherits.put(other, other.inherits()));
+		this.guarded(actor, () -> this.omen.roles.remove(role), () -> this.omen.roles.restore(role, position, inherits));
+		this.rolesChanged(actor, "role delete", role.id(), before, "");
+	}
+
+	public void renameRole(Actor actor, Role role, String name) throws RefusedException {
+		this.omen.permissions.require(actor, AdminTool.ROLES);
+		String before = role.name;
+		role.name = checkName(name);
+		this.rolesChanged(actor, "role rename", role.id(), before, role.name);
+	}
+
+	public void colourRole(Actor actor, Role role, int colour) throws RefusedException {
+		this.omen.permissions.require(actor, AdminTool.ROLES);
+		String before = ColourType.INSTANCE.format(role.colour);
+		role.colour = colour;
+		this.rolesChanged(actor, "role colour", role.id(), before, ColourType.INSTANCE.format(colour));
+	}
+
+	/** Position 0 is the highest priority. */
+	public void moveRole(Actor actor, Role role, int position) throws RefusedException {
+		this.requireWholeRole(actor, role);
+
+		if (role.isDefault()) {
+			throw new RefusedException(Text.tr("role.default_last", "%s always has the lowest priority.", role.displayName()));
+		}
+
+		int before = this.omen.roles.all().indexOf(role);
+		this.guarded(actor, () -> this.omen.roles.move(role, position), () -> this.omen.roles.move(role, before));
+		int after = this.omen.roles.all().indexOf(role);
+
+		if (before == after) {
+			throw new RefusedException(Text.tr("role.not_moved", "%s is already at that place.", role.displayName()));
+		}
+
+		this.rolesChanged(actor, "role move", role.id(), "place " + (before + 1), "place " + (after + 1));
+	}
+
+	public void addInherit(Actor actor, Role role, Role parent) throws RefusedException {
+		this.requireWholeRole(actor, parent);
+
+		if (role.inherits.contains(parent.id())) {
+			throw new RefusedException(Text.tr("role.inherits_already", "%s already inherits %s.", role.displayName(), parent.displayName()));
+		}
+
+		if (this.omen.roles.withInherited(parent).contains(role)) {
+			throw new RefusedException(Text.tr("role.loop", "%s cannot inherit %s, because that would make a loop.", role.displayName(), parent.displayName()));
+		}
+
+		String before = inheritText(role);
+		role.inherits.add(parent.id());
+		this.rolesChanged(actor, "role inherit", role.id(), before, inheritText(role));
+	}
+
+	public void removeInherit(Actor actor, Role role, Role parent) throws RefusedException {
+		this.requireWholeRole(actor, parent);
+		String before = inheritText(role);
+		int index = role.inherits.indexOf(parent.id());
+
+		if (index < 0) {
+			throw new RefusedException(Text.tr("role.inherits_not", "%s does not inherit %s.", role.displayName(), parent.displayName()));
+		}
+
+		this.guarded(actor, () -> role.inherits.remove(index), () -> role.inherits.add(index, parent.id()));
+
+		this.rolesChanged(actor, "role inherit", role.id(), before, inheritText(role));
+	}
+
+	private static String inheritText(Role role) {
+		return role.inherits.isEmpty() ? "nothing" : String.join(", ", role.inherits);
+	}
+
+	public void addMember(Actor actor, Role role, NameAndId target) throws RefusedException {
+		this.requireMembershipChange(actor, role, target);
+
+		if (!role.members.add(target.id())) {
+			throw new RefusedException(Text.tr("role.member_already", "%s already has the role %s.", target.name(), role.displayName()));
+		}
+
+		this.rolesChanged(actor, "role add", target.name(), "not in " + role.id(), "in " + role.id());
+	}
+
+	public void removeMember(Actor actor, Role role, NameAndId target) throws RefusedException {
+		this.requireMembershipChange(actor, role, target);
+
+		if (!role.members.contains(target.id())) {
+			throw new RefusedException(Text.tr("role.member_not", "%s does not have the role %s.", target.name(), role.displayName()));
+		}
+
+		this.guarded(actor, () -> role.members.remove(target.id()), () -> role.members.add(target.id()));
+
+		this.rolesChanged(actor, "role remove", target.name(), "in " + role.id(), "not in " + role.id());
+	}
+
+	private void requireMembershipChange(Actor actor, Role role, NameAndId target) throws RefusedException {
+		this.requireWholeRole(actor, role);
+		this.omen.permissions.requireNotOwner(actor, target.id());
+
+		if (role.isDefault()) {
+			throw new RefusedException(Text.tr("role.default_everyone", "Everyone always has the role %s.", role.displayName()));
+		}
+	}
+
+	/** Null goes back to inherit. */
+	public void setGrant(Actor actor, Role role, String node, @Nullable Grant grant) throws RefusedException {
+		this.omen.permissions.require(actor, AdminTool.ROLES);
+		String before = this.changeGrant(actor, role.grants, node, grant);
+		this.rolesChanged(actor, "role permission", role.id() + ": " + node, before, Grant.describe(grant, Nodes.isForFeatures(node)));
+	}
+
+	/** Null goes back to what their roles say. */
+	public void setGrant(Actor actor, NameAndId target, String node, @Nullable Grant grant) throws RefusedException {
+		this.omen.permissions.require(actor, AdminTool.ACCESS);
+		this.omen.permissions.requireNotOwner(actor, target.id());
+		PlayerData data = this.omen.players.get(target.id());
+		String before = this.changeGrant(actor, data.grants, node, grant);
+		this.omen.players.changed(data);
+		this.omen.permissions.accessChanged();
+		this.omen.audit.record(actor, "player permission", node + " for player " + target.name(), before, Grant.describe(grant, Nodes.isForFeatures(node)));
+	}
+
+	private String changeGrant(Actor actor, Grants grants, String node, @Nullable Grant grant) throws RefusedException {
+		Grant old = grants.get(node);
+		boolean forFeature = Nodes.isForFeatures(node);
+
+		// A node that is no longer used can still be cleared.
+		if (grant != null && !Nodes.all().contains(node)) {
+			throw new RefusedException(Text.tr("access.unknown_node", "There is no permission called %s.", node));
+		}
+
+		Feature feature = Nodes.featureOf(node);
+
+		if (feature != null && grant != null && grant.allow() && grant.levels() != Levels.ALL && (grant.levels() & ~Levels.upTo(feature.levels())) != 0) {
+			throw new RefusedException(Text.tr("access.no_level", "%s has %s levels.", feature.name(), feature.levels()));
+		}
+
+		if (Objects.equals(old, grant)) {
+			throw new RefusedException(Text.tr("access.same", "%s already is: %s.", node, Grant.describe(grant, forFeature)));
+		}
+
+		this.requireHeld(actor, node, grants.decide(node), grant);
+		this.guarded(actor, () -> grants.put(node, grant), () -> grants.put(node, old));
+		return Grant.describe(old, forFeature);
+	}
+
+	/** @param before what counted for this permission until now, also when it came from a wider permission */
+	private void requireHeld(Actor actor, String node, @Nullable Grant before, @Nullable Grant after) throws RefusedException {
+		boolean mayTake = before == null || !before.allow() || this.omen.permissions.holds(actor, node, before);
+		boolean mayGive = after != null && after.allow()
+			? this.omen.permissions.holds(actor, node, after)
+			: this.omen.permissions.allowed(actor, node);
+
+		if (!mayTake || !mayGive) {
+			throw new RefusedException(Text.tr("access.not_yours", "You can only give or take what you have yourself. You do not have all of this for %s.", node));
+		}
+	}
+
+	/**
+	 * Makes a change, unless it would give anyone something the actor does not have. Tries it, compares what everyone could
+	 * do before and after, and puts it back before deciding, because the change can also touch the actor.
+	 */
+	private void guarded(Actor actor, Runnable change, Runnable undo) throws RefusedException {
+		if (!this.omen.permissions.isOwner(actor)) {
+			Set<UUID> people = this.everyone();
+			Map<UUID, Map<String, Access>> before = this.accessOf(people);
+			change.run();
+			Map<UUID, Map<String, Access>> after = this.accessOf(people);
+			undo.run();
+			this.omen.permissions.accessChanged();
+
+			for (UUID person : people) {
+				for (String node : Nodes.single()) {
+					Grant gained = gained(node, before.get(person).get(node), after.get(person).get(node));
+
+					if (gained != null && !this.omen.permissions.holds(actor, node, gained)) {
+						throw new RefusedException(Text.tr("access.exposes", "You cannot do this, because it would give someone more of %s than you have yourself.", node));
+					}
+				}
+			}
+		}
+
+		change.run();
+	}
+
+	/** Everyone whose access can differ from others, and one made up player who only has the Default role. */
+	private Set<UUID> everyone() {
+		Set<UUID> people = new HashSet<>();
+		people.add(Util.NIL_UUID);
+		this.omen.roles.all().forEach(role -> people.addAll(role.members));
+		this.omen.players.loaded().forEach(player -> people.add(player.id));
+		return people;
+	}
+
+	private Map<UUID, Map<String, Access>> accessOf(Set<UUID> people) {
+		Map<UUID, Map<String, Access>> result = new HashMap<>();
+
+		for (UUID person : people) {
+			Map<String, Access> access = new HashMap<>();
+			Nodes.single().forEach(node -> access.put(node, this.omen.permissions.decide(person, node)));
+			result.put(person, access);
+		}
+
+		return result;
+	}
+
+	/** What someone can do now that they could not do before, or null when that is nothing. */
+	private static @Nullable Grant gained(String node, Access before, Access after) {
+		if (!after.allowed()) {
+			return null;
+		}
+
+		if (!before.allowed()) {
+			return Grant.allow(after.levels(), after.edit());
+		}
+
+		int levels = after.levels() & ~before.levels();
+		boolean edit = after.edit() && !before.edit();
+		return Nodes.isForFeatures(node) && (levels != Levels.NONE || edit) ? Grant.allow(levels, edit) : null;
+	}
+
+	/** Refuses unless the actor may manage roles and has everything this role mentions. */
+	private void requireWholeRole(Actor actor, Role role) throws RefusedException {
+		this.omen.permissions.require(actor, AdminTool.ROLES);
+		List<Role> sources = this.omen.roles.withInherited(role);
+
+		for (Role source : sources) {
+			for (Map.Entry<String, Grant> entry : source.grants.all().entrySet()) {
+				boolean held = entry.getValue().allow()
+					? this.omen.permissions.holds(actor, entry.getKey(), entry.getValue())
+					: this.omen.permissions.allowed(actor, entry.getKey());
+
+				if (!held) {
+					throw new RefusedException(Text.tr("access.role_not_yours", "You can only do this with roles whose permissions you all have yourself. %s has %s.", role.displayName(), entry.getKey()));
+				}
+			}
+		}
+	}
+
+	private void rolesChanged(Actor actor, String action, String target, String before, String after) {
+		this.omen.saves.changed(this.omen.roles);
+		this.omen.permissions.accessChanged();
+		this.omen.audit.record(actor, action, target, before, after);
+	}
+}

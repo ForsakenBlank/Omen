@@ -1,6 +1,13 @@
 package com.forsakenblank.omen;
 
+import com.forsakenblank.omen.command.OmenCommands;
+import com.forsakenblank.omen.core.OmenLifecycle;
+import com.forsakenblank.omen.core.OwnerIds;
+import com.forsakenblank.omen.core.ServerSettings;
+import com.forsakenblank.omen.net.OmenNetworking;
+
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.resources.Identifier;
 
@@ -9,22 +16,23 @@ import org.slf4j.LoggerFactory;
 
 public class Omen implements ModInitializer {
 	public static final String MOD_ID = "omen";
-
-	// This logger is used to write text to the console and the log file.
-	// It is considered best practice to use your mod id as the logger's name.
-	// That way, it's clear which mod wrote info, warnings, and errors.
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
 	@Override
 	public void onInitialize() {
-		// This code runs as soon as Minecraft is in a mod-load-ready state.
-		// However, some things (like resources) may still be uninitialized.
-		// Proceed with mild caution.
-
-		LOGGER.info("Hello Fabric world!");
+		OwnerIds.check();
+		ServerSettings.register();
+		OmenNetworking.register();
+		OmenLifecycle.register();
+		OmenCommands.register();
+		LOGGER.info("Omen {} loaded", version());
 	}
 
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	}
+
+	public static String version() {
+		return FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow().getMetadata().getVersion().getFriendlyString();
 	}
 }

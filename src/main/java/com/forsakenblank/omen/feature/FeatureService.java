@@ -1,0 +1,507 @@
+package com.forsakenblank.omen.feature;
+
+import com.forsakenblank.omen.Omen;
+import com.forsakenblank.omen.core.OmenServer;
+import com.forsakenblank.omen.core.RefusedException;
+import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.data.PlayerData;
+import com.forsakenblank.omen.permission.Levels;
+import com.forsakenblank.omen.setting.Setting;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+import org.jspecify.annotations.Nullable;
+
+/** Turns features on and off. Every use goes through the same steps, and every ability ends through the same way out. */
+public final class FeatureService {
+	private static final int TICKS_PER_SECOND = 20;
+	private static final int MILLISECONDS_PER_TICK = 50;
+
+	private final OmenServer omen;
+	private final LimitService limits;
+	/** Abilities that are on, by player and feature ID. */
+	private final Map<UUID, Map<String, Activation>> active = new HashMap<>();
+	/** The level of each trait that is applied to a player right now. */
+	private final Map<UUID, Map<Trait, Integer>> applied = new HashMap<>();
+
+	public FeatureService(OmenServer omen) {
+		this.omen = omen;
+		this.limits = new LimitService(omen);
+	}
+
+	/** Uses a feature. Using something that is already on turns it off, or switches to the new level or options. */
+	public void use(ServerPlayer player, Feature feature, int requestedLevel, String optionText) throws RefusedException {
+		if (feature instanceof Trait trait) {
+			this.switchTrait(player, trait, requestedLevel, optionText);
+			return;
+		}
+
+		Activation running = this.active(player.getUUID(), feature);
+
+		if (running != null) {
+			boolean sameLevel = requestedLevel == 0 || requestedLevel == running.level();
+			boolean sameOptions = optionText.isBlank() || optionText.trim().equals(running.options().text());
+
+			if (sameLevel && sameOptions) {
+				this.stop(running, StopReason.TURNED_OFF);
+				return;
+			}
+		}
+
+		this.requireNotStopped(player);
+		int level = this.chooseLevel(player, feature, requestedLevel);
+		Activation activation = new Activation(this.omen, player, feature, level, FeatureOptions.parse(feature, optionText));
+		this.requireReady(activation);
+
+		if (running != null) {
+			this.stop(running, StopReason.REPLACED);
+		}
+
+		this.launch(activation);
+	}
+
+	/** Lets a trait do its thing. Goes through the same checks as using an ability. */
+	public void trigger(ServerPlayer player, Trait trait) throws RefusedException {
+		this.requireNotStopped(player);
+		int level = this.traitLevel(player, trait);
+
+		if (level == 0) {
+			throw noAccess(trait);
+		}
+
+		Activation activation = new Activation(this.omen, player, trait, level, FeatureOptions.parse(trait, ""));
+		this.requireReady(activation);
+		this.launch(activation);
+	}
+
+	/** Step 1: the panic button and lockdown. */
+	private void requireNotStopped(ServerPlayer player) throws RefusedException {
+		if (this.omen.lockdown.isHeld()) {
+			throw new RefusedException(Text.tr("feature.held", "An admin has turned off all abilities for now."));
+		}
+
+		if (this.omen.lockdown.isLocked(player.getUUID()) && !this.omen.permissions.isOwner(player.getUUID())) {
+			throw new RefusedException(Text.tr("feature.locked", "You are locked down and cannot use anything in Omen."));
+		}
+	}
+
+	/** Step 2: permission for the feature and the level. Gives the level to use. */
+	private int chooseLevel(ServerPlayer player, Feature feature, int requested) throws RefusedException {
+		int allowed = this.omen.permissions.levels(player.getUUID(), feature);
+
+		if (allowed == Levels.NONE) {
+			throw noAccess(feature);
+		}
+
+		if (requested == 0) {
+			return Levels.has(allowed, feature.defaultLevel()) ? feature.defaultLevel() : Levels.highest(allowed);
+		}
+
+		if (requested < 1 || requested > feature.levels()) {
+			throw new RefusedException(Text.tr("feature.level_range", "%s has levels 1 to %s.", feature.name(), feature.levels()));
+		}
+
+		if (!Levels.has(allowed, requested)) {
+			throw new RefusedException(Text.tr("feature.level_denied", "You cannot use level %s of %s. You can use: %s.", requested, feature.name(), Levels.format(allowed)));
+		}
+
+		return requested;
+	}
+
+	private static RefusedException noAccess(Feature feature) {
+		return new RefusedException(Text.tr("feature.denied", "You do not have access to %s.", feature.name()));
+	}
+
+	/** Steps 3 to 6: the client part, cooldown, charges and cost, and the feature's own check. */
+	private void requireReady(Activation activation) throws RefusedException {
+		this.requireClient(activation.player(), activation.feature());
+		this.limits.check(activation);
+		activation.feature().canActivate(activation);
+	}
+
+	private void requireClient(ServerPlayer player, Feature feature) throws RefusedException {
+		if (feature.needsClient() && !this.omen.handshake.hasOmen(player.getUUID())) {
+			throw new RefusedException(Text.tr("feature.needs_client", "You need Omen on your own game to use %s.", feature.name()));
+		}
+	}
+
+	/** Step 7: takes the cost, runs it, gives the debuffs and starts the time limit and cooldown. */
+	private void launch(Activation activation) throws RefusedException {
+		ServerPlayer player = activation.player();
+		Feature feature = activation.feature();
+		this.limits.pay(activation);
+		this.begin(activation);
+
+		if (activation.feature() instanceof Ability ability && ability.sustained()) {
+			long limit = activation.setting(Objects.requireNonNull(ability.limits().duration));
+			activation.endsAt = limit == 0 ? Activation.NO_END : activation.startedAt + Math.max(1, limit / MILLISECONDS_PER_TICK);
+			this.tell(player, Text.tr("feature.on", "%s is on.", feature.nameWithLevel(activation.level())));
+		}
+
+		this.limits.used(activation);
+		Debuffs.apply(this.omen, player, feature, Debuff.When.ON_USE);
+		this.omen.sync.activityChanged(player);
+	}
+
+	/** Runs the feature's own code. A bug in it must never take the server down or leave a player half changed. */
+	private void begin(Activation activation) throws RefusedException {
+		activation.startedAt = this.omen.scheduler.now();
+
+		try {
+			switch (activation.feature()) {
+				case Ability ability -> {
+					if (ability.sustained()) {
+						this.active.computeIfAbsent(activation.player().getUUID(), id -> new LinkedHashMap<>()).put(ability.id(), activation);
+					}
+
+					ability.start(activation);
+				}
+				case Trait trait -> trait.triggered(activation);
+				case Tool tool -> tool.use(activation);
+			}
+		} catch (RuntimeException e) {
+			Omen.LOGGER.error("{} failed to start for {}", activation.feature().id(), activation.player().getGameProfile().name(), e);
+
+			if (this.isRunning(activation)) {
+				this.stop(activation, StopReason.ERROR);
+			}
+
+			throw new RefusedException(Text.tr("feature.error", "%s ran into an error. The server log has the details.", activation.feature().name()));
+		}
+	}
+
+	/** The way out for every ability that is on. Does nothing when it already ended. */
+	public void stop(Activation activation, StopReason reason) {
+		this.stop(activation, reason, reason.endDebuffs());
+	}
+
+	private void stop(Activation activation, StopReason reason, boolean endDebuffs) {
+		ServerPlayer player = activation.player();
+
+		if (!this.isRunning(activation)) {
+			return;
+		}
+
+		Map<String, Activation> abilities = this.active.get(player.getUUID());
+		abilities.remove(activation.feature().id());
+
+		if (abilities.isEmpty()) {
+			this.active.remove(player.getUUID());
+		}
+
+		this.runStop(activation, reason);
+
+		if (endDebuffs) {
+			Debuffs.apply(this.omen, player, activation.feature(), Debuff.When.ON_END);
+		}
+
+		Component message = switch (reason) {
+			case TURNED_OFF, BROKEN, PERMISSION_LOST, ERROR -> Text.tr("feature.off", "%s is off.", activation.feature().name());
+			case TIME_LIMIT -> Text.tr("feature.ran_out", "%s ran out.", activation.feature().name());
+			// Panic and lockdown send one message for everything together.
+			case REPLACED, RESPAWNED, DEATH, LOGOUT, SERVER_STOP, PANIC, LOCKDOWN -> null;
+		};
+
+		if (message != null) {
+			this.tell(player, message);
+		}
+
+		this.omen.sync.activityChanged(player);
+	}
+
+	private void runStop(Activation activation, StopReason reason) {
+		try {
+			((Ability) activation.feature()).stop(activation, reason);
+		} catch (RuntimeException e) {
+			Omen.LOGGER.error("{} failed to stop for {}", activation.feature().id(), activation.player().getGameProfile().name(), e);
+		}
+	}
+
+	/** Turns off everything a player has on. Lockdown takes their traits too. Gives how many abilities were on. */
+	public int stopAll(ServerPlayer player, StopReason reason) {
+		List<Activation> running = List.copyOf(this.active(player.getUUID()));
+		running.forEach(activation -> this.stop(activation, reason));
+
+		if (reason == StopReason.LOCKDOWN) {
+			this.removeTraits(player);
+		}
+
+		return running.size();
+	}
+
+	private boolean isRunning(Activation activation) {
+		return this.active(activation.player().getUUID(), activation.feature()) == activation;
+	}
+
+	/** The abilities a player has on right now. */
+	public Collection<Activation> active(UUID player) {
+		return this.active.getOrDefault(player, Map.of()).values();
+	}
+
+	public @Nullable Activation active(UUID player, Feature feature) {
+		return this.active.getOrDefault(player, Map.of()).get(feature.id());
+	}
+
+	/** The cooldown and charges a player has left for a feature. */
+	public LimitService.Status limits(ServerPlayer player, Feature feature) throws RefusedException {
+		Activation running = this.active(player.getUUID(), feature);
+		int level = running == null ? this.chooseLevel(player, feature, 0) : running.level();
+		return this.limits.status(new Activation(this.omen, player, feature, level, FeatureOptions.NONE));
+	}
+
+	// Traits
+
+	/** A player turns a trait off or on for themselves, or picks a lower level. */
+	private void switchTrait(ServerPlayer player, Trait trait, int requested, String optionText) throws RefusedException {
+		this.requireNotStopped(player);
+		FeatureOptions.parse(trait, optionText);
+		int allowed = this.omen.permissions.levels(player.getUUID(), trait);
+
+		if (allowed == Levels.NONE) {
+			throw noAccess(trait);
+		}
+
+		this.requireClient(player, trait);
+		PlayerData data = this.omen.players.get(player.getUUID());
+		boolean turnOff = requested == 0 && this.traitLevel(player, trait) > 0;
+
+		if (turnOff) {
+			data.traits.put(trait.id(), 0);
+		} else if (requested == 0) {
+			data.traits.remove(trait.id());
+		} else {
+			data.traits.put(trait.id(), this.chooseLevel(player, trait, requested));
+		}
+
+		this.omen.players.changed(data);
+		this.refreshTraits(player, false);
+
+		if (turnOff) {
+			Debuffs.apply(this.omen, player, trait, Debuff.When.ON_END);
+			this.tell(player, Text.tr("feature.off", "%s is off.", trait.name()));
+		} else {
+			this.tell(player, Text.tr("feature.on", "%s is on.", trait.nameWithLevel(this.traitLevel(player, trait))));
+		}
+	}
+
+	/** The level of a trait that counts for a player, or 0 when they do not have it or turned it off. */
+	public int traitLevel(ServerPlayer player, Trait trait) {
+		int allowed = this.omen.permissions.levels(player.getUUID(), trait);
+
+		if (allowed == Levels.NONE || trait.needsClient() && !this.omen.handshake.hasOmen(player.getUUID())) {
+			return 0;
+		}
+
+		Integer picked = this.omen.players.get(player.getUUID()).traits.get(trait.id());
+
+		if (picked == null) {
+			return Levels.highest(allowed);
+		}
+
+		return picked == 0 || Levels.has(allowed, picked) ? picked : Levels.highest(allowed);
+	}
+
+	/** @param again if traits that did not change are applied again, because their settings may have changed */
+	private void refreshTraits(ServerPlayer player, boolean again) {
+		for (Trait trait : FeatureRegistry.traits()) {
+			Map<Trait, Integer> levels = this.applied.getOrDefault(player.getUUID(), Map.of());
+			int before = levels.getOrDefault(trait, 0);
+			int after = this.traitLevel(player, trait);
+
+			if (before == after && (after == 0 || !again)) {
+				continue;
+			}
+
+			if (after == 0) {
+				this.removeTrait(player, trait);
+				continue;
+			}
+
+			this.applied.computeIfAbsent(player.getUUID(), id -> new LinkedHashMap<>()).put(trait, after);
+
+			try {
+				trait.apply(player, after);
+			} catch (RuntimeException e) {
+				Omen.LOGGER.error("{} failed for {}", trait.id(), player.getGameProfile().name(), e);
+			}
+
+			this.omen.sync.activityChanged(player);
+		}
+	}
+
+	private void removeTraits(ServerPlayer player) {
+		List.copyOf(this.applied.getOrDefault(player.getUUID(), Map.of()).keySet()).forEach(trait -> this.removeTrait(player, trait));
+	}
+
+	private void removeTrait(ServerPlayer player, Trait trait) {
+		Map<Trait, Integer> levels = this.applied.get(player.getUUID());
+		levels.remove(trait);
+
+		if (levels.isEmpty()) {
+			this.applied.remove(player.getUUID());
+		}
+
+		try {
+			trait.remove(player);
+		} catch (RuntimeException e) {
+			Omen.LOGGER.error("{} failed to end for {}", trait.id(), player.getGameProfile().name(), e);
+		}
+
+		this.omen.sync.activityChanged(player);
+	}
+
+	// Events
+
+	/** Only looks at players who have something on. */
+	public void tick() {
+		if (!this.active.isEmpty()) {
+			List<Activation> running = new ArrayList<>();
+			this.active.values().forEach(abilities -> running.addAll(abilities.values()));
+			running.forEach(this::tick);
+		}
+
+		if (!this.applied.isEmpty() && this.omen.scheduler.now() % TICKS_PER_SECOND == 0) {
+			for (UUID id : List.copyOf(this.applied.keySet())) {
+				ServerPlayer player = this.omen.server.getPlayerList().getPlayer(id);
+
+				if (player != null) {
+					this.applied.get(id).keySet().forEach(trait -> Debuffs.apply(this.omen, player, trait, Debuff.When.EVERY_SECOND));
+				}
+			}
+		}
+	}
+
+	private void tick(Activation activation) {
+		if (!this.isRunning(activation)) {
+			return;
+		}
+
+		long now = this.omen.scheduler.now();
+
+		if (activation.endsAt != Activation.NO_END && now >= activation.endsAt) {
+			this.stop(activation, StopReason.TIME_LIMIT);
+			return;
+		}
+
+		try {
+			((Ability) activation.feature()).tick(activation);
+		} catch (RuntimeException e) {
+			Omen.LOGGER.error("{} failed for {}", activation.feature().id(), activation.player().getGameProfile().name(), e);
+			this.stop(activation, StopReason.ERROR);
+			return;
+		}
+
+		if (this.isRunning(activation) && now > activation.startedAt && (now - activation.startedAt) % TICKS_PER_SECOND == 0) {
+			Debuffs.apply(this.omen, activation.player(), activation.feature(), Debuff.When.EVERY_SECOND);
+		}
+	}
+
+	/** Access changed. Ends what is no longer allowed and gives or takes traits. */
+	public void recheck(ServerPlayer player) {
+		for (Activation activation : List.copyOf(this.active(player.getUUID()))) {
+			if (!Levels.has(this.omen.permissions.levels(player.getUUID(), activation.feature()), activation.level())) {
+				this.stop(activation, StopReason.PERMISSION_LOST);
+			}
+		}
+
+		this.refreshTraits(player, true);
+	}
+
+	/** A setting changed for someone. Traits are always on, so they have to follow right away. */
+	public void settingChanged(Setting<?> setting) {
+		if (setting.page().ofFeature() && FeatureRegistry.get(setting.page().id()) instanceof Trait) {
+			this.omen.server.getPlayerList().getPlayers().forEach(player -> this.refreshTraits(player, true));
+		}
+	}
+
+	public void joined(ServerPlayer player) {
+		PlayerData data = this.omen.players.get(player.getUUID());
+
+		if (!data.restore.isEmpty()) {
+			Map<String, SavedAbility> saved = Map.copyOf(data.restore);
+			data.restore.clear();
+			this.omen.players.changed(data);
+			saved.forEach((id, ability) -> this.restore(player, id, ability));
+		}
+
+		this.refreshTraits(player, false);
+	}
+
+	/** Turns an ability on again without cost or cooldown, if it is still allowed. */
+	private void restore(ServerPlayer player, String id, SavedAbility saved) {
+		if (!(FeatureRegistry.get(id) instanceof Ability ability) || !ability.sustained() || !this.omen.settings.get(ability.limits().restoreOnLogin, player.getUUID())) {
+			return;
+		}
+
+		try {
+			this.requireNotStopped(player);
+			int level = this.chooseLevel(player, ability, saved.level());
+			Activation activation = new Activation(this.omen, player, ability, level, FeatureOptions.parse(ability, saved.options()));
+			this.requireClient(player, ability);
+			ability.canActivate(activation);
+			this.begin(activation);
+			activation.endsAt = saved.ticksLeft() == Activation.NO_END ? Activation.NO_END : activation.startedAt + saved.ticksLeft();
+			this.tell(player, Text.tr("feature.still_on", "%s is still on.", ability.nameWithLevel(level)));
+			this.omen.sync.activityChanged(player);
+		} catch (RefusedException e) {
+			player.sendSystemMessage(e.reason());
+		}
+	}
+
+	/** The player leaves or the server stops. Everything ends, and what should come back at the next login is remembered. */
+	public void left(ServerPlayer player, boolean serverStops) {
+		PlayerData data = this.omen.players.get(player.getUUID());
+
+		for (Activation activation : List.copyOf(this.active(player.getUUID()))) {
+			Ability ability = (Ability) activation.feature();
+			boolean restore = activation.setting(Objects.requireNonNull(ability.limits().restoreOnLogin));
+
+			if (restore) {
+				data.restore.put(ability.id(), new SavedAbility(activation.level(), activation.options().text(), activation.ticksLeft()));
+				this.omen.players.changed(data);
+			}
+
+			StopReason reason = serverStops ? StopReason.SERVER_STOP : StopReason.LOGOUT;
+			this.stop(activation, reason, reason.endDebuffs() && !restore);
+		}
+
+		this.removeTraits(player);
+		FeatureRegistry.all().forEach(feature -> feature.forget(player.getUUID()));
+	}
+
+	public void died(ServerPlayer player) {
+		this.stopAll(player, StopReason.DEATH);
+	}
+
+	/** The player has a new body, after dying or leaving the End. Everything they still have on is put on the new one. */
+	public void respawned(ServerPlayer player) {
+		for (Activation activation : List.copyOf(this.active(player.getUUID()))) {
+			this.runStop(activation, StopReason.RESPAWNED);
+			activation.player = player;
+
+			try {
+				((Ability) activation.feature()).start(activation);
+			} catch (RuntimeException e) {
+				Omen.LOGGER.error("{} failed to start again for {}", activation.feature().id(), player.getGameProfile().name(), e);
+				this.stop(activation, StopReason.ERROR);
+			}
+		}
+
+		this.applied.remove(player.getUUID());
+		this.refreshTraits(player, false);
+	}
+
+	private void tell(ServerPlayer player, Component message) {
+		player.displayClientMessage(message, true);
+	}
+}

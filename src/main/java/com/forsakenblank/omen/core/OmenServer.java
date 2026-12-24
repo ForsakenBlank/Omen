@@ -1,0 +1,128 @@
+package com.forsakenblank.omen.core;
+
+import com.forsakenblank.omen.data.IoThread;
+import com.forsakenblank.omen.data.PlayerStore;
+import com.forsakenblank.omen.data.Problems;
+import com.forsakenblank.omen.data.SaveQueue;
+import com.forsakenblank.omen.feature.FeatureService;
+import com.forsakenblank.omen.log.AuditLog;
+import com.forsakenblank.omen.net.Handshake;
+import com.forsakenblank.omen.net.SyncService;
+import com.forsakenblank.omen.permission.AccessEditor;
+import com.forsakenblank.omen.permission.LockdownService;
+import com.forsakenblank.omen.permission.PermissionService;
+import com.forsakenblank.omen.permission.RoleStore;
+import com.forsakenblank.omen.setting.SettingService;
+
+import java.nio.file.Path;
+
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.storage.LevelResource;
+
+import org.jspecify.annotations.Nullable;
+
+/** Everything Omen keeps for one running world. Singleplayer makes a new one for every world that is opened. */
+public final class OmenServer {
+	private static final int SAVE_INTERVAL = 100;
+	private static volatile @Nullable OmenServer current;
+
+	public final MinecraftServer server;
+	public final Path folder;
+	public final IoThread io = new IoThread();
+	public final Problems problems = new Problems();
+	public final SaveQueue saves = new SaveQueue();
+	public final Scheduler scheduler = new Scheduler();
+	public final AuditLog audit;
+	public final PlayerStore players;
+	public final RoleStore roles;
+	public final LockdownService lockdown;
+	public final PermissionService permissions;
+	public final AccessEditor access;
+	public final SettingService settings;
+	public final FeatureService features;
+	public final Handshake handshake;
+	public final SyncService sync;
+
+	private OmenServer(MinecraftServer server) {
+		this.server = server;
+		this.folder = server.getWorldPath(LevelResource.ROOT).resolve("omen").toAbsolutePath().normalize();
+		this.audit = new AuditLog(this);
+		this.players = new PlayerStore(this);
+		this.roles = new RoleStore(this);
+		this.lockdown = new LockdownService(this);
+		this.permissions = new PermissionService(this);
+		this.access = new AccessEditor(this);
+		this.settings = new SettingService(this);
+		this.features = new FeatureService(this);
+		this.handshake = new Handshake(this);
+		this.sync = new SyncService(this);
+		this.scheduler.every(SAVE_INTERVAL, this.saves::flush);
+	}
+
+	/** The running server, or null when no world is open. */
+	public static @Nullable OmenServer get() {
+		return current;
+	}
+
+	static void start(MinecraftServer server) {
+		OmenServer old = current;
+
+		if (old != null) {
+			old.close();
+		}
+
+		current = new OmenServer(server);
+	}
+
+	void tick() {
+		this.scheduler.tick();
+		this.features.tick();
+
+		if (this.permissions.takeChanged()) {
+			for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
+				this.features.recheck(player);
+				this.server.getCommands().sendCommands(player);
+				this.sync.accessChanged(player);
+			}
+		}
+
+		this.sync.flush();
+	}
+
+	void joined(ServerPlayer player) {
+		this.players.joined(player);
+		this.features.joined(player);
+		this.sync.accessChanged(player);
+		this.sync.activityChanged(player);
+
+		if (this.permissions.isOwner(player.getUUID())) {
+			this.problems.show(player);
+		}
+	}
+
+	void left(ServerPlayer player) {
+		this.features.left(player, false);
+		this.handshake.forget(player.getUUID());
+		this.sync.forget(player.getUUID());
+		this.saves.flush();
+	}
+
+	/** Turns everything off while the players are still online, so that they are saved as normal players. */
+	void stopping() {
+		for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
+			this.features.left(player, true);
+		}
+
+		this.saves.flush();
+	}
+
+	void close() {
+		this.saves.flush();
+		this.io.close();
+
+		if (current == this) {
+			current = null;
+		}
+	}
+}
