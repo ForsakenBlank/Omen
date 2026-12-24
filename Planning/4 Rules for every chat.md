@@ -20,7 +20,7 @@
 ## Checking
 
 - Do not write tests, start the game or run a server. The user does all testing.
-- Do make sure it compiles, because the user needs a jar. Run `./gradlew build`. If the network blocks it, push and read the result of the GitHub Actions build on your branch, then fix any errors. If neither can be read, say plainly that the build is not confirmed.
+- Do make sure it compiles, because the user needs a jar. Push to your branch and use the GitHub Actions build as the real check. Every push builds. Find the run with `gh api repos/ForsakenBlank/Omen/actions/runs`, read its log with `gh api repos/ForsakenBlank/Omen/actions/jobs/<job id>/logs`, and fix any errors. Local builds in the cloud are optional and can fail for network reasons (see `6 API notes.md`). If no build can be read, say plainly that it is not confirmed.
 - Read your finished code once against each feature's description before finishing.
 
 ## Finish
