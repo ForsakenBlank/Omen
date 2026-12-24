@@ -14,6 +14,8 @@ import com.forsakenblank.omen.client.ui.widget.RowList;
 import com.forsakenblank.omen.client.ui.widget.Toggle;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
 import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.features.Features;
+import com.forsakenblank.omen.features.inventoryview.ViewPart;
 import com.forsakenblank.omen.identity.NameSettings;
 import com.forsakenblank.omen.net.view.View;
 import com.forsakenblank.omen.net.view.WatchPayload;
@@ -87,6 +89,12 @@ public final class PlayerPage extends ViewPage<View.Players> {
 		if (ClientState.has(Nodes.settings(NameSettings.PAGE))) {
 			all.add(new EntryRow(Items.PLAYER_HEAD, NameSettings.PAGE.name(), Text.tr("ui.player.names.description", "Give this player another name or skin, hide their name tag, or leave them off the player list."))
 				.button(new UiButton(Text.tr("ui.open", "Open"), () -> Actions.open(SettingsPage.ofPlayer(NameSettings.PAGE, player.id().toString(), Text.plain(player.name()))))));
+		}
+
+		if (ClientState.access(Features.INVENTORY_VIEW.id()) != null) {
+			all.add(new EntryRow(Features.INVENTORY_VIEW.icon(), Features.INVENTORY_VIEW.name(), Text.tr("ui.player.inventory.description", "See and change what this player has, also when they are offline."))
+				.button(new UiButton(ViewPart.INVENTORY.displayName(), () -> Actions.use(Features.INVENTORY_VIEW, 0, argument)))
+				.button(new UiButton(ViewPart.ENDER_CHEST.displayName(), () -> Actions.use(Features.INVENTORY_VIEW, 0, argument + " " + ViewPart.ENDER_CHEST.id()))));
 		}
 
 		if (ClientState.has(AdminTool.LOCKDOWN.node())) {

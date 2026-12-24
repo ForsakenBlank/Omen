@@ -7,6 +7,9 @@ import com.forsakenblank.omen.data.SaveQueue;
 import com.forsakenblank.omen.feature.FeatureService;
 import com.forsakenblank.omen.features.Features;
 import com.forsakenblank.omen.features.hearts.MaxHearts;
+import com.forsakenblank.omen.features.homes.HomeService;
+import com.forsakenblank.omen.features.inventoryview.OfflineInventories;
+import com.forsakenblank.omen.features.voidchest.VoidChests;
 import com.forsakenblank.omen.identity.IdentityService;
 import com.forsakenblank.omen.log.AuditLog;
 import com.forsakenblank.omen.movement.MovementService;
@@ -20,6 +23,7 @@ import com.forsakenblank.omen.permission.PermissionService;
 import com.forsakenblank.omen.permission.RoleStore;
 import com.forsakenblank.omen.setting.PresetStore;
 import com.forsakenblank.omen.setting.SettingService;
+import com.forsakenblank.omen.storage.StorageService;
 
 import java.nio.file.Path;
 
@@ -51,6 +55,10 @@ public final class OmenServer {
 	public final IdentityService identity;
 	public final FeatureService features;
 	public final MovementService movement;
+	public final StorageService storage;
+	public final VoidChests voidChests;
+	public final OfflineInventories offlineItems;
+	public final HomeService homes;
 	public final Handshake handshake;
 	public final SyncService sync;
 	public final ConsoleService console;
@@ -70,6 +78,10 @@ public final class OmenServer {
 		this.identity = new IdentityService(this);
 		this.features = new FeatureService(this);
 		this.movement = new MovementService(this);
+		this.storage = new StorageService(this);
+		this.voidChests = new VoidChests(this);
+		this.offlineItems = new OfflineInventories(this);
+		this.homes = new HomeService(this);
 		this.handshake = new Handshake(this);
 		this.sync = new SyncService(this);
 		this.console = new ConsoleService(this);
@@ -96,6 +108,7 @@ public final class OmenServer {
 		this.scheduler.tick();
 		this.features.tick();
 		this.movement.tick();
+		this.homes.tick();
 
 		if (this.permissions.takeChanged()) {
 			for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
@@ -133,6 +146,11 @@ public final class OmenServer {
 		}
 	}
 
+	void died(ServerPlayer player) {
+		this.features.died(player);
+		this.homes.died(player);
+	}
+
 	/** @param alive true when they left the End, and false after dying */
 	void respawned(ServerPlayer old, ServerPlayer player, boolean alive) {
 		MaxHearts.refresh(player);
@@ -144,6 +162,7 @@ public final class OmenServer {
 	void left(ServerPlayer player) {
 		this.features.left(player, false);
 		this.movement.forget(player.getUUID());
+		this.homes.left(player.getUUID());
 		this.identity.changed();
 		this.handshake.forget(player.getUUID());
 		this.sync.forget(player.getUUID());
@@ -155,14 +174,19 @@ public final class OmenServer {
 	/** Turns everything off while the players are still online, so that they are saved as normal players. */
 	void stopping() {
 		for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
+			// Also gives them back what is on the cursor, because Minecraft does not do that anymore when it stops.
+			StorageService.close(player);
 			this.features.left(player, true);
 		}
 
 		this.saves.flush();
+		this.voidChests.flush();
+		this.offlineItems.flush();
 	}
 
 	void close() {
 		this.saves.flush();
+		this.voidChests.close();
 		this.io.close();
 
 		if (current == this) {

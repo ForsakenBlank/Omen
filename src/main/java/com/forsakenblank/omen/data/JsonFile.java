@@ -3,14 +3,9 @@ package com.forsakenblank.omen.data;
 import com.forsakenblank.omen.Omen;
 
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
@@ -88,14 +83,8 @@ public final class JsonFile {
 
 	/** Also used when the JSON is fine but what is in it is not. */
 	public void keepBroken() {
-		Path broken = this.path.resolveSibling(this.path.getFileName() + ".broken");
-
-		if (Files.exists(broken)) {
-			broken = this.path.resolveSibling(this.path.getFileName() + "." + System.currentTimeMillis() + ".broken");
-		}
-
 		try {
-			Files.move(this.path, broken);
+			Path broken = SafeFiles.keepBroken(this.path);
 			this.problems.report("Could not read " + this.path.getFileName() + ". It was kept as " + broken.getFileName() + " and defaults are used instead.");
 		} catch (IOException e) {
 			this.locked = true;
@@ -120,23 +109,6 @@ public final class JsonFile {
 
 	/** Writes to another file first, so that a crash never leaves half a file. */
 	public static void write(Path path, String text) throws IOException {
-		Files.createDirectories(path.getParent());
-		Path temporary = path.resolveSibling(path.getFileName() + ".tmp");
-
-		try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
-			ByteBuffer bytes = ByteBuffer.wrap(text.getBytes(StandardCharsets.UTF_8));
-
-			while (bytes.hasRemaining()) {
-				channel.write(bytes);
-			}
-
-			channel.force(true);
-		}
-
-		try {
-			Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-		} catch (AtomicMoveNotSupportedException e) {
-			Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
-		}
+		SafeFiles.write(path, text.getBytes(StandardCharsets.UTF_8));
 	}
 }

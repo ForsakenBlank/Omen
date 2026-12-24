@@ -2,12 +2,15 @@ package com.forsakenblank.omen.data;
 
 import com.forsakenblank.omen.feature.LimitState;
 import com.forsakenblank.omen.feature.SavedAbility;
+import com.forsakenblank.omen.features.homes.Home;
+import com.forsakenblank.omen.features.voidchest.PageLabel;
 import com.forsakenblank.omen.permission.Grants;
 import com.forsakenblank.omen.setting.SettingLayer;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 
 import com.google.gson.JsonObject;
@@ -27,6 +30,10 @@ public final class PlayerData implements Savable {
 	public final Map<String, LimitState> limits = new HashMap<>();
 	/** Abilities to turn on again at the next login. */
 	public final Map<String, SavedAbility> restore = new LinkedHashMap<>();
+	/** The names and icons of pages of the Void chest, by page number. */
+	public final Map<Integer, PageLabel> voidPages = new TreeMap<>();
+	/** By the ID that is made from the name. */
+	public final Map<String, Home> homes = new TreeMap<>();
 	/** If they see through cloaks and disguises. Only counts with the permission for it. */
 	public boolean seesHidden = true;
 	private final JsonFile file;
@@ -50,6 +57,15 @@ public final class PlayerData implements Savable {
 			json.getAsJsonObject("limits").entrySet().forEach(entry -> this.limits.put(entry.getKey(), LimitState.read(entry.getValue().getAsJsonObject())));
 			// Not in files from before phase 4.
 			this.seesHidden = !json.has("seesHidden") || json.get("seesHidden").getAsBoolean();
+			// Not in files from before phase 7.
+			if (json.has("voidPages")) {
+				json.getAsJsonObject("voidPages").entrySet().forEach(entry -> this.voidPages.put(Integer.parseInt(entry.getKey()), PageLabel.read(entry.getValue().getAsJsonObject())));
+			}
+
+			if (json.has("homes")) {
+				json.getAsJsonObject("homes").entrySet().forEach(entry -> this.homes.put(entry.getKey(), Home.read(entry.getValue().getAsJsonObject())));
+			}
+
 			json.getAsJsonObject("restore").entrySet().forEach(entry -> this.restore.put(entry.getKey(), SavedAbility.read(entry.getValue().getAsJsonObject())));
 		} catch (RuntimeException e) {
 			this.grants.clear();
@@ -57,6 +73,8 @@ public final class PlayerData implements Savable {
 			this.traits.clear();
 			this.limits.clear();
 			this.restore.clear();
+			this.voidPages.clear();
+			this.homes.clear();
 			this.seesHidden = true;
 			file.keepBroken();
 		}
@@ -84,6 +102,14 @@ public final class PlayerData implements Savable {
 		JsonObject restoreJson = new JsonObject();
 		this.restore.forEach((feature, saved) -> restoreJson.add(feature, saved.write()));
 		json.add("restore", restoreJson);
+
+		JsonObject pageJson = new JsonObject();
+		this.voidPages.forEach((page, label) -> pageJson.add(String.valueOf(page), label.write()));
+		json.add("voidPages", pageJson);
+
+		JsonObject homeJson = new JsonObject();
+		this.homes.forEach((id, home) -> homeJson.add(id, home.write()));
+		json.add("homes", homeJson);
 
 		json.addProperty("seesHidden", this.seesHidden);
 		this.file.save(json);

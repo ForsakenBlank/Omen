@@ -11,6 +11,7 @@ import com.forsakenblank.omen.net.MovePayload;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -250,6 +251,18 @@ public final class MovementService {
 		player.stopRiding();
 		player.connection.teleport(new PositionMoveRotation(place, Vec3.ZERO, 0, 0), keepSpeed ? Relative.union(Relative.DELTA, Relative.ROTATION) : Relative.ROTATION);
 		player.connection.resetPosition();
+		this.teleported(player);
+	}
+
+	/** Puts a player anywhere, also in another world, and lets them look a certain way. */
+	public void teleport(ServerPlayer player, ServerLevel level, Vec3 place, float yaw, float pitch) {
+		player.stopRiding();
+		player.teleportTo(level, place.x, place.y, place.z, Set.of(), yaw, pitch, true);
+		player.setDeltaMovement(Vec3.ZERO);
+		this.teleported(player);
+	}
+
+	private void teleported(ServerPlayer player) {
 		player.connection.resetFlyingTicks();
 		player.resetFallDistance();
 		Moves moves = this.of(player);

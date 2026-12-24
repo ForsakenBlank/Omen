@@ -9,7 +9,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
-/** The one thread that reads logs and writes files. Work runs in the order it was given. */
+/** A thread that reads and writes files. Work runs in the order it was given. */
 public final class IoThread {
 	private static final int CLOSE_SECONDS = 30;
 

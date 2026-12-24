@@ -1,5 +1,6 @@
 package com.forsakenblank.omen.core;
 
+import com.forsakenblank.omen.features.enderchest.EnderChestSize;
 import com.forsakenblank.omen.features.hearts.MaxHearts;
 import com.forsakenblank.omen.identity.NameSettings;
 import com.forsakenblank.omen.setting.ChoiceType;
@@ -11,6 +12,7 @@ import com.forsakenblank.omen.setting.WholeType;
 /** Server settings that do not belong to one feature. */
 public final class ServerSettings {
 	public static final SettingPage LIVES_PAGE = SettingPage.server("lives", "Lives and health");
+	private static final SettingPage STORAGE_PAGE = SettingPage.server("storage", "Storage");
 	private static final SettingPage CLIENT_MODE_PAGE = SettingPage.server("client_mode", "Client mode");
 
 	public static final Setting<ClientMode> CLIENT_MODE = CLIENT_MODE_PAGE.group("joining", "Joining").add(
@@ -28,12 +30,20 @@ public final class ServerSettings {
 			.gameWide()
 			.onChange(MaxHearts::refreshAll));
 
+	public static final Setting<Integer> ENDER_CHEST_ROWS = STORAGE_PAGE.group("ender_chest", "Ender Chest").add(
+		Setting.of("ender_chest_rows", new WholeType(EnderChestSize.FEWEST, EnderChestSize.MOST), EnderChestSize.FEWEST)
+			.name("Ender Chest rows")
+			.describe("How big Ender Chests are. Making them smaller never deletes anything. The items in hidden rows come back when they are made bigger again.")
+			.gameWide()
+			.onChange(EnderChestSize::changed));
+
 	private ServerSettings() {
 	}
 
 	public static void register() {
 		SettingRegistry.register(LIVES_PAGE);
 		NameSettings.register();
+		SettingRegistry.register(STORAGE_PAGE);
 		SettingRegistry.register(CLIENT_MODE_PAGE);
 	}
 }

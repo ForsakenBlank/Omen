@@ -8,7 +8,7 @@ Tick a phase when it is finished and pushed.
 - [x] Phase 4: Cloak, Disguise and identity
 - [x] Phase 5: Movement
 - [x] Phase 6: Combat and survival
-- [ ] Phase 7: Storage and utility
+- [x] Phase 7: Storage and utility
 - [ ] Phase 8: Bots and information abilities
 - [ ] Phase 9: Lives, death and messages
 - [ ] Phase 10: Spectating and replay
@@ -191,3 +191,44 @@ Known limits:
 
 - Ores that were placed before this version cannot be told apart from natural ones.
 - Item Magnet does not pull through walls.
+
+### Phase 7: Storage and utility
+
+Branch: `claude/dreamy-allen-i7xcl9`. It builds locally, and every push builds on GitHub Actions. Nothing was tried in game yet. Every mixin target was compared with the code of 1.21.11, but that does not replace trying it. **Make a backup of the world before trying this phase, because it changes how items are saved.**
+
+What to know:
+
+- Server and players need this same build, because the network protocol number went up to 6.
+- Everything here also works for players without Omen. The screens are the normal ones of Minecraft. Only the pages in the Omen UI need Omen.
+- Void chest: `/voidchest [page]`, `/voidchest deposit`, `/voidchest search <item>`, `/voidchest rename <page> [name]`, `/voidchest icon <page> [item]` and `/voidchest list`. In the UI: Abilities, Void chest, Open.
+- Homes: `/home [name]`, `/home set [name]`, `/home delete <name>` and `/home list`. In the UI: Abilities, Homes, Open.
+- Stations: `/craft`, `/anvil`, `/grindstone`, `/stonecutter`, `/smithing` and `/enchanting`.
+- Inventory view: `/invsee <player>` and `/invsee <player> ender`. In the UI: Admin, Players, the player. The last row is helmet, chestplate, leggings, boots, offhand.
+- Ender Chest size: Server settings, Storage.
+
+How items are kept safe:
+
+- A player and everything they trade items with are saved in the same moment. That happens every time Minecraft saves the player, and when a screen closes after something changed. The two files are still written after each other, so a crash in the few milliseconds between them can leave the last change in only one of them.
+- Everyone who looks at the same page or player uses the same items, so nothing exists twice.
+- When a player dies, leaves, changes world, loses access or is locked down, or the server stops, the screen closes. What is on the cursor or still lies in a station goes back to the player, and on the ground when there is no room.
+- The view of an offline player closes when they join, and the changes are saved right before their file is read. The view of an online player closes when they die or leave.
+- A page that cannot be written, for example because the disk is full, stays in memory and is tried again. The owner is told when they join.
+- A page whose file is broken opens empty, and the old file is kept as `.broken`. A single item that cannot be read, for example because its mod is missing, stays in the file and comes back with the mod.
+
+Different from the plan, or decided here:
+
+- Homes have a default of 3 per player and a warm up of 3 seconds. Moving and damage both cancel it. The 60 seconds after a fight can be changed too, and also count for admins. Dying ends it.
+- Going home is refused when blocks are in the way or the place is outside of the world border.
+- When max homes or the number of Void chest pages gets lower, nothing is deleted. Old homes keep working, and pages above the limit come back when it goes up again.
+- Quick deposit takes from the hotbar too, because it should take everything that matches. A setting turns that off. Armour and offhand are never taken. Items only go to pages that already have the same item.
+- Searching also looks inside of shulker boxes and bundles.
+- Portable stations do not need the block by default. The enchanting table counts 15 bookshelves by default. The portable anvil never wears out.
+- Nobody can change the inventory of the owner, except for the owner. Others who may use Inventory view can only look.
+- Every click that changes something in another inventory is one entry in the audit log, with the slot, the item and its enchantments.
+- Your own inventory cannot be viewed, because the same slots twice in one screen would double items. Your own Ender Chest works.
+
+Known limits:
+
+- The items in Ender Chest rows 4 to 6 are in Minecraft's own player file. Without Omen, Minecraft deletes them the next time it saves the player. Empty those rows before removing Omen.
+- The crafting grid and the cursor of the other player are not shown in Inventory view.
+- Suggestions in the UI for `/home` do not list the names of homes. In chat and the console they do.

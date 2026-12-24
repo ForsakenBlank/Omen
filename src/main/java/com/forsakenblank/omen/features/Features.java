@@ -11,12 +11,17 @@ import com.forsakenblank.omen.features.doublejump.DoubleJump;
 import com.forsakenblank.omen.features.elements.ElementalAffinity;
 import com.forsakenblank.omen.features.freezetouch.FreezeTouch;
 import com.forsakenblank.omen.features.hearts.Health;
+import com.forsakenblank.omen.features.homes.Homes;
+import com.forsakenblank.omen.features.inventoryview.InventoryView;
 import com.forsakenblank.omen.features.lifesteal.Lifesteal;
 import com.forsakenblank.omen.features.magnet.ItemMagnet;
 import com.forsakenblank.omen.features.scavenger.Scavenger;
 import com.forsakenblank.omen.features.secondwind.SecondWind;
 import com.forsakenblank.omen.features.silentstep.SilentStep;
+import com.forsakenblank.omen.features.stations.EnchantingStation;
+import com.forsakenblank.omen.features.stations.Station;
 import com.forsakenblank.omen.features.swap.Swap;
+import com.forsakenblank.omen.features.voidchest.VoidChest;
 import com.forsakenblank.omen.features.wallclimb.WallClimb;
 import com.forsakenblank.omen.features.waterwalker.WaterWalker;
 
@@ -42,6 +47,16 @@ public final class Features {
 	public static final ElementalAffinity ELEMENTAL_AFFINITY = FeatureRegistry.register(new ElementalAffinity());
 	public static final Scavenger SCAVENGER = FeatureRegistry.register(new Scavenger());
 	public static final ItemMagnet ITEM_MAGNET = FeatureRegistry.register(new ItemMagnet());
+
+	public static final VoidChest VOID_CHEST = FeatureRegistry.register(new VoidChest());
+	public static final Homes HOMES = FeatureRegistry.register(new Homes());
+	public static final Station CRAFTING_TABLE = FeatureRegistry.register(Station.crafting());
+	public static final Station ANVIL = FeatureRegistry.register(Station.anvil());
+	public static final Station GRINDSTONE = FeatureRegistry.register(Station.grindstone());
+	public static final Station STONECUTTER = FeatureRegistry.register(Station.stonecutter());
+	public static final Station SMITHING_TABLE = FeatureRegistry.register(Station.smithing());
+	public static final EnchantingStation ENCHANTING_TABLE = FeatureRegistry.register(new EnchantingStation());
+	public static final InventoryView INVENTORY_VIEW = FeatureRegistry.register(new InventoryView());
 
 	/** The traits that move a player. */
 	public static final List<Trait> MOVEMENT = List.of(DOUBLE_JUMP, DASH, WALL_CLIMB, WATER_WALKER);

@@ -105,6 +105,21 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - Entity event 22 hides the coordinates on the debug screen, and 23 shows them.
 - `services().profileResolver().fetchByName` finds the skin of anyone and blocks, so use another thread.
 
+### Containers and saving players
+
+- `PlayerList#save` is where every save of a player goes through, but it is only called on autosave, `/save-all`, `/reload`, leaving and stopping. In singleplayer, `IntegratedPlayerList#save` also keeps the host for `level.dat`, and the host is loaded from there and not from their own file. That file is written by `storageSource.saveDataTag`, after all chunks.
+- `PlayerList#loadPlayerData` runs twice while joining. First in `PrepareSpawnTask#start`, only for the place and maybe on another thread, and then on the server thread right before `placeNewPlayer`.
+- When a player leaves, they are saved first and the container is closed after it. What is on the cursor is then dropped in the world.
+- `AbstractContainerMenu#removed` puts the cursor in the inventory. For someone who died but did not respawn yet, that inventory is lost. So close a menu at the start of `ServerPlayer#die`, and not by letting `stillValid` give false.
+- A respawn makes a new `ServerPlayer` with a new `Inventory`. Anything that keeps the old one has to check that `getPlayerList().getPlayer(id)` is still the same object.
+- `AbstractContainerMenu#moveItemStackTo` does not ask `mayPlace` when it fills up stacks. The same container slot twice in one menu doubles items.
+- `PlayerEnderChestContainer#stopOpen` forgets which chest is open, whoever closed it.
+- `ItemStackWithSlot.CODEC` is how Minecraft saves items with slots. In the file of a player: `Inventory` for 0 to 35, `equipment` by the name of the slot, and `EnderItems`. After changing one, also call `NbtUtils.addCurrentDataVersion`.
+- `SimpleContainer#setItem` cuts off stacks that are larger than normal. Its `items` list does not.
+- `EnchantmentMenu#slotsChanged` counts bookshelves in a lambda, which is called `method_17411` in mixins. Lambdas have no Mojang names.
+- A `@ModifyArg` on the `super(...)` call of a constructor needs a static method.
+- `getBlockCollisions` leaves out chunks that are not loaded. Load the chunk with `getChunkAt` first.
+
 ## Reported from the primer in summary, so check first
 
 - `Mth#clampedLerp` has a different argument order.
@@ -157,6 +172,21 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - `combat/Combat` has the fixed order of everything that changes a hit. More of it, such as a grace period, friendly fire or arena rules, should go through there or refuse it in `ALLOW_DAMAGE`, which comes before.
 - `PlacedOres` knows which ores are not from the world itself.
 - The access page of a player opens the settings of a feature for that player. `SettingsPage.ofPlayer` takes a name or UUID.
+
+- `Tool#use` can refuse with a `RefusedException`. Tools have no cost, so nothing is lost.
+- A feature with one level and options takes no level, see `Feature#takesLevel`. So `/voidchest 3` and `/omen use void_chest 3` give 3 to the option. Options with several words, such as `rename 3 Ores`, are one option with its own `SettingType`.
+- Override `Feature#suggest` for suggestions that depend on the player.
+- A tool with a page of its own in the UI goes in `ui/page/FeaturePages`. Its row then gets an Open button.
+
+## Storage, for later phases
+
+- Every container screen of Omen implements `OmenMenu`, so that it is closed before the player dies and before the server stops. When its items are not saved with the player, it implements `StorageMenu`. Then `omen.storage` saves both together. In `removed`, call `omen.storage.saveNow(player)` after `super.removed` when something changed.
+- The shared team chest (EVT-01) can work like `VoidChestMenu`: one container object for everyone who has it open, returned by `storage()`. `VoidChests` shows how to load, share, save and let go of pages.
+- `NbtFile` reads and writes compressed files with a version, and `ItemSlots` turns containers into NBT and back without losing items that cannot be read. Snapshots (EVT-07) and arenas (EVT-03) can use both. Copy what was encoded before giving it to another thread, because it can share parts with the real items.
+- The mace tracker (RUL-05) and item limits (RUL-06) can read all pages of someone with `VoidChests#takeAll`, which is only for its own package now. Pages have to be given back. Offline inventories are in `OfflineInventories`. The Ender Chest container always has 54 slots, also when fewer rows are shown.
+- `omen.movement.teleport(player, level, place, yaw, pitch)` works between worlds.
+- `omen.homes` knows who fought another player. Freeze and arenas can use `omen.features.isStillAllowed`, which already stops trips home and closes screens.
+- `ServerSettings` has the page Storage.
 
 ## Movement, for later phases
 

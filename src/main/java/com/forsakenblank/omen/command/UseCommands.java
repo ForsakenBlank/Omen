@@ -5,7 +5,6 @@ import com.forsakenblank.omen.core.Actor;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.feature.Feature;
-import com.forsakenblank.omen.feature.FeatureOptions;
 import com.forsakenblank.omen.feature.FeatureRegistry;
 import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.permission.Nodes;
@@ -79,11 +78,12 @@ final class UseCommands {
 				continue;
 			}
 
-			dispatcher.register(useTree(
-				Commands.literal(name).requires(CommandTools.visible((omen, actor) -> canUse(omen, actor, feature))),
-				call -> feature,
-				call -> call.actor().requirePlayer(),
-				false));
+			LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal(name).requires(CommandTools.visible((omen, actor) -> canUse(omen, actor, feature)));
+			Finder itself = call -> feature;
+			User self = call -> call.actor().requirePlayer();
+			dispatcher.register(feature.takesLevel()
+				? useTree(command, itself, self, false)
+				: command.executes(CommandTools.run(call -> use(call, itself, self, 0, ""))).then(options(itself, self, false, false)));
 		}
 	}
 
@@ -91,7 +91,7 @@ final class UseCommands {
 		return omen.permissions.allowed(actor, Nodes.feature(feature.id()));
 	}
 
-	/** Adds {@code [level] [options]}. The level can be left out. */
+	/** Adds {@code [level] [options]}. The level can be left out. A number for something without levels goes to its options. */
 	private static <T extends ArgumentBuilder<CommandSourceStack, T>> T useTree(T parent, Finder feature, User user, boolean admin) {
 		return parent
 			.executes(command(admin, call -> use(call, feature, user, 0, "")))
@@ -108,7 +108,8 @@ final class UseCommands {
 				OmenServer omen = OmenServer.get();
 				Actor actor = Actor.of(context.getSource());
 				Feature found = omen == null || actor == null ? null : findOrNull(new CommandCall(omen, actor, context), feature);
-				return found == null ? builder.buildFuture() : FeatureOptions.suggest(found, builder);
+				// Another player is not looked up here, because that would happen on every key.
+				return found == null ? builder.buildFuture() : found.suggestOptions(omen, admin ? null : actor.player(), builder);
 			})
 			.executes(command(admin, call -> use(call, feature, user, withLevel ? call.number(LEVEL) : 0, call.text(OPTIONS))));
 	}
@@ -118,7 +119,13 @@ final class UseCommands {
 	}
 
 	private static void use(CommandCall call, Finder feature, User user, int level, String options) throws RefusedException {
-		call.omen().features.use(user.find(call), feature.find(call), level, options);
+		Feature found = feature.find(call);
+
+		if (level > 0 && !found.takesLevel()) {
+			call.omen().features.use(user.find(call), found, 0, (level + " " + options).trim());
+		} else {
+			call.omen().features.use(user.find(call), found, level, options);
+		}
 	}
 
 	private static Stream<String> levels(CommandCall call, Finder feature) {

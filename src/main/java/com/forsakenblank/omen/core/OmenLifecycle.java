@@ -26,7 +26,7 @@ public final class OmenLifecycle {
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> with(omen -> omen.respawned(oldPlayer, newPlayer, alive)));
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (entity instanceof ServerPlayer player) {
-				with(omen -> omen.features.died(player));
+				with(omen -> omen.died(player));
 			}
 		});
 	}

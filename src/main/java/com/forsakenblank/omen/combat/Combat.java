@@ -1,6 +1,9 @@
 package com.forsakenblank.omen.combat;
 
+import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.features.Features;
+
+import java.util.function.Consumer;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -27,7 +30,17 @@ public final class Combat {
 	/** Comes after everything that can make a hit not count at all. */
 	public static float raise(LivingEntity victim, DamageSource source, float damage) {
 		ServerPlayer attacker = attacker(victim, source);
-		return attacker == null || damage <= 0 ? damage : Features.BERSERK.raise(attacker, damage);
+
+		if (attacker == null || damage <= 0) {
+			return damage;
+		}
+
+		if (victim instanceof ServerPlayer player) {
+			// Blocking with a shield is fighting too.
+			withOmen(omen -> omen.homes.fought(attacker, player));
+		}
+
+		return Features.BERSERK.raise(attacker, damage);
 	}
 
 	/** @param damage the red and golden half hearts that were taken off */
@@ -37,11 +50,23 @@ public final class Combat {
 		if (attacker != null && damage > 0) {
 			Features.LIFESTEAL.heal(attacker, victim, damage);
 		}
+
+		if (victim instanceof ServerPlayer player && damage > 0) {
+			withOmen(omen -> omen.homes.hurt(player));
+		}
 	}
 
 	/** The last chance for someone without health left, after a totem did not help. */
 	public static boolean survives(LivingEntity victim, DamageSource source) {
 		return victim instanceof ServerPlayer player && Features.SECOND_WIND.save(player, source);
+	}
+
+	private static void withOmen(Consumer<OmenServer> action) {
+		OmenServer omen = OmenServer.get();
+
+		if (omen != null) {
+			action.accept(omen);
+		}
 	}
 
 	/** The player behind a hit, also from far away. Null when it was something else, or the victim themselves. */

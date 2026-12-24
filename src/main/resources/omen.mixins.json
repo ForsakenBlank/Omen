@@ -52,7 +52,14 @@
 		"movement.ServerGamePacketListenerImplMixin",
 		"scavenger.LevelChunkMixin",
 		"silentstep.EntityMixin",
-		"silentstep.LivingEntityMixin"
+		"silentstep.LivingEntityMixin",
+		"storage.ChestMenuMixin",
+		"storage.EnchantmentMenuMixin",
+		"storage.MinecraftServerAccessor",
+		"storage.PlayerEnderChestContainerMixin",
+		"storage.PlayerListAccessor",
+		"storage.PlayerListMixin",
+		"storage.ServerPlayerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

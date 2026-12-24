@@ -1,5 +1,6 @@
 package com.forsakenblank.omen.feature;
 
+import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.setting.ListType;
@@ -8,8 +9,13 @@ import com.forsakenblank.omen.setting.SettingPage;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 
 import org.jspecify.annotations.Nullable;
@@ -66,6 +72,11 @@ public abstract sealed class Feature permits Ability, Trait, Tool {
 		return this.info.levels;
 	}
 
+	/** If a number after the name is the level. Without a choice of levels, it belongs to the options. */
+	public final boolean takesLevel() {
+		return this.info.levels > 1 || this.info.options.isEmpty();
+	}
+
 	public final int defaultLevel() {
 		return this.info.defaultLevel;
 	}
@@ -98,6 +109,16 @@ public abstract sealed class Feature permits Ability, Trait, Tool {
 	/** The cooldown in milliseconds. */
 	final long cooldown(Activation activation) {
 		return this.limits == null ? 0 : activation.setting(this.limits.cooldown(activation.level()));
+	}
+
+	/** Suggestions for the options while a player types a command. Override this when they depend on the player. */
+	protected CompletableFuture<Suggestions> suggest(OmenServer omen, ServerPlayer player, SuggestionsBuilder builder) {
+		return FeatureOptions.suggest(this, builder);
+	}
+
+	/** Suggestions for the options. The player is null when it is not known who is going to use it. */
+	public final CompletableFuture<Suggestions> suggestOptions(OmenServer omen, @Nullable ServerPlayer player, SuggestionsBuilder builder) {
+		return player == null ? FeatureOptions.suggest(this, builder) : this.suggest(omen, player, builder);
 	}
 
 	/** The last check before anything is paid. Refuse here when it cannot work right now. */

@@ -12,16 +12,20 @@ import java.util.UUID;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.item.Item;
 
 /** Something on the server that is shown in the UI. Made by {@link ViewService}, and only holds what the player may see. */
 public sealed interface View {
+	StreamCodec<RegistryFriendlyByteBuf, Item> ITEM_CODEC = ByteBufCodecs.registry(Registries.ITEM);
 	StreamCodec<RegistryFriendlyByteBuf, View> CODEC = ByteBufCodecs.VAR_INT.<RegistryFriendlyByteBuf>cast().dispatch(View::number, View::codec);
 
 	/** Tells the kinds apart in a packet. */
@@ -34,6 +38,8 @@ public sealed interface View {
 			case OfAccess view -> 4;
 			case Audit view -> 5;
 			case Presets view -> 6;
+			case VoidChest view -> 7;
+			case Homes view -> 8;
 		};
 	}
 
@@ -46,6 +52,8 @@ public sealed interface View {
 			case 4 -> OfAccess.CODEC;
 			case 5 -> Audit.CODEC;
 			case 6 -> Presets.CODEC;
+			case 7 -> VoidChest.CODEC;
+			case 8 -> Homes.CODEC;
 			default -> throw new DecoderException("Unknown view " + number);
 		};
 	}
@@ -212,5 +220,55 @@ public sealed interface View {
 			ByteBufCodecs.VAR_INT, PresetInfo::settings,
 			ByteBufCodecs.VAR_INT, PresetInfo::differences,
 			PresetInfo::new);
+	}
+
+	/**
+	 * @param pages    how many pages there are
+	 * @param labels   the pages that have a name or icon of their own
+	 * @param searched what was searched for, or empty when all pages are shown
+	 */
+	record VoidChest(int pages, List<PageInfo> labels, String searched, List<FoundItem> found) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, VoidChest> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, VoidChest::pages,
+			PageInfo.CODEC.apply(ByteBufCodecs.list()), VoidChest::labels,
+			ByteBufCodecs.STRING_UTF8, VoidChest::searched,
+			FoundItem.CODEC.apply(ByteBufCodecs.list()), VoidChest::found,
+			VoidChest::new);
+	}
+
+	/** @param name empty when it has none */
+	record PageInfo(int number, String name, Optional<Item> icon) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, PageInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, PageInfo::number,
+			ByteBufCodecs.STRING_UTF8, PageInfo::name,
+			ByteBufCodecs.optional(ITEM_CODEC), PageInfo::icon,
+			PageInfo::new);
+	}
+
+	/** @param inside the name of the box or bundle it is in */
+	record FoundItem(int page, Item item, Component name, Optional<Component> inside, int count) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, FoundItem> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, FoundItem::page,
+			ITEM_CODEC, FoundItem::item,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, FoundItem::name,
+			ComponentSerialization.TRUSTED_OPTIONAL_STREAM_CODEC, FoundItem::inside,
+			ByteBufCodecs.VAR_INT, FoundItem::count,
+			FoundItem::new);
+	}
+
+	/** @param most how many homes this player can have */
+	record Homes(int most, List<HomeInfo> homes) implements View {
+		private static final StreamCodec<ByteBuf, Homes> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, Homes::most,
+			HomeInfo.CODEC.apply(ByteBufCodecs.list()), Homes::homes,
+			Homes::new);
+	}
+
+	record HomeInfo(String name, String world, BlockPos place) {
+		private static final StreamCodec<ByteBuf, HomeInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, HomeInfo::name,
+			ByteBufCodecs.STRING_UTF8, HomeInfo::world,
+			BlockPos.STREAM_CODEC, HomeInfo::place,
+			HomeInfo::new);
 	}
 }

@@ -23,6 +23,7 @@ Under `com.forsakenblank.omen` in `src/main/java`:
 | `combat` | The fixed order of everything that changes a hit |
 | `command` | Command tree and argument types |
 | `net` | Payload records, handshake, rate limits |
+| `storage` | Container screens of Omen, and saving players together with what they trade items with |
 | `log` | Audit, life, block and punishment logs |
 | `bot` | `BotService` and the Carpet part behind it |
 | `features.<name>` | One package per feature |

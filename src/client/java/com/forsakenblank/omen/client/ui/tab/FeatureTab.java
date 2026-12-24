@@ -6,6 +6,7 @@ import com.forsakenblank.omen.client.ui.Actions;
 import com.forsakenblank.omen.client.ui.Times;
 import com.forsakenblank.omen.client.ui.home.AskPopup;
 import com.forsakenblank.omen.client.ui.layer.UiScreen;
+import com.forsakenblank.omen.client.ui.page.FeaturePages;
 import com.forsakenblank.omen.client.ui.widget.EntryRow;
 import com.forsakenblank.omen.client.ui.widget.Toggle;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
@@ -16,6 +17,7 @@ import com.forsakenblank.omen.feature.Tool;
 import com.forsakenblank.omen.feature.Trait;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -71,7 +73,11 @@ public final class FeatureTab extends ListTab {
 			row.button(new Toggle(feature.name(), () -> ClientState.status(feature).on(), on -> Actions.use(feature, 0, "")), Toggle.WIDTH);
 		}
 
-		if (!feature.options().isEmpty()) {
+		Supplier<Tab> page = FeaturePages.of(feature);
+
+		if (page != null) {
+			row.button(new UiButton(Text.tr("ui.open", "Open"), () -> Actions.open(page.get())));
+		} else if (!feature.options().isEmpty()) {
 			row.button(new UiButton(Text.tr("ui.use_more", "Use..."), () -> UiScreen.show(new AskPopup(feature))));
 		} else if (feature.levels() > 1) {
 			for (int level : AskPopup.levels(feature)) {
@@ -83,9 +89,11 @@ public final class FeatureTab extends ListTab {
 			row.button(new UiButton(Text.tr("ui.use", "Use"), () -> Actions.use(feature, 0, "")).selected(() -> ClientState.status(feature).on()));
 		}
 
-		return row
-			.button(new UiButton(Text.tr("ui.settings", "Settings"), () -> Actions.openPage(feature.page())))
-			.button(pinButton(PinTarget.OfFeature.of(feature)));
+		if (!feature.page().settings().isEmpty()) {
+			row.button(new UiButton(Text.tr("ui.settings", "Settings"), () -> Actions.openPage(feature.page())));
+		}
+
+		return row.button(pinButton(PinTarget.OfFeature.of(feature)));
 	}
 
 	/** How it is doing right now, or null when there is nothing to say. */

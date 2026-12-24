@@ -174,7 +174,7 @@ public final class AccessPage extends ViewPage<View.OfAccess> {
 				EntryRow row = this.row(Nodes.feature(feature.id()), feature.icon(), feature.name(), feature.levels());
 
 				// What belongs to one person, such as their extra hearts, is changed right here.
-				if (!this.isRole() && ClientState.has(Nodes.settings(feature.page()))) {
+				if (!this.isRole() && !feature.page().settings().isEmpty() && ClientState.has(Nodes.settings(feature.page()))) {
 					row.button(new UiButton(Text.tr("ui.settings", "Settings"), () -> this.openSettings(feature))
 						.hint(Text.tr("ui.access.settings", "The settings of this for this player only")));
 				}

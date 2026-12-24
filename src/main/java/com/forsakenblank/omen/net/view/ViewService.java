@@ -5,6 +5,9 @@ import com.forsakenblank.omen.core.Actor;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.feature.Feature;
+import com.forsakenblank.omen.features.Features;
+import com.forsakenblank.omen.features.voidchest.VoidSearch;
 import com.forsakenblank.omen.log.AuditEntry;
 import com.forsakenblank.omen.permission.Access;
 import com.forsakenblank.omen.permission.AdminTool;
@@ -33,6 +36,7 @@ import java.util.function.Function;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
@@ -98,9 +102,20 @@ public final class ViewService {
 
 		if (asked.kind() == WatchPayload.Kind.AUDIT) {
 			this.readAudit(player, watcher);
+		} else if (isSearch(asked)) {
+			this.searchVoidChest(player, watcher);
 		} else {
 			this.refresh(player, watcher);
 		}
+	}
+
+	private static boolean isSearch(WatchPayload asked) {
+		return asked.kind() == WatchPayload.Kind.VOID_CHEST && !asked.target().isBlank();
+	}
+
+	/** If it is sent again when something changes. Not for what is read from files. */
+	private static boolean followsAlong(WatchPayload asked) {
+		return asked.kind() != WatchPayload.Kind.AUDIT && !isSearch(asked);
 	}
 
 	private static @Nullable String targetPlayer(WatchPayload asked) {
@@ -124,7 +139,7 @@ public final class ViewService {
 			ServerPlayer player = this.omen.server.getPlayerList().getPlayer(entry.getKey());
 
 			// A page of the audit log stays as it is, because new entries would move it.
-			if (player != null && entry.getValue().asked.kind() != WatchPayload.Kind.AUDIT) {
+			if (player != null && followsAlong(entry.getValue().asked)) {
 				this.refresh(player, entry.getValue());
 			}
 		}
@@ -176,6 +191,14 @@ public final class ViewService {
 			case AUDIT -> this.omen.permissions.require(actor, AdminTool.AUDIT);
 			case CONSOLE -> this.omen.permissions.require(actor, AdminTool.CONSOLE);
 			case PRESETS -> this.omen.permissions.require(actor, AdminTool.PRESETS);
+			case VOID_CHEST -> this.requireFeature(actor, Features.VOID_CHEST);
+			case HOMES -> this.requireFeature(actor, Features.HOMES);
+		}
+	}
+
+	private void requireFeature(Actor actor, Feature feature) throws RefusedException {
+		if (!this.omen.permissions.allowed(actor, Nodes.feature(feature.id()))) {
+			throw new RefusedException(Text.tr("feature.denied", "You do not have access to %s.", feature.name()));
 		}
 	}
 
@@ -206,6 +229,8 @@ public final class ViewService {
 			case ACCESS -> this.access(watcher);
 			case CONSOLE -> audit(this.omen.audit.recent(), false);
 			case PRESETS -> this.presets();
+			case VOID_CHEST -> this.voidChest(actor.requireId(), "", List.of());
+			case HOMES -> this.homes(actor.requireId());
 			case AUDIT, NOTHING -> throw new IllegalStateException(watcher.asked.kind() + " has no view that follows along");
 		};
 	}
@@ -329,6 +354,43 @@ public final class ViewService {
 		}
 
 		return new View.OfAccess(name, fixed, Map.copyOf(own.all()), results, this.roleTags());
+	}
+
+	// Storage and homes
+
+	private View voidChest(UUID player, String searched, List<VoidSearch.Found> found) {
+		int pages = Features.VOID_CHEST.pages(this.omen, player);
+		return new View.VoidChest(
+			pages,
+			this.omen.players.get(player).voidPages.entrySet().stream()
+				.filter(entry -> entry.getKey() <= pages)
+				.map(entry -> new View.PageInfo(entry.getKey(), entry.getValue().name(), Optional.ofNullable(entry.getValue().item())))
+				.toList(),
+			searched,
+			found.stream().map(item -> new View.FoundItem(item.page(), item.item(), item.name(), Optional.ofNullable(item.inside()), item.count())).toList());
+	}
+
+	private void searchVoidChest(ServerPlayer player, Watcher watcher) {
+		UUID id = player.getUUID();
+		String text = watcher.asked.target();
+
+		Features.VOID_CHEST.find(this.omen, id, text).whenCompleteAsync((found, error) -> {
+			ServerPlayer reader = this.omen.server.getPlayerList().getPlayer(id);
+
+			if (reader == null || this.watchers.get(id) != watcher) {
+				return;
+			}
+
+			this.send(reader, watcher, error == null
+				? this.voidChest(id, text, found)
+				: new View.Refused(Text.tr("void.failed", "Your Void chest could not be loaded. Nothing in it changed. The server log has the details.")));
+		}, this.omen.server);
+	}
+
+	private View homes(UUID player) {
+		return new View.Homes(Features.HOMES.most(this.omen, player), this.omen.players.get(player).homes.values().stream()
+			.map(home -> new View.HomeInfo(home.name(), home.worldName(), BlockPos.containing(home.place())))
+			.toList());
 	}
 
 	// Audit log

@@ -41,6 +41,10 @@ public final class Actions {
 			sent = defaultLevel(feature);
 		}
 
+		if (!feature.takesLevel()) {
+			sent = 0;
+		}
+
 		Console.run("/omen use " + feature.id() + (sent == 0 ? "" : " " + sent) + (typed.isEmpty() ? "" : " " + typed));
 	}
 
