@@ -18,6 +18,7 @@ public enum AdminTool {
 	PRESETS("presets", "Settings presets", "Save all settings under a name, and switch between them.", Items.BUNDLE),
 	AUDIT("audit", "Audit log", "Read what admins did.", Items.WRITABLE_BOOK),
 	CONSOLE("console", "Admin console", "Watch what admins do while it happens, with a command line under it.", Items.COMMAND_BLOCK),
+	SEE_HIDDEN("see_hidden", "See hidden players", "See who is cloaked or disguised, and the real names of everyone. Can be switched off to see what others see.", Items.SPYGLASS),
 	USE_FOR("use_for", "Use for others", "Use a feature as another player.", Items.LEAD);
 
 	private final String id;

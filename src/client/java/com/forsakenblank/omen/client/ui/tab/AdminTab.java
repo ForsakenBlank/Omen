@@ -1,9 +1,11 @@
 package com.forsakenblank.omen.client.ui.tab;
 
+import com.forsakenblank.omen.client.console.Console;
 import com.forsakenblank.omen.client.state.ClientState;
 import com.forsakenblank.omen.client.state.PinTarget;
 import com.forsakenblank.omen.client.ui.Actions;
 import com.forsakenblank.omen.client.ui.widget.EntryRow;
+import com.forsakenblank.omen.client.ui.widget.Toggle;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.permission.AdminTool;
@@ -31,6 +33,13 @@ public final class AdminTab extends ListTab {
 	@Override
 	protected List<EntryRow> rows() {
 		return tools().stream().map(tool -> {
+			if (tool == AdminTool.SEE_HIDDEN) {
+				return new EntryRow(tool.icon(), tool.displayName(), tool.description())
+					.on(() -> ClientState.access().seesHidden())
+					.button(new Toggle(tool.displayName(), () -> ClientState.access().seesHidden(), on -> Console.run("/omen seehidden " + (on ? "on" : "off"))), Toggle.WIDTH)
+					.button(pinButton(new PinTarget.OfTool(tool.id())));
+			}
+
 			UiButton open = new UiButton(Text.tr("ui.open", "Open"), () -> Actions.openTool(tool));
 			return new EntryRow(tool.icon(), tool.displayName(), tool.description())
 				.button(tool == AdminTool.PANIC ? open.look(UiButton.Look.DANGER) : open)

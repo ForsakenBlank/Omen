@@ -37,6 +37,7 @@ final class PageTexts {
 			text.append(", ").append(Text.tr("ui.player.owner", "owner"));
 		}
 
+		player.look().ifPresent(look -> text.append(", ").append(look));
 		List<View.RoleTag> own = roles.stream().filter(role -> player.roles().contains(role.id())).toList();
 
 		if (!own.isEmpty()) {

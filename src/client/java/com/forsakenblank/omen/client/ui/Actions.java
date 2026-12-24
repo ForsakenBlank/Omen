@@ -90,6 +90,7 @@ public final class Actions {
 			case PRESETS -> open(new PresetsPage());
 			case AUDIT -> open(new AuditPage());
 			case CONSOLE -> open(new AdminConsolePage());
+			case SEE_HIDDEN -> Console.run("/omen seehidden");
 			case USE_FOR -> {
 				if (UiScreen.current() instanceof OmenScreen screen) {
 					screen.fillConsole("/omen usefor ");

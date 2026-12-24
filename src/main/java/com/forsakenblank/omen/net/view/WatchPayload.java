@@ -40,6 +40,8 @@ public record WatchPayload(int request, Kind kind, String target, int page) impl
 		SETTINGS,
 		/** The values that count for the player who asks. The target is the page. */
 		OWN_SETTINGS,
+		/** The values that count for one player. The target is the page, a colon, and the UUID. */
+		PLAYER_SETTINGS,
 		PLAYERS,
 		/** The target is a name or UUID. */
 		PLAYER,

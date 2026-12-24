@@ -25,9 +25,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
+
+import org.jspecify.annotations.Nullable;
 
 /** The settings of the server or of a feature. Made completely from the definitions of the settings. */
 public final class SettingsPage extends ViewPage<View.Settings> {
@@ -40,14 +43,26 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 		.hint(Text.tr("ui.settings.scope", "Whose values you see and change here. Click to switch."));
 	private final UiButton resetButton = new UiButton(Text.tr("ui.settings.reset_page", "Reset page"), this::resetPage);
 	private final UiButton pinButton;
+	/** Whose values this is about, or null for the server and the player who looks at it. */
+	private final @Nullable UUID player;
 	/** Shows the values of the player instead of those of the server. */
 	private boolean own;
 
 	public SettingsPage(SettingPage page) {
-		super(page.name(), PinTarget.OfPage.iconOf(page), View.Settings.class);
+		this(page, page.name(), null);
+	}
+
+	private SettingsPage(SettingPage page, Component name, @Nullable UUID player) {
+		super(name, PinTarget.OfPage.iconOf(page), View.Settings.class);
 		this.page = page;
+		this.player = player;
 		this.pinButton = ListTab.pinButton(new PinTarget.OfPage(page.id()));
-		this.own = !this.isAdmin();
+		this.own = player == null && !this.isAdmin();
+	}
+
+	/** The values that count for someone else. */
+	public static SettingsPage ofPlayer(SettingPage page, UUID player, String name) {
+		return new SettingsPage(page, Text.tr("ui.settings.of_player", "%s: %s", name, page.name()), player);
 	}
 
 	private boolean isAdmin() {
@@ -65,11 +80,15 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 
 	@Override
 	public List<UiButton> buttons() {
-		return List.of(this.scopeButton, this.resetButton, this.pinButton);
+		return this.player == null ? List.of(this.scopeButton, this.resetButton, this.pinButton) : List.of(this.resetButton);
 	}
 
 	@Override
 	public void refresh() {
+		if (this.player != null) {
+			return;
+		}
+
 		// Losing access to one of the two leaves only the other.
 		if (this.own ? !this.canHaveOwn() : !this.isAdmin()) {
 			this.switchScope();
@@ -94,12 +113,17 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 
 	@Override
 	protected void watch() {
+		if (this.player != null) {
+			Watching.watch(WatchPayload.Kind.PLAYER_SETTINGS, this.page.id() + ":" + this.player, 1);
+			return;
+		}
+
 		Watching.watch(this.own ? WatchPayload.Kind.OWN_SETTINGS : WatchPayload.Kind.SETTINGS, this.page.id(), 1);
 	}
 
-	/** Goes at the end of what a command is about, when it is about the player's own value. */
+	/** Goes at the end of what a command is about, when it is about the values of one player. */
 	private String scope() {
-		return this.own ? " me" : "";
+		return this.player != null ? " player " + this.player : this.own ? " me" : "";
 	}
 
 	private void rebuild() {
@@ -110,7 +134,7 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 
 		for (SettingGroup group : this.page.groups()) {
 			// What is the same for everyone cannot be changed for one player.
-			List<Setting<?>> settings = group.settings().stream().filter(setting -> !this.own || !setting.gameWide()).toList();
+			List<Setting<?>> settings = group.settings().stream().filter(setting -> !this.own && this.player == null || !setting.gameWide()).toList();
 
 			if (settings.isEmpty()) {
 				continue;
@@ -163,6 +187,10 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 
 		if (this.page.settings().stream().allMatch(Setting::gameWide)) {
 			return Text.tr("setting.info_game_wide", "Changes the game for everyone.");
+		}
+
+		if (this.player != null) {
+			return Text.tr("ui.settings.note_player", "These values only count for this player. A reset goes back to what their roles or the server say.");
 		}
 
 		return this.own

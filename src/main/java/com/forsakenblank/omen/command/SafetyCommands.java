@@ -35,7 +35,7 @@ final class SafetyCommands {
 			.executes(CommandTools.admin(SafetyCommands::listLocks))
 			.then(Commands.literal("list").executes(CommandTools.admin(SafetyCommands::listLocks)))
 			.then(CommandTools.word(PLAYER, call -> Stream.concat(
-					CommandTools.onlineNames(call.omen()),
+					CommandTools.onlineNames(call),
 					call.omen().lockdown.locks().values().stream().map(LockdownService.Lock::name)).distinct())
 				.executes(CommandTools.admin(SafetyCommands::lock))
 				.then(Commands.literal("on").executes(CommandTools.admin(SafetyCommands::lock)))

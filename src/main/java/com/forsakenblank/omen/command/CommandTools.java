@@ -131,11 +131,12 @@ final class CommandTools {
 
 	/** An online player, or the name or UUID of an offline one. */
 	static RequiredArgumentBuilder<CommandSourceStack, String> player(String name) {
-		return word(name, call -> onlineNames(call.omen()));
+		return word(name, CommandTools::onlineNames);
 	}
 
-	static Stream<String> onlineNames(OmenServer omen) {
-		return omen.server.getPlayerList().getPlayers().stream().map(player -> player.getGameProfile().name());
+	/** Without players that whoever types this may not know about. */
+	static Stream<String> onlineNames(CommandCall call) {
+		return call.omen().identity.known(call.actor()).stream().map(player -> player.getGameProfile().name());
 	}
 
 	static RequiredArgumentBuilder<CommandSourceStack, String> role(String name) {
@@ -146,7 +147,7 @@ final class CommandTools {
 	static ServerPlayer online(CommandCall call, String argument) throws RefusedException {
 		ServerPlayer player = call.omen().server.getPlayerList().getPlayer(call.player(argument).id());
 
-		if (player == null) {
+		if (player == null || !call.omen().identity.mayKnow(call.actor().player(), player)) {
 			throw new RefusedException(Text.tr("player.offline", "%s is not online.", call.text(argument)));
 		}
 

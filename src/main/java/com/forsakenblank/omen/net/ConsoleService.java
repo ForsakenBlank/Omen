@@ -1,6 +1,7 @@
 package com.forsakenblank.omen.net;
 
 import com.forsakenblank.omen.core.OmenServer;
+import com.forsakenblank.omen.identity.Quiet;
 
 import java.util.UUID;
 
@@ -26,7 +27,7 @@ public final class ConsoleService {
 	/** Does the same as typing it in chat, with the same checks. */
 	void run(ServerPlayer player, String command) {
 		player.resetLastActionTime();
-		this.answer(player, () -> this.omen.server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), command));
+		this.answer(player, () -> Quiet.asNobody(() -> this.omen.server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), command)));
 	}
 
 	/** For commands that answer later, such as after reading a file. The answer goes to where the command came from. */

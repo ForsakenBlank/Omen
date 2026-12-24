@@ -7,12 +7,15 @@ import java.util.function.Consumer;
 
 import net.minecraft.network.chat.Component;
 
+import org.jspecify.annotations.Nullable;
+
 /** The definition of one setting. Its values are kept by {@link SettingService}. */
 public final class Setting<T> {
 	private final SettingGroup group;
 	private final String key;
 	private final SettingType<T> type;
 	private final T defaultValue;
+	private final @Nullable T adminValue;
 	private final String name;
 	private final String description;
 	private final boolean gameWide;
@@ -23,6 +26,7 @@ public final class Setting<T> {
 		this.key = builder.key;
 		this.type = builder.type;
 		this.defaultValue = builder.defaultValue;
+		this.adminValue = builder.adminValue;
 		this.name = builder.name;
 		this.description = builder.description;
 		this.gameWide = builder.gameWide;
@@ -59,6 +63,11 @@ public final class Setting<T> {
 		return this.defaultValue;
 	}
 
+	/** What admins have when nothing is set for them or their roles, or null when it is the same as for everyone. */
+	public @Nullable T adminValue() {
+		return this.adminValue;
+	}
+
 	public Component name() {
 		return Text.tr("setting." + this.id(), this.name);
 	}
@@ -85,6 +94,7 @@ public final class Setting<T> {
 		private final String key;
 		private final SettingType<T> type;
 		private final T defaultValue;
+		private @Nullable T adminValue;
 		private String name;
 		private String description = "";
 		private boolean gameWide;
@@ -104,6 +114,12 @@ public final class Setting<T> {
 
 		public Builder<T> describe(String description) {
 			this.description = description;
+			return this;
+		}
+
+		/** For rules that admins are free from, whatever the server says. A value for their role or for themselves still counts. */
+		public Builder<T> forAdmins(T value) {
+			this.adminValue = value;
 			return this;
 		}
 

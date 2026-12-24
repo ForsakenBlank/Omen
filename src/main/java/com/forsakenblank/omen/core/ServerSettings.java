@@ -1,6 +1,7 @@
 package com.forsakenblank.omen.core;
 
 import com.forsakenblank.omen.features.hearts.MaxHearts;
+import com.forsakenblank.omen.identity.NameSettings;
 import com.forsakenblank.omen.setting.ChoiceType;
 import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.SettingPage;
@@ -32,6 +33,7 @@ public final class ServerSettings {
 
 	public static void register() {
 		SettingRegistry.register(LIVES_PAGE);
+		NameSettings.register();
 		SettingRegistry.register(CLIENT_MODE_PAGE);
 	}
 }

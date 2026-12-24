@@ -35,6 +35,13 @@ public final class PermissionService {
 		return actor.isConsole() || this.isOwner(actor.requireId());
 	}
 
+	/** The owner, and everyone in the Admin role or in a role that copies it. */
+	public boolean isAdmin(UUID player) {
+		return this.isOwner(player) || this.omen.roles.of(player).stream()
+			.flatMap(role -> this.omen.roles.withInherited(role).stream())
+			.anyMatch(role -> role.id().equals(Role.ADMIN));
+	}
+
 	public Access check(UUID player, String node) {
 		Map<String, Access> known = this.cache.computeIfAbsent(player, id -> new HashMap<>());
 		Access access = known.get(node);

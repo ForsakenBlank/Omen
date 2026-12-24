@@ -96,7 +96,7 @@ public final class SyncService {
 		List<String> nodes = Nodes.single().stream()
 			.filter(node -> !Nodes.isForFeatures(node) && this.omen.permissions.allowed(actor, node))
 			.toList();
-		return new AccessPayload(this.omen.permissions.isOwner(id), features, nodes);
+		return new AccessPayload(this.omen.permissions.isOwner(id), features, nodes, this.omen.identity.seesThrough(player));
 	}
 
 	private <T> String valueText(Setting<T> setting, UUID player) {

@@ -14,9 +14,11 @@ import com.forsakenblank.omen.client.ui.widget.RowList;
 import com.forsakenblank.omen.client.ui.widget.Toggle;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
 import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.identity.NameSettings;
 import com.forsakenblank.omen.net.view.View;
 import com.forsakenblank.omen.net.view.WatchPayload;
 import com.forsakenblank.omen.permission.AdminTool;
+import com.forsakenblank.omen.permission.Nodes;
 import com.forsakenblank.omen.permission.Role;
 
 import java.util.ArrayList;
@@ -80,6 +82,11 @@ public final class PlayerPage extends ViewPage<View.Players> {
 		if (ClientState.has(AdminTool.ACCESS.node())) {
 			all.add(new EntryRow(AdminTool.ACCESS.icon(), Text.tr("ui.player.access", "Access"), Text.tr("ui.player.access.description", "What this player can use, with their own abilities and traits."))
 				.button(new UiButton(Text.tr("ui.open", "Open"), () -> Actions.open(AccessPage.ofPlayer(player.id())))));
+		}
+
+		if (ClientState.has(Nodes.settings(NameSettings.PAGE))) {
+			all.add(new EntryRow(Items.PLAYER_HEAD, NameSettings.PAGE.name(), Text.tr("ui.player.names.description", "Give this player another name or skin, hide their name tag, or leave them off the player list."))
+				.button(new UiButton(Text.tr("ui.open", "Open"), () -> Actions.open(SettingsPage.ofPlayer(NameSettings.PAGE, player.id(), player.name())))));
 		}
 
 		if (ClientState.has(AdminTool.LOCKDOWN.node())) {

@@ -81,6 +81,10 @@ public final class SettingService implements Savable {
 			}
 		}
 
+		if (setting.adminValue() != null && this.omen.permissions.isAdmin(player)) {
+			return setting.adminValue();
+		}
+
 		return this.get(setting);
 	}
 

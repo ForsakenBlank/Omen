@@ -71,7 +71,7 @@ public sealed interface View {
 
 	/** @param roles every role, from the highest priority to the lowest */
 	record Players(List<PlayerInfo> players, List<RoleTag> roles) implements View {
-		private static final StreamCodec<ByteBuf, Players> CODEC = StreamCodec.composite(
+		private static final StreamCodec<RegistryFriendlyByteBuf, Players> CODEC = StreamCodec.composite(
 			PlayerInfo.CODEC.apply(ByteBufCodecs.list()), Players::players,
 			RoleTag.CODEC.apply(ByteBufCodecs.list()), Players::roles,
 			Players::new);
@@ -79,10 +79,11 @@ public sealed interface View {
 
 	/**
 	 * @param version the Omen version on their game, or empty
+	 * @param look    what is different about how others see them. Empty for who may not know that
 	 * @param roles   the IDs of their roles, without Default
 	 */
-	record PlayerInfo(UUID id, String name, boolean online, boolean owner, String version, List<String> roles, Optional<LockInfo> lock) {
-		private static final StreamCodec<ByteBuf, PlayerInfo> CODEC = StreamCodec.composite(
+	record PlayerInfo(UUID id, String name, boolean online, boolean owner, String version, List<String> roles, Optional<LockInfo> lock, Optional<Component> look) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, PlayerInfo> CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC, PlayerInfo::id,
 			ByteBufCodecs.STRING_UTF8, PlayerInfo::name,
 			ByteBufCodecs.BOOL, PlayerInfo::online,
@@ -90,6 +91,7 @@ public sealed interface View {
 			ByteBufCodecs.STRING_UTF8, PlayerInfo::version,
 			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), PlayerInfo::roles,
 			ByteBufCodecs.optional(LockInfo.CODEC), PlayerInfo::lock,
+			ComponentSerialization.TRUSTED_OPTIONAL_STREAM_CODEC, PlayerInfo::look,
 			PlayerInfo::new);
 	}
 

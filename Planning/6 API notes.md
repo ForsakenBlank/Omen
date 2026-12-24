@@ -63,6 +63,23 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - Golden hearts are `getAbsorptionAmount`, limited by the `MAX_ABSORPTION` attribute. `Player` keeps them in its own `internalSetAbsorptionAmount`. When they are 0, the absorption effect ends.
 - While a player loads, the absorption is set before the health.
 
+### What the server tells players
+
+- `ServerCommonPacketListenerImpl#send(Packet, ChannelFutureListener)` is the one place every packet to a player goes through. Bundles come in as one packet with others inside.
+- A game disconnects when a signed chat message (`ClientboundPlayerChatPacket`) is missing, because they are counted. Decide before `sendPlayerChatMessage`, and use `sendDisguisedChatMessage` for a message without a sender.
+- A game also disconnects when it is told to take a name out of a scoreboard team that the name is not in.
+- A game cannot show a player without a `ClientboundPlayerInfoUpdatePacket` entry. Entries that are not listed still show up in command suggestions.
+- When the player in `ClientboundTakeItemEntityPacket` is unknown, the item flies to whoever looks at it.
+- Entity data up to `SLEEPING_POS_ID` is the same for players and mobs. A wrong type after that disconnects the game.
+- `ChunkMap.TrackedEntity#updatePlayer` does not look at the dimension of the player, so check it first.
+- `ServerPlayerEvents.JOIN` comes after the join message and the tab list. `PlayerList#placeNewPlayer` at `HEAD` is before everything. `LEAVE` comes after the leave message.
+- Names in messages made by `getDisplayName` have a `HoverEvent.ShowEntity` with the UUID. That is how a name can be found in any message.
+- `Entity#isIgnoringBlockTriggers` is for tripwires and pressure plates. `LivingEntity#canBeSeenByAnyone` is for all mob targeting except the Warden, which has `canTargetEntity`.
+- All sounds in the world go through `PlayerList#broadcast`, and all vibrations through `ServerLevel#gameEvent`. Standing on a sculk sensor goes around that, in `SculkSensorBlock#stepOn`.
+- `ContainerOpenersCounter` counts players per container. A player must be taken out before they stop counting, or the lid stays wrong for good.
+- Entity event 22 hides the coordinates on the debug screen, and 23 shows them.
+- `services().profileResolver().fetchByName` finds the skin of anyone and blocks, so use another thread.
+
 ## Reported from the primer in summary, so check first
 
 - `Mth#clampedLerp` has a different argument order.
@@ -100,6 +117,23 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - Max hearts: `MaxHearts.limit()` gives the most health in half hearts. Nothing else is needed, because `setHealth`, absorption and the max health attribute are limited already. Phase 6 can add hearts with normal attribute modifiers, and phase 9 can put more settings on `ServerSettings.LIVES_PAGE`.
 - In commands, `CommandTools.whenRead` goes on after something was read on the IO thread, and answers in the right place.
 
+- Features are registered in `features/Features`, and rules that need events in `registerRules` of the feature.
+- `Setting.Builder#forAdmins(value)` gives admins another default. `omen.permissions.isAdmin(id)` tells who that is.
+- `Ability#joining` comes before anyone is told that a player joins, for abilities that are on again at login.
+- `OnlineNames.get()` gives names for suggestions, on the server and in the UI.
+
+## Identity, for later phases
+
+- `omen.identity` is the only place that decides how players look. Set something with `setCloak`, `setDisguise` or `setSilentStep`, and call `omen.identity.changed()` when anything else that matters changed. Everyone's game follows at the end of the tick.
+- `mayKnow(viewer, target)` tells if someone may know that a player is here. Use it for everything that finds or reveals players, such as X-Sense, Tracker, Footprints and Spectate. `known(actor)` gives the list, and `seesThrough(viewer)` is for admins who see everything.
+- `IdentityService.isHidden(entity)`, `cloak(entity)` and `disguise(entity)` are quick and safe to call from mixins.
+- Messages made with `getDisplayName()` get the right name for every reader by themselves. A plain text with a name in it does not, so never put a player's name in a message as text when others read it.
+- `PacketFilter` changes what Minecraft sends. A new packet that can give someone away gets a line there.
+- Life colours (phase 9) go in `NameTeams.look`, as another colour for the made up team. That covers the name tag and the tab list. Chat names are in `SpokenNames`.
+- Phase 9 can hide or change death and join messages in `SpokenNames.givesAway`, or before they are sent.
+- `Quiet.enter(player)` and `Quiet.leave(before)` mark whose actions run now. Sounds, particles and vibrations inside are kept from everyone who may not know about that player. It is already around everything a player's game sends, payloads too, around the ticks of players and their projectiles, and around `start`, `tick`, `triggered` and `use` of features. Commands are left out, so `/playsound` works for everyone. Anything a feature does at another moment, such as from the scheduler, needs it by hand.
+- LIF-05 can use `omen.identity.describe(player)` for how someone looked when they killed someone.
+
 ## Omen interface, for later phases
 
 - Colours only come from `ui/Theme`. Shared drawing is in `ui/Draw`.
@@ -109,8 +143,8 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - Everything the UI does goes through `ui/Actions`. `Actions.open(page)` opens a page on top of the tab, with a back button. Escape goes back. Admin tools open their page in `Actions.openTool`.
 - A page that shows something from the server extends `ui/page/ViewPage`. Add a kind to `WatchPayload.Kind`, a record to `View` with its number and codec, and build it in `ViewService`, with an access check in `requireAccess`. The page gets it again after every change.
 - `ViewService` looks for changes when something goes in the audit log and when players join or leave. Anything else that changes a view has to call `omen.views.changed()`.
-- `ViewService` lists players for admins without looking at who is hidden. Phase 4 has to use `see_hidden` there, and in `ui/pick/PlayerPopup`.
-- Phase 13 can add roles and players to the scope button of `SettingsPage`. It needs a new `Kind` with a `SettingScope` in `ViewService`, and the commands for it exist. `/omen reset` only knows the server and `me` so far.
+- `ViewService` shows hidden players as offline to admins who cannot see them. A new view that lists players has to use `omen.identity.known(actor)`.
+- `SettingsPage.ofPlayer(page, id, name)` opens a settings page for one player. Phase 13 can use it for every page, and add roles the same way with a new `Kind` in `ViewService`. `/omen reset` knows the server, `me` and `player`, and not roles yet.
 - Settings pages make their widgets in `ui/setting/SettingEditors`. A new `SettingType` without its own widget gets a text field with suggestions. The debuff editor is `DebuffEditor`, and it comes with every feature that has debuffs.
 - `RowList` has rows of different heights: `EntryRow`, `FieldRow`, `Heading`, `Label` and everything else that is a `Row`. `ValueField` and `NumberField` are for values that are kept on the server. They send on Enter and when the player goes on to something else.
 - Pickers are in `ui/pick`: `PickPopup` for any list with a search field, `ItemPopup`, `PlayerPopup`, `ColourPopup` and `TextPopup`. `Entries.pick` opens the right one for a type.

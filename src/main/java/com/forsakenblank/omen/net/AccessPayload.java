@@ -16,14 +16,16 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 /**
  * Tells a player what they may use. Never holds anything they have no access to.
  *
- * @param nodes the settings pages and admin tools they have, as permission names
+ * @param nodes      the settings pages and admin tools they have, as permission names
+ * @param seesHidden if they see cloaked and disguised players as they really are
  */
-public record AccessPayload(boolean owner, List<FeatureAccess> features, List<String> nodes) implements CustomPacketPayload {
+public record AccessPayload(boolean owner, List<FeatureAccess> features, List<String> nodes, boolean seesHidden) implements CustomPacketPayload {
 	public static final Type<AccessPayload> TYPE = new Type<>(Omen.id("access"));
 	public static final StreamCodec<ByteBuf, AccessPayload> CODEC = StreamCodec.composite(
 		ByteBufCodecs.BOOL, AccessPayload::owner,
 		FeatureAccess.CODEC.apply(ByteBufCodecs.list()), AccessPayload::features,
 		ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), AccessPayload::nodes,
+		ByteBufCodecs.BOOL, AccessPayload::seesHidden,
 		AccessPayload::new);
 
 	@Override

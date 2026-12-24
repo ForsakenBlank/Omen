@@ -27,6 +27,8 @@ public final class PlayerData implements Savable {
 	public final Map<String, LimitState> limits = new HashMap<>();
 	/** Abilities to turn on again at the next login. */
 	public final Map<String, SavedAbility> restore = new LinkedHashMap<>();
+	/** If they see through cloaks and disguises. Only counts with the permission for it. */
+	public boolean seesHidden = true;
 	private final JsonFile file;
 
 	PlayerData(UUID id, JsonFile file, Problems problems) {
@@ -46,6 +48,8 @@ public final class PlayerData implements Savable {
 			this.settings.read(json.getAsJsonObject("settings"), "player " + this.name, problems);
 			json.getAsJsonObject("traits").entrySet().forEach(entry -> this.traits.put(entry.getKey(), entry.getValue().getAsInt()));
 			json.getAsJsonObject("limits").entrySet().forEach(entry -> this.limits.put(entry.getKey(), LimitState.read(entry.getValue().getAsJsonObject())));
+			// Not in files from before phase 4.
+			this.seesHidden = !json.has("seesHidden") || json.get("seesHidden").getAsBoolean();
 			json.getAsJsonObject("restore").entrySet().forEach(entry -> this.restore.put(entry.getKey(), SavedAbility.read(entry.getValue().getAsJsonObject())));
 		} catch (RuntimeException e) {
 			this.grants.clear();
@@ -53,6 +57,7 @@ public final class PlayerData implements Savable {
 			this.traits.clear();
 			this.limits.clear();
 			this.restore.clear();
+			this.seesHidden = true;
 			file.keepBroken();
 		}
 	}
@@ -80,6 +85,7 @@ public final class PlayerData implements Savable {
 		this.restore.forEach((feature, saved) -> restoreJson.add(feature, saved.write()));
 		json.add("restore", restoreJson);
 
+		json.addProperty("seesHidden", this.seesHidden);
 		this.file.save(json);
 	}
 }

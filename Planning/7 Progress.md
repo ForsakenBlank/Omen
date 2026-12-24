@@ -5,7 +5,7 @@ Tick a phase when it is finished and pushed.
 - [x] Phase 1: Foundation
 - [x] Phase 2: Interface, Home and Console
 - [x] Phase 3: Settings and Admin pages
-- [ ] Phase 4: Cloak, Disguise and identity
+- [x] Phase 4: Cloak, Disguise and identity
 - [ ] Phase 5: Movement
 - [ ] Phase 6: Combat and survival
 - [ ] Phase 7: Storage and utility
@@ -91,3 +91,41 @@ Different from the plan, or decided here:
 - A setting that is set to its default value on the server counts as not changed.
 
 Cannot be tried before phase 4, because there are no abilities yet: level ticks, use or edit, the debuff editor, and "Only for me".
+
+### Phase 4: Cloak, Disguise and identity
+
+Branch: `claude/jolly-cerf-524amq`. It builds on GitHub Actions and locally. Nothing was tried in game yet. Every mixin target was compared with the bytecode of 1.21.11, but that does not replace trying it.
+
+What to know:
+
+- Server and players need this same build, because the network protocol number went up to 4.
+- **Owners and admins see through everything by default.** They see cloaked players normally, with a note such as "(Cloak 3)" in the player list. To see what everyone else sees, switch off Admin, "See hidden players", or use `/omen seehidden off`. It has its own permission, `admin.see_hidden`, and is remembered per player.
+- Commands: `/cloak [level]`, `/disguise [level] <mob or player>`, `/silentstep [level]`, `/omen seehidden`, and `/omen identity <player>` with `name`, `skin`, `offlist`, `hidetag` or `reset`. The settings are on the page "Names and tab list", and `/omen settings names ...` works too.
+- One player's name, skin and place in the list are changed in Admin, Players, the player, "Names and tab list".
+- Everything works for players without Omen, because the server changes what it sends to each player.
+- Cloak uses no potion effect. So milk does not end it, it does not touch real potions, and nothing is saved with the player. After a crash everyone is normal.
+- "Turn on again at login" is off by default. With it on, someone who left with Cloak 3 comes back without a join message.
+- Your own messages in chat show the name that others see, so you can check it alone.
+- A disguise is only seen by others. Your own game shows you as yourself, also from behind.
+
+What Cloak 3 covers for everyone who cannot see through it: the body, tab list, `/list`, the server list before joining, command suggestions, names and selectors in commands, chat, `/msg`, `/me` and `/say`, death messages and the death screen, join, leave and advancement messages, sounds, particles, block cracks, containers, tripwires, plates, sculk, Wardens, mob targeting, projectiles while they fly, item and XP pickup, the locator bar, maps, leashes, vehicles, scores, sleeping, pushing, and placing a block where they stand. Redstone ore, dripleaves and pets do not react either.
+
+What still shows, on purpose: blocks that change (a door that opens, a block that is placed or broken), items that are dropped, and the horse or boat that is ridden. Spawners, trial spawners and vaults still notice a hidden player.
+
+Different from the plan, or decided here:
+
+- A deadly hit from Cloak 3 has the random name in the death message, and ends the cloak after it. When an earlier hit already ended the cloak, the real name is shown.
+- Join, leave and advancement messages of hidden players are not shown at all. Everything else that names them has the 20 random characters.
+- "Admins are not affected" means the owner, and everyone in the Admin role or a role that copies it. A value that is set for their role or for them still counts, so an admin can switch the rules on to test them.
+- Level 2 ends when a player or mob hits. Lava and falling only end level 3.
+- Someone disguised as a mob keeps their own name in chat and in the player list. Only a death message about someone they killed names the mob.
+- Someone disguised as a player who is online is left out of the player list, because that name would be in it twice.
+- "Allowed mobs" is empty by default, which means every mob. The Ender Dragon and armour stands are not possible.
+- People with another name, another skin or a disguise are not on the locator bar, because its colours would give them away.
+- Hide name tags, anonymous list, leave off the list, and hide coordinates can differ per role and player.
+- `/omen reset` can now end with `player <name>`. The settings page of one player needed it.
+
+Known limits:
+
+- A skin of someone who is not online is looked up at Mojang. That takes a moment, and does not work without internet.
+- Your own footsteps only go quiet with Omen on your own game. Others never hear them either way.

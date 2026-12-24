@@ -6,6 +6,7 @@ import com.forsakenblank.omen.data.Problems;
 import com.forsakenblank.omen.data.SaveQueue;
 import com.forsakenblank.omen.feature.FeatureService;
 import com.forsakenblank.omen.features.hearts.MaxHearts;
+import com.forsakenblank.omen.identity.IdentityService;
 import com.forsakenblank.omen.log.AuditLog;
 import com.forsakenblank.omen.net.ConsoleService;
 import com.forsakenblank.omen.net.Handshake;
@@ -45,6 +46,7 @@ public final class OmenServer {
 	public final AccessEditor access;
 	public final SettingService settings;
 	public final PresetStore presets;
+	public final IdentityService identity;
 	public final FeatureService features;
 	public final Handshake handshake;
 	public final SyncService sync;
@@ -62,6 +64,7 @@ public final class OmenServer {
 		this.access = new AccessEditor(this);
 		this.settings = new SettingService(this);
 		this.presets = new PresetStore(this);
+		this.identity = new IdentityService(this);
 		this.features = new FeatureService(this);
 		this.handshake = new Handshake(this);
 		this.sync = new SyncService(this);
@@ -95,10 +98,20 @@ public final class OmenServer {
 				this.server.getCommands().sendCommands(player);
 				this.sync.accessChanged(player);
 			}
+
+			this.identity.changed();
 		}
+
+		this.identity.flush();
 
 		this.sync.flush();
 		this.views.flush();
+	}
+
+	/** Comes before anyone is told that this player joins. */
+	public void joining(ServerPlayer player) {
+		this.features.joining(player);
+		this.identity.joining(player);
 	}
 
 	void joined(ServerPlayer player) {
@@ -121,6 +134,7 @@ public final class OmenServer {
 
 	void left(ServerPlayer player) {
 		this.features.left(player, false);
+		this.identity.changed();
 		this.handshake.forget(player.getUUID());
 		this.sync.forget(player.getUUID());
 		this.views.forget(player.getUUID());

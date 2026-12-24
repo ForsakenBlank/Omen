@@ -44,6 +44,7 @@ public final class ViewService {
 	public static final int AUDIT_PAGE = 50;
 	/** Some entries of the audit log hold a whole role or preset. The file has all of it. */
 	private static final int MAX_TEXT_LENGTH = 1500;
+	private static final char PAGE_END = ':';
 
 	private final OmenServer omen;
 	private final Map<UUID, Watcher> watchers = new HashMap<>();
@@ -106,6 +107,7 @@ public final class ViewService {
 		String target = asked.target();
 		return switch (asked.kind()) {
 			case PLAYER -> target;
+			case PLAYER_SETTINGS -> target.substring(target.indexOf(PAGE_END) + 1);
 			case ACCESS -> target.startsWith(WatchPayload.Kind.PLAYER_PREFIX) ? target.substring(WatchPayload.Kind.PLAYER_PREFIX.length()) : null;
 			default -> null;
 		};
@@ -160,6 +162,13 @@ public final class ViewService {
 					throw new RefusedException(Text.tr("setting.hidden_page", "You do not have access to the settings of %s.", page.name()));
 				}
 			}
+			case PLAYER_SETTINGS -> {
+				SettingPage page = page(asked);
+
+				if (!this.omen.permissions.allowed(actor, Nodes.settings(page))) {
+					throw new RefusedException(Text.tr("setting.hidden_page", "You do not have access to the settings of %s.", page.name()));
+				}
+			}
 			case PLAYERS, PLAYER -> this.omen.permissions.require(actor, AdminTool.PLAYERS);
 			case ROLES -> this.omen.permissions.require(actor, AdminTool.ROLES);
 			case ACCESS -> this.omen.permissions.require(actor, asked.target().startsWith(WatchPayload.Kind.ROLE) ? AdminTool.ROLES : AdminTool.ACCESS);
@@ -171,10 +180,12 @@ public final class ViewService {
 	}
 
 	private static SettingPage page(WatchPayload asked) throws RefusedException {
-		SettingPage page = SettingRegistry.page(asked.target());
+		String target = asked.target();
+		String id = asked.kind() == WatchPayload.Kind.PLAYER_SETTINGS && target.indexOf(PAGE_END) >= 0 ? target.substring(0, target.indexOf(PAGE_END)) : target;
+		SettingPage page = SettingRegistry.page(id);
 
 		if (page == null) {
-			throw new RefusedException(Text.tr("setting.unknown_page", "There is no settings page called %s.", asked.target()));
+			throw new RefusedException(Text.tr("setting.unknown_page", "There is no settings page called %s.", id));
 		}
 
 		return page;
@@ -184,9 +195,13 @@ public final class ViewService {
 		return switch (watcher.asked.kind()) {
 			case SETTINGS -> this.settings(actor, page(watcher.asked), SettingScope.SERVER);
 			case OWN_SETTINGS -> this.settings(actor, page(watcher.asked), new SettingScope.OfPlayer(actor.requireId(), actor.name()));
-			case PLAYERS -> this.players(this.known(), true);
-			case PLAYER -> this.players(List.of(Objects.requireNonNull(watcher.target).id()), true);
-			case LOCKDOWN -> this.players(this.onlineAndLocked(), false);
+			case PLAYER_SETTINGS -> {
+				NameAndId target = Objects.requireNonNull(watcher.target);
+				yield this.settings(actor, page(watcher.asked), new SettingScope.OfPlayer(target.id(), target.name()));
+			}
+			case PLAYERS -> this.players(actor, this.known(actor), true);
+			case PLAYER -> this.players(actor, List.of(Objects.requireNonNull(watcher.target).id()), true);
+			case LOCKDOWN -> this.players(actor, this.onlineAndLocked(actor), false);
 			case ROLES -> this.roles();
 			case ACCESS -> this.access(watcher);
 			case CONSOLE -> audit(this.omen.audit.recent(), false);
@@ -209,7 +224,9 @@ public final class ViewService {
 			}
 		}
 
-		return new View.Settings(this.omen.settings.canEdit(actor, page, scope), values, changed);
+		// Nobody else changes anything about the owner.
+		boolean ownerOnly = scope instanceof SettingScope.OfPlayer of && this.omen.permissions.isOwner(of.id()) && !this.omen.permissions.isOwner(actor);
+		return new View.Settings(!ownerOnly && this.omen.settings.canEdit(actor, page, scope), values, changed);
 	}
 
 	private <T> String valueText(Setting<T> setting, SettingScope scope) {
@@ -226,30 +243,32 @@ public final class ViewService {
 	// Players and roles
 
 	/** Everyone online, and everyone who is offline but has something in Omen. */
-	private Set<UUID> known() {
-		Set<UUID> ids = this.onlineAndLocked();
+	private Set<UUID> known(Actor actor) {
+		Set<UUID> ids = this.onlineAndLocked(actor);
 		this.omen.roles.all().forEach(role -> ids.addAll(role.members()));
 		this.omen.players.loaded().stream().filter(player -> !player.grants.all().isEmpty()).forEach(player -> ids.add(player.id));
 		return ids;
 	}
 
-	private Set<UUID> onlineAndLocked() {
+	private Set<UUID> onlineAndLocked(Actor actor) {
 		Set<UUID> ids = new HashSet<>(this.omen.lockdown.locks().keySet());
-		this.omen.server.getPlayerList().getPlayers().forEach(player -> ids.add(player.getUUID()));
+		this.omen.identity.known(actor).forEach(player -> ids.add(player.getUUID()));
 		return ids;
 	}
 
-	private View players(Collection<UUID> ids, boolean withRoles) {
+	private View players(Actor actor, Collection<UUID> ids, boolean withRoles) {
 		return new View.Players(
-			ids.stream().map(id -> this.player(id, withRoles))
+			ids.stream().map(id -> this.player(actor, id, withRoles))
 				.sorted(Comparator.comparing((View.PlayerInfo player) -> !player.online()).thenComparing(View.PlayerInfo::name, String.CASE_INSENSITIVE_ORDER))
 				.toList(),
 			withRoles ? this.roleTags() : List.of());
 	}
 
-	private View.PlayerInfo player(UUID id, boolean withRoles) {
+	/** Someone who is hidden from whoever looks at this is shown as offline. */
+	private View.PlayerInfo player(Actor actor, UUID id, boolean withRoles) {
 		LockdownService.Lock lock = this.omen.lockdown.locks().get(id);
-		boolean online = this.omen.server.getPlayerList().getPlayer(id) != null;
+		ServerPlayer player = this.omen.server.getPlayerList().getPlayer(id);
+		boolean online = player != null && this.omen.identity.mayKnow(actor.player(), player);
 		String version = online ? this.omen.handshake.version(id) : null;
 		return new View.PlayerInfo(
 			id,
@@ -258,7 +277,8 @@ public final class ViewService {
 			this.omen.permissions.isOwner(id),
 			version == null ? "" : version,
 			withRoles ? this.omen.roles.of(id).stream().filter(role -> !role.isDefault()).map(Role::id).toList() : List.of(),
-			Optional.ofNullable(lock).map(found -> new View.LockInfo(found.by(), found.since().toEpochMilli())));
+			Optional.ofNullable(lock).map(found -> new View.LockInfo(found.by(), found.since().toEpochMilli())),
+			online && this.omen.identity.seesThrough(actor) ? Optional.ofNullable(this.omen.identity.describe(player)) : Optional.empty());
 	}
 
 	private static View.RoleTag tag(Role role) {

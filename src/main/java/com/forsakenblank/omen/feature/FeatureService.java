@@ -5,6 +5,7 @@ import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.data.PlayerData;
+import com.forsakenblank.omen.identity.Quiet;
 import com.forsakenblank.omen.permission.Levels;
 import com.forsakenblank.omen.setting.Setting;
 
@@ -33,6 +34,8 @@ public final class FeatureService {
 	private final Map<UUID, Map<String, Activation>> active = new HashMap<>();
 	/** The level of each trait that is applied to a player right now. */
 	private final Map<UUID, Map<Trait, Integer>> applied = new HashMap<>();
+	/** Abilities that began while their player was still joining, until they are really turned on. */
+	private final List<Activation> early = new ArrayList<>();
 
 	public FeatureService(OmenServer omen) {
 		this.omen = omen;
@@ -156,6 +159,7 @@ public final class FeatureService {
 	/** Runs the feature's own code. A bug in it must never take the server down or leave a player half changed. */
 	private void begin(Activation activation) throws RefusedException {
 		activation.startedAt = this.omen.scheduler.now();
+		ServerPlayer before = Quiet.enter(activation.player());
 
 		try {
 			switch (activation.feature()) {
@@ -177,6 +181,8 @@ public final class FeatureService {
 			}
 
 			throw new RefusedException(Text.tr("feature.error", "%s ran into an error. The server log has the details.", activation.feature().name()));
+		} finally {
+			Quiet.leave(before);
 		}
 	}
 
@@ -393,12 +399,16 @@ public final class FeatureService {
 			return;
 		}
 
+		ServerPlayer before = Quiet.enter(activation.player());
+
 		try {
 			((Ability) activation.feature()).tick(activation);
 		} catch (RuntimeException e) {
 			Omen.LOGGER.error("{} failed for {}", activation.feature().id(), activation.player().getGameProfile().name(), e);
 			this.stop(activation, StopReason.ERROR);
 			return;
+		} finally {
+			Quiet.leave(before);
 		}
 
 		if (this.isRunning(activation) && now > activation.startedAt && (now - activation.startedAt) % TICKS_PER_SECOND == 0) {
@@ -424,6 +434,24 @@ public final class FeatureService {
 		}
 	}
 
+	/** Before anyone is told about a player who joins. Abilities that are on again right away can already hide them. */
+	public void joining(ServerPlayer player) {
+		this.omen.players.get(player.getUUID()).restore.forEach((id, saved) -> {
+			try {
+				Activation activation = this.restorable(player, id, saved);
+
+				if (activation != null) {
+					this.early.add(activation);
+					((Ability) activation.feature()).joining(activation);
+				}
+			} catch (RefusedException e) {
+				// They are told when it would have been turned on.
+			} catch (RuntimeException e) {
+				Omen.LOGGER.error("{} failed for {} while joining", id, player.getGameProfile().name(), e);
+			}
+		});
+	}
+
 	public void joined(ServerPlayer player) {
 		PlayerData data = this.omen.players.get(player.getUUID());
 
@@ -434,24 +462,44 @@ public final class FeatureService {
 			saved.forEach((id, ability) -> this.restore(player, id, ability));
 		}
 
+		// Nothing may stay behind of what did not come back after all.
+		for (Activation activation : this.early) {
+			if (this.active(activation.player().getUUID(), activation.feature()) == null) {
+				this.runStop(activation, StopReason.ERROR);
+			}
+		}
+
+		this.early.clear();
+
 		this.refreshTraits(player, false);
+	}
+
+	/** An ability that was on when the player left, ready to be turned on again. Null when it should stay off. */
+	private @Nullable Activation restorable(ServerPlayer player, String id, SavedAbility saved) throws RefusedException {
+		if (!(FeatureRegistry.get(id) instanceof Ability ability) || !ability.sustained() || !this.omen.settings.get(ability.limits().restoreOnLogin, player.getUUID())) {
+			return null;
+		}
+
+		this.requireNotStopped(player);
+		int level = this.chooseLevel(player, ability, saved.level());
+		Activation activation = new Activation(this.omen, player, ability, level, FeatureOptions.parse(ability, saved.options()));
+		this.requireClient(player, ability);
+		ability.canActivate(activation);
+		return activation;
 	}
 
 	/** Turns an ability on again without cost or cooldown, if it is still allowed. */
 	private void restore(ServerPlayer player, String id, SavedAbility saved) {
-		if (!(FeatureRegistry.get(id) instanceof Ability ability) || !ability.sustained() || !this.omen.settings.get(ability.limits().restoreOnLogin, player.getUUID())) {
-			return;
-		}
-
 		try {
-			this.requireNotStopped(player);
-			int level = this.chooseLevel(player, ability, saved.level());
-			Activation activation = new Activation(this.omen, player, ability, level, FeatureOptions.parse(ability, saved.options()));
-			this.requireClient(player, ability);
-			ability.canActivate(activation);
+			Activation activation = this.restorable(player, id, saved);
+
+			if (activation == null) {
+				return;
+			}
+
 			this.begin(activation);
 			activation.endsAt = saved.ticksLeft() == Activation.NO_END ? Activation.NO_END : activation.startedAt + saved.ticksLeft();
-			this.tell(player, Text.tr("feature.still_on", "%s is still on.", ability.nameWithLevel(level)));
+			this.tell(player, Text.tr("feature.still_on", "%s is still on.", activation.feature().nameWithLevel(activation.level())));
 			this.omen.sync.activityChanged(player);
 		} catch (RefusedException e) {
 			player.sendSystemMessage(e.reason());

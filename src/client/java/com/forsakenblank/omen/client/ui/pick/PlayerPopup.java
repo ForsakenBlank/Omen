@@ -1,18 +1,14 @@
 package com.forsakenblank.omen.client.ui.pick;
 
+import com.forsakenblank.omen.client.state.OnlinePlayers;
 import com.forsakenblank.omen.client.ui.Picture;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.setting.Choice;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 
-import com.mojang.authlib.GameProfile;
-
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
 
 /** Picks a player who is online, or any other player by typing their name. */
@@ -24,10 +20,7 @@ public final class PlayerPopup extends PickPopup<String> {
 	}
 
 	private static List<Choice<String>> online() {
-		ClientPacketListener connection = Minecraft.getInstance().getConnection();
-		return connection == null ? List.of() : connection.getOnlinePlayers().stream()
-			.map(player -> player.getProfile())
-			.sorted(Comparator.comparing(GameProfile::name, String.CASE_INSENSITIVE_ORDER))
+		return OnlinePlayers.all().stream()
 			.map(profile -> Choice.of(profile.name(), Text.plain(profile.name()), "", Picture.ofPlayer(profile.id())))
 			.toList();
 	}

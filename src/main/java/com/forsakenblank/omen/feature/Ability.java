@@ -14,6 +14,13 @@ public abstract non-sealed class Ability extends Feature {
 		return this.sustained;
 	}
 
+	/**
+	 * A player is about to join, and this will be on again right after. Nobody has been told about the player yet, so what
+	 * others must not see has to be hidden here. {@code start} still comes.
+	 */
+	protected void joining(Activation activation) {
+	}
+
 	/** Does it, or turns it on. */
 	protected abstract void start(Activation activation);
 

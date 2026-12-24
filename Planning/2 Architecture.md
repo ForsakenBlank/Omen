@@ -110,7 +110,8 @@ Cloak, Disguise, anonymous names, custom names, life colours and hidden tab entr
 - Cloak 3 stops the entity being tracked for other viewers, removes the tab entry, and blocks sounds, particles and vibrations caused by the player at the server.
 - Vanilla player chat packets include the sender's UUID. When someone is hidden or disguised, send their message as a system message instead.
 - Commands and suggestions that list players must not reveal hidden ones to people who cannot see them.
-- Admins with the `see_hidden` permission see real identities.
+- Admins with the `admin.see_hidden` permission see real identities, and can switch that off for themselves.
+- What each player sees is a `Face`. Every packet to a player goes through one filter that makes it fit the faces they know, so nothing is sent first and hidden later.
 
 ## Bots
 

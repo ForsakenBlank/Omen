@@ -65,15 +65,17 @@ final class SettingCommands {
 				.then(withEdits(settingArgument(), call -> SettingScope.SERVER)
 					.executes(CommandTools.run(SettingCommands::showSetting))
 					.then(Commands.literal("role").then(withEdits(CommandTools.role(ROLE), call -> new SettingScope.OfRole(call.role(ROLE)))))
-					.then(Commands.literal("player").then(withEdits(CommandTools.player(PLAYER), call -> {
-						NameAndId target = call.player(PLAYER);
-						return new SettingScope.OfPlayer(target.id(), target.name());
-					})))
+					.then(Commands.literal("player").then(withEdits(CommandTools.player(PLAYER), SettingCommands::otherPlayer)))
 					.then(withEdits(Commands.literal("me"), SettingCommands::self))));
 	}
 
 	private static SettingScope self(CommandCall call) throws RefusedException {
 		return new SettingScope.OfPlayer(call.actor().requirePlayer().getUUID(), call.actor().name());
+	}
+
+	private static SettingScope otherPlayer(CommandCall call) throws RefusedException {
+		NameAndId target = call.player(PLAYER);
+		return new SettingScope.OfPlayer(target.id(), target.name());
 	}
 
 	private static RequiredArgumentBuilder<CommandSourceStack, String> settingArgument() {
@@ -198,6 +200,10 @@ final class SettingCommands {
 		call.reply(CommandTools.line(Text.tr("setting.info_server", "Server"), Text.value(type.format(omen.settings.get(setting)))));
 		call.reply(CommandTools.line(Text.tr("setting.info_default", "Default"), Text.value(type.format(setting.defaultValue()))));
 
+		if (setting.adminValue() != null) {
+			call.reply(CommandTools.line(Text.tr("setting.info_admins", "Admins"), Text.value(type.format(setting.adminValue()))));
+		}
+
 		if (setting.gameWide()) {
 			call.reply(Text.muted(Text.tr("setting.info_game_wide", "Changes the game for everyone.")));
 			return;
@@ -293,10 +299,16 @@ final class SettingCommands {
 		return found;
 	}
 
-	/** Resetting more than one setting asks first. With {@code me}, it is about the player's own values. */
+	/** Resetting more than one setting asks first. With {@code me} or {@code player}, it is about the values of one player. */
 	private static <T extends ArgumentBuilder<CommandSourceStack, T>> T withConfirm(T parent, Settings settings) {
 		return withConfirm(parent, settings, call -> SettingScope.SERVER)
-			.then(withConfirm(Commands.literal("me"), call -> settings.find(call).stream().filter(setting -> !setting.gameWide()).toList(), SettingCommands::self));
+			.then(withConfirm(Commands.literal("me"), call -> perPlayer(settings.find(call)), SettingCommands::self))
+			.then(Commands.literal("player").then(withConfirm(CommandTools.player(PLAYER), call -> perPlayer(settings.find(call)), SettingCommands::otherPlayer)));
+	}
+
+	/** Without what is the same for everyone. */
+	private static List<Setting<?>> perPlayer(List<Setting<?>> settings) {
+		return settings.stream().filter(setting -> !setting.gameWide()).toList();
 	}
 
 	private static <T extends ArgumentBuilder<CommandSourceStack, T>> T withConfirm(T parent, Settings settings, Scope scope) {
