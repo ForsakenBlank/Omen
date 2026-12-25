@@ -43,6 +43,9 @@ final class Footwork {
 	private static final int GIVES_UP = 40;
 	private static final int STUCK = 100;
 	private static final double STUCK_FROM = 6;
+	private static final double WAITS_BELOW = 12;
+	/** How far down it looks for ground below a leader who flies. */
+	private static final int DEEPEST = 64;
 
 	private enum Way {
 		STAND,
@@ -147,6 +150,14 @@ final class Footwork {
 		if (sees && this.body.closerThan(target, close + this.brain.part.ring * RING, SAME_HEIGHT)) {
 			this.way = Way.DUEL;
 			this.brain.navigator.stop();
+			return;
+		}
+
+		LivingEntity leader = this.brain.cause.leader();
+
+		// Somewhere on the way it got stuck. Someone who only waits below its target is fine.
+		if (leader != null && this.brain.navigator.stuckFor() >= STUCK && !this.body.closerThan(target, WAITS_BELOW) && !this.body.closerThan(leader, STUCK_FROM) && this.comeTo(leader)) {
+			this.stand();
 			return;
 		}
 
@@ -259,7 +270,7 @@ final class Footwork {
 			double angle = random.nextDouble() * Mth.TWO_PI;
 			double distance = tries < 8 ? 2.5 + random.nextDouble() * 3 : 1;
 			// Someone who flies is followed on the ground below.
-			Vec3 found = Ground.find(leader.level(), centre.x + Math.cos(angle) * distance, centre.y, centre.z + Math.sin(angle) * distance, 2, leader.onGround() ? 4 : 40, true);
+			Vec3 found = Ground.find(leader.level(), centre.x + Math.cos(angle) * distance, centre.y, centre.z + Math.sin(angle) * distance, 2, leader.onGround() ? 4 : DEEPEST, true);
 
 			if (found != null && (!leader.onGround() || Ground.isVisible(leader.level(), leader.getEyePosition(), found.add(0, 1, 0)))) {
 				place = found;
@@ -318,7 +329,8 @@ final class Footwork {
 			this.glance();
 		}
 
-		boolean runs = this.way != Way.FOLLOW || this.spot == null || !this.body.position().closerThan(this.spot, RUNS) || this.brain.navigator.needsSpeed();
+		boolean runs = !this.brain.navigator.mustWalk()
+			&& (this.way != Way.FOLLOW || this.spot == null || !this.body.position().closerThan(this.spot, RUNS) || this.brain.navigator.needsSpeed());
 		boolean jumps = this.brain.navigator.jumps() || moves && runs && this.canBound(direction);
 		this.press(direction, jumps, this.brain.navigator.dives(), runs);
 	}

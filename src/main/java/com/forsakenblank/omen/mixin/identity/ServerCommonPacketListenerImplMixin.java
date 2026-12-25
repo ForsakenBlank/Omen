@@ -1,5 +1,6 @@
 package com.forsakenblank.omen.mixin.identity;
 
+import com.forsakenblank.omen.bot.BotService;
 import com.forsakenblank.omen.identity.IdentityService;
 import com.forsakenblank.omen.moderation.CheatFlags;
 
@@ -29,6 +30,13 @@ abstract class ServerCommonPacketListenerImplMixin {
 		}
 
 		ServerGamePacketListenerImpl game = (ServerGamePacketListenerImpl) (Object) this;
+
+		// Nobody plays a bot, so what is sent to one would only pile up.
+		if (BotService.isBot(game.player)) {
+			callback.cancel();
+			return;
+		}
+
 		CheatFlags.watch(game.player, packet);
 		List<Packet<?>> changed = identity.filter(game.player, packet);
 

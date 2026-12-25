@@ -483,3 +483,41 @@ For later phases:
 - `SavedKind#matters` hides settings on the page that do nothing with the values of now. `ItemShelf` in the UI is one file of saved items.
 - `AdminTool#hasPage` is false for a permission without a page.
 - A key of a `SettingGroup` is shared by all pages, so two groups with different names need different keys.
+
+## Phase 3: Null members
+
+Minecraft:
+
+- `ChunkMap#skipPlayer` decides if a player keeps the world around them loaded. Bots with `loadsChunks()` false are left out, and need a ticket of their own, see `NullMember#tick`.
+- Players always tick, also in a chunk that is not loaded, and then every look at a block loads it and waits.
+- Fabric asks `ALLOW_DEATH` before Minecraft looks for a totem. So the totem of a bot goes through `LivingEntityInvoker`.
+- With no health left, `tickDeath` removes a body after 20 ticks, also when `die` was never called. That is how null members fall over.
+- A hit is critical while falling, not on the ground, and only without sprinting. An attack while sprinting pushes further and ends the sprint. Both need a charge above 0.9.
+- Any hit with an axe breaks a shield, whatever the charge. The attributes of an item in the hand count from the next tick on.
+- `ServerPlayerGameMode#useItem` asks Fabric's events and all cooldowns, `Player#attack` does not. So call `AttackEntityCallback` before it for a bot.
+- `getKnownMovement` is always zero for bots, so what they throw does not get their speed.
+- `PathFinder` with a `WalkNodeEvaluator` of our own can find ways that mobs cannot walk, see `PlayerSteps`. There is room for 32 neighbours. Raising `costMalus` of a node stays for the whole search.
+- `PathNavigationRegion` never loads chunks. Its first corner has to be the lower one.
+- `SkinManager#get(GameProfile)` is where every skin in the game is looked up. Games ignore properties on a profile that they do not know, so those can tell games with Omen something.
+- `nameToIdCache().get(name)` asks Mojang for names it does not know. `UserNameCacheAccessor` only looks.
+- `ItemStack` has no `equals`. A `View` with stacks in it needs its own, with `ItemStack.listMatches`, or it is sent again all the time.
+- Messages to a bot were kept in its connection forever. Nothing is sent to bots anymore.
+- `cdn.modrinth.com` was blocked again. A local compile works with a copy of the project without Carpet, see phase 15 above. `genSources` and `compileJava` cannot run in the same call of Gradle.
+
+For later phases:
+
+- **Any bot can get a brain:** `omen.brains.add(bot, cause, skill, tricks)`, then `brain.tick()` in every tick, and `omen.brains.remove(brain)` before it goes. The `Cause` says who leads it, who it fights and who it spares. The brain asks every time. Do not use `bot.walker()` next to it.
+- `Skill` only has numbers. Something that only some bots can do is a `Trick`.
+- `Senses#isThere` and `mayFight` decide who a bot can know about. Smoke (ABL-14) belongs in the first one, for whoever is inside.
+- `NullArmy#leaderIdOf` is the one place for who leads whom. The Totem of Null (NUL-08) and raids (NUL-10) only have to change the answer. Bots go to their new group by themselves.
+- `NullArmy#call` makes null members without asking for a permission, for the horn and the rod. `spawn` is the same for admins.
+- `NullArmy#attacked(leader, victim)` sets who an army fights. For "whoever attacked their leader" (NUL-05), call it the other way around in `Combat#raise`.
+- Orders (NUL-07) fit in `NullMember`, in `leader`, `post`, `enemies` and `spares`. Hold is a `leader` of null, and Formation needs its own places in `Footwork#findSpot`.
+- `NullArmy#died` and `gone` are where NUL-09 can bring them back, and `enter` puts one in the world, like after stasis.
+- `NullArmy#behind(player)` gives whose team and rules count for a null member.
+- `NullLook#profile` makes the black skin for any name, also for the null disguise (NUL-11).
+- `Attacks` asks `NullArmy#refusal` first, also for mobs.
+- `BotService.life(entity)` tells what kind of bot something is. `isListed` puts a bot in the player list.
+- `BrainService.findPlace` finds room for someone near a place.
+- `Messages#arrivalOf` and `crowd` are join and leave messages for those who are no players.
+

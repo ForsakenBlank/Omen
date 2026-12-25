@@ -28,6 +28,8 @@ final class Navigator {
 	/** How many steps of a way can be left out at once by going straight. */
 	private static final int SHORTCUT = 7;
 	private static final double AT_STEP = 0.4;
+	/** A jump gets this far without sprinting. */
+	private static final double WALKED_OVER = 2.5;
 	/** How far from the middle it can come down behind a gap. */
 	private static final double LANDED = 0.9;
 	/** Further away from the way than this, it is not on it anymore. */
@@ -52,6 +54,7 @@ final class Navigator {
 	private boolean jumps;
 	private boolean dives;
 	private boolean needsSpeed;
+	private boolean mustWalk;
 
 	private Vec3 checkedAt;
 	private int stuckFor;
@@ -105,12 +108,14 @@ final class Navigator {
 	private boolean needsWay() {
 		long since = this.brain.now() - this.askedAt;
 
-		// While it falls or jumps, it does not know where it will be.
-		if (this.waiting || since < ASK_EVERY || !this.body.onGround() && !this.body.isInWater() && !this.body.onClimbable()) {
+		Route route = this.route;
+		boolean flies = !this.body.onGround() && !this.body.isInWater() && !this.body.onClimbable();
+		// While it falls or jumps over a gap, it does not know where it will be.
+		boolean unsure = flies && (this.body.fallDistance > 2 || route != null && this.next < route.size() && route.isLeap(this.next));
+
+		if (this.waiting || since < ASK_EVERY || unsure) {
 			return false;
 		}
-
-		Route route = this.route;
 
 		if (route == null) {
 			return true;
@@ -192,12 +197,18 @@ final class Navigator {
 		return this.needsSpeed;
 	}
 
+	/** If it would jump too far when it sprints. */
+	boolean mustWalk() {
+		return this.mustWalk;
+	}
+
 	/** Works out the next move. Gives false when it is there or cannot go on, and then it should stand still. Call it once in every tick. */
 	boolean tick() {
 		this.way = Vec3.ZERO;
 		this.jumps = false;
 		this.dives = false;
 		this.needsSpeed = false;
+		this.mustWalk = false;
 
 		if (this.goal == null) {
 			return false;
@@ -308,11 +319,13 @@ final class Navigator {
 	/** Runs up to the edge first, in line with the other side. */
 	private void leap(Route route, Vec3 me) {
 		Vec3 from = route.place(this.next - 1);
-		Vec3 ahead = flat(route.place(this.next).subtract(from));
+		Vec3 over = route.place(this.next).subtract(from);
+		Vec3 ahead = flat(over);
 		Vec3 done = me.subtract(from);
 		double along = done.dot(ahead);
 		double off = Math.abs(done.x * ahead.z - done.z * ahead.x);
-		this.needsSpeed = true;
+		this.needsSpeed = over.horizontalDistance() > WALKED_OVER;
+		this.mustWalk = !this.needsSpeed;
 
 		if (this.body.onGround() && along < 0.1 && off > 0.3) {
 			this.way = flat(from.subtract(me));

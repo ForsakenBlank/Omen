@@ -55,8 +55,10 @@ public final class NullArmy {
 	private static final int CHECK_EVERY = 20;
 	/** Their health is in the UI. */
 	private static final int SHOW_EVERY = 10;
-	/** Without a leader that they can get to, they go away after this, in ticks. */
+	/** They go away when their leader has been offline for this long, in ticks. */
 	private static final int LEAVES_AFTER = 30 * 20;
+	/** The same for a leader who is here but cannot be reached, such as someone who flies very high. */
+	private static final int LOST_AFTER = 2 * 60 * 20;
 	/** They let go of someone who is this far from their leader... */
 	private static final double GIVES_UP = 64;
 	/** ...or after this, when their leader does not attack them again, in ticks. */
@@ -372,7 +374,7 @@ public final class NullArmy {
 
 			leaders.add(leader);
 
-			if (this.away.getOrDefault(leader, 0) >= LEAVES_AFTER || member.lostFor() >= LEAVES_AFTER) {
+			if (this.away.getOrDefault(leader, 0) >= LEAVES_AFTER || member.lostFor() >= LOST_AFTER) {
 				this.leave(member);
 			}
 		}

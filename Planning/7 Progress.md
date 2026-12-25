@@ -4,7 +4,7 @@ Update 1.1.0. Tick a phase when it is finished and pushed. The notes of 1.0.0 ar
 
 - [x] Phase 1: Items, ability items and recipes
 - [x] Phase 2: Super weapons
-- [ ] Phase 3: Null members and how they fight
+- [x] Phase 3: Null members and how they fight
 - [ ] Phase 4: The Null army
 - [ ] Phase 5: New abilities and traits
 - [ ] Phase 6: Smoke, shields and traps
@@ -83,6 +83,37 @@ The UUID of the owner is in `core/OwnerIds.java` now.
 - Minecraft only shows TNT from about 60 blocks away and skulls from 64. From further away, only the warning and the explosions can be seen.
 - What falls down by itself afterwards, such as sand, and water that flows into the crater, is not in the block log. So a rollback does not know about it.
 - The list of arenas without super weapons is typed, because the UI does not know the IDs there.
+
+### Phase 3: Null members and how they fight
+
+Branch: `claude/epic-thompson-c6z6hd`. Build: confirmed by GitHub Actions.
+
+No account for the black skin was in the prompt, so that setting is empty. Players without Omen see a normal skin until you put a name in it, under Null, Settings.
+
+**What differs from the plan, or was decided:**
+
+- `/omen null spawn <soldiers> [commanders or auto] [me, nobody or a player]`. With `nobody` they stay where they are and fight whoever attacks them. That is the way to fight against them alone, because a leader cannot hurt their own null members. Otherwise a sword would hit the army that stands around you. Nobody fights a player in creative mode.
+- Null members count as members of their leader's team. So without friendly fire, that team and the army cannot hurt each other. Pets and decoys of the leader are safe too.
+- Null members also fight whoever attacks them or someone of their side close by. Whoever attacks their leader comes in phase 4 with the horn, as written in NUL-05.
+- They go away when their leader has been offline for 30 seconds, or could not be reached for 2 minutes. The first is a part of NUL-09, but without it they would stay forever.
+- When one dies, there is a death message, it falls over and leaves. The switches for that come in phase 4 (NUL-09).
+- While their leader is hidden by Cloak 3, dead or only watches, they stay where they are.
+- Soldiers use their ender pearls only to catch up with someone far away, and not often. Everything else with pearls is only for commanders.
+- "Every useful enchantment" leaves out Thorns, because hitting ten soldiers with it would mostly hurt yourself. It also leaves out Knockback, which would push everyone out of reach. Both can be added on the gear page.
+- Commanders have 8 golden apples, 2 enchanted ones, 16 pearls and 1 totem. Soldiers have 4 golden apples and 4 pearls.
+- The totem of a commander is in its hand below about half of its health. Before that it holds the shield.
+- Changes of gear and of how good they are count at once, also for those who are here. How many apples, pearls and totems they have counts for new ones.
+- Copy takes the armour, the other hand, and the first sword and axe of the admin. What is held goes first when it is a sword, mace, trident or spear.
+- Omen items cannot be gear.
+- Bots do not use a horn, a boat or elytra, and do not break or place blocks. A target behind closed walls is only waited for.
+- They open wooden doors, and leave them open.
+- Not all of them come in the same tick, so 50 of them take about a second.
+
+**Known limits:**
+
+- Two commanders can have the same name when there are more than about 50. In the UI, Send away still takes the right one.
+- The skin for players without Omen is looked up at Mojang once. Null members that came before it was found keep the normal skin.
+- XP orbs do not fly to bots anymore, also not to test dummies, because bots cannot pick them up.
 
 ## Still open from 1.0.0
 
