@@ -1,309 +1,300 @@
 # Roadmap
 
-Sixteen phases, one chat each, in this order. Later phases use the systems from earlier ones. CORE-13 (vanilla sounds) and CORE-14 (singleplayer) apply to every phase.
+Update 1.1.0. Fifteen phases, one chat each, in this order. Later phases use the systems from earlier ones. The phases of 1.0.0 are in `Archive/1.0.0/3 Roadmap.md`, and CORE-13 (vanilla sounds) and CORE-14 (singleplayer) still apply to everything.
 
 | Phase | Name | Model | Effort |
 | --- | --- | --- | --- |
-| 1 | Foundation | Claude Opus 5.6 | high |
-| 2 | Interface, Home and Console | Claude Opus 5.6 | high |
-| 3 | Settings and Admin pages | Claude Opus 5.6 | high |
-| 4 | Cloak, Disguise and identity | Claude Opus 5.6 | xhigh |
-| 5 | Movement | Claude Opus 5.6 | high |
-| 6 | Combat and survival | Claude Sonnet 5.6 | high |
-| 7 | Storage and utility | Claude Opus 5.6 | high |
-| 8 | Bots and information abilities | Claude Opus 5.6 | high |
-| 9 | Lives, death and messages | Claude Sonnet 5.6 | high |
-| 10 | Spectating and replay | Claude Opus 5.6 | high |
-| 11 | World rules | Claude Opus 5.6 | high |
-| 12 | Moderation | Claude Opus 5.6 | high |
-| 13 | Role extras | Claude Sonnet 5.6 | high |
-| 14 | Event tools | Claude Opus 5.6 | high |
-| 15 | Interface extras | Claude Opus 5.6 | high |
-| 16 | Final pass and 1.0.0 | Claude Opus 5.6 | xhigh |
+| 1 | Items, ability items and recipes | Claude Opus 5.6 | high |
+| 2 | Super weapons | Claude Opus 5.6 | high |
+| 3 | Null members and how they fight | Claude Opus 5.6 | xhigh |
+| 4 | The Null army | Claude Opus 5.6 | high |
+| 5 | New abilities and traits | Claude Sonnet 5.6 | high |
+| 6 | Smoke, shields and traps | Claude Opus 5.6 | high |
+| 7 | Possess | Claude Opus 5.6 | xhigh |
+| 8 | More super weapons | Claude Opus 5.6 | high |
+| 9 | Loot and mobs | Claude Sonnet 5.6 | high |
+| 10 | Profiles, leaderboards, pings and trades | Claude Opus 5.6 | high |
+| 11 | Shops, bounties and NPCs | Claude Opus 5.6 | high |
+| 12 | Sessions, boogeyman and secret tasks | Claude Opus 5.6 | high |
+| 13 | Event builder | Claude Opus 5.6 | xhigh |
+| 14 | Maintenance and first time guide | Claude Opus 5.6 | high |
+| 15 | Final pass and 1.1.0 | Claude Opus 5.6 | xhigh |
 
 The model and effort levels are suggestions. Use the higher one if a phase goes badly.
 
-## Phase 1: Foundation
+Tick what you want in `9 Super weapon checklist.md` before phase 8 starts.
 
-**Features:** CORE-01 One jar and client mode, CORE-02 Owner, CORE-03 Roles and permissions, CORE-04 Access by level, CORE-05 Use or edit, CORE-06 Lockdown, CORE-07 Reset to defaults, CORE-08 Debuffs, CORE-09 Cooldowns, charges and costs per role, CORE-10 Panic button, CORE-11 Audit log, CORE-12 Admins get everything, ROL-02 Priority and inheritance.
+## Phase 1: Items, ability items and recipes
 
-**What to do:**
-
-- Remove the template example mixins and texts. Fill in fabric.mod.json with real name, description and author ForsakenBlank.
-- Build data, setting, permission, feature, command, net and log packages as described in the architecture.
-- Owner UUID goes in core/OwnerIds. If none was given, leave it empty with a clear log warning, and rely on the singleplayer host and console being owner.
-- Role priority and inheritance (ROL-02) is part of the permission engine now. Its UI comes later.
-- Everything must be usable by command, because there is no UI yet.
-
-**Try in game:**
-
-- `/omen` prints help in singleplayer and you count as owner.
-- Create a role, add someone, give it a permission, then check `/omen audit`.
-- Change a setting, reset it, relog and check it stayed.
-- Lockdown and panic run without errors.
-
-## Phase 2: Interface, Home and Console
-
-**Features:** UI-01 Omen screen, UI-02 Home and pins, UI-03 Pin settings, UI-04 Create a command pin, UI-05 Name and icon, UI-06 Console, UI-07 Mini command line.
+**Features:** ITM-01 Omen items, ITM-02 Ability items, ITM-03 Custom recipes.
 
 **What to do:**
 
-- Make the Omen widget set and theme class first. Every later screen uses them.
-- Home: pins, drag, auto organise, both right click menus, pin settings, ask each time popup, name and icon picker.
-- Console tab, mini command line on Home and on the HUD.
-- A simple HUD strip in a fixed spot for active abilities and cooldowns. The HUD editor in phase 15 makes it movable.
-- Abilities and Traits tabs list whatever is registered, so they are nearly empty until phase 4. Pins for commands must work now.
+- Build one `items` package for everything that is a vanilla item with hidden data. Super weapons, the Totem of Null, task books and shop items all use it later, so make that easy.
+- Custom recipes are put in next to the ones of Minecraft and are never written to a data pack. They have to stay after `/reload`, and go through the checks of RUL-05 to RUL-08.
+- The Admin tab gets about 15 more tools in this update. Sort it into sections with headings, as described under UI in the architecture.
+- If a UUID was given in the prompt, put it in `core/OwnerIds.java`. It was never filled in during 1.0.0.
 
 **Try in game:**
 
-- Press `O`. Try GUI scales 1 to 4.
-- Create a command pin, change its icon, name and command.
-- Move pins, auto organise, relog and check they stayed.
-- Pin the mini command line to different sides.
-- Use autocomplete and the up arrow in the console.
+- Make a stick that uses Blink 2 three times, and give it to someone without that permission.
+- Try to put it in an anvil, a crafting table and a furnace.
+- Make a recipe with a named and enchanted sword as the result, and craft it by hand and in a crafter.
+- Change a saved item and look at one that already exists.
 
-## Phase 3: Settings and Admin pages
+## Phase 2: Super weapons
 
-**Features:** CORE-03 Roles and permissions (UI part), CORE-04 Access by level (UI part), CORE-05 Use or edit (UI part), CORE-06 Lockdown (UI part), CORE-07 Reset to defaults (UI part), CORE-08 Debuffs (UI part), CORE-11 Audit log (UI part), RUL-02 Max hearts, RUL-15 Settings presets.
+**Features:** SWP-01 Super weapons, SWP-02 Orbital strike cannons, SWP-03 Wither skull cannon.
 
 **What to do:**
 
-- Settings pages are made from the setting definitions, with reset per setting, group, page and everything.
-- Admin pages: Players, Roles, Access (per level tick boxes and use or edit), Lockdown, Audit log, Admin console.
-- Debuff editor widget that every feature reuses.
-- Presets with file export and import, and the Max hearts rule.
+- Build the shared part (SWP-01) first. Phase 4 and phase 8 only add new kinds to it, so a new weapon should be one small class with its settings.
+- A target can be further away than where the world ticks. Keep its chunks active until everything has landed, and let go of them again.
+- Speed matters most here. Make explosives in batches with the server limit, and never drop hundreds of items.
+- Ceasefire, panic, a server stop and a crash must leave no TNT or skulls behind.
+- SWP-04 and SWP-05 come in phase 4, and SWP-06 in phase 8. Do not show them before.
 
 **Try in game:**
 
-- Set max hearts to 5 and try to go above it with golden apples or a health boost.
-- Give a role access to only one settings page, and check it saves. Level ticks can be tried from phase 4, when the first abilities exist.
-- Save a preset, change settings, switch back, export and import it.
-- Reset one setting, then a whole page.
+- **Make a backup of the world first, or use a test world.**
+- Fire all four cannons at the ground far away. Watch how fast the server stays.
+- Copy the nuke shot, make it small and with infinite uses, and give it to a friend.
+- Fire a wither cannon with 100 rounds from the sky, and one straight ahead with a power of 5.
+- Press Ceasefire while TNT is falling. Then roll back a crater from the block logs.
+- Fire into an arena where building is off.
 
-## Phase 4: Cloak, Disguise and identity
+## Phase 3: Null members and how they fight
 
-**Features:** ABL-01 Cloak, ABL-03 Disguise, ABL-05 Silent Step, RUL-13 Name tags and tab list.
+**Features:** NUL-01 Null members, NUL-02 Gear, NUL-03 Soldiers, NUL-04 Commanders.
 
 **What to do:**
 
-- Build IdentityService first, then Cloak, Disguise, Silent Step and the name tag and tab list controls on top of it.
-- Cloak 3 has the most ways to leak: tab list, chat sender, death messages, sounds, particles, containers, tripwires, plates, sculk, mob targeting, command suggestions, projectiles, item pickup and join or leave messages. Go through all of them.
-- Every way of leaving a cloak or disguise must leave the player fully normal, including relogging and crashing.
+- Bots only walk straight ahead now. Give them real path finding and a shared fight brain in `bot`, as described in the architecture. Decoys and test dummies keep working the way they do.
+- Build the brain in small parts: senses, target, moving, attacking, items and team play. The settings for how good someone is only change numbers in it.
+- Commanders have to feel clearly better than soldiers, and not only have more health or damage.
+- 50 of them at once must not make the server slow. Spread thinking over ticks and share paths.
+- The horn, rod, orders and totem come in phase 4. For now they are spawned from the Null page and with `/omen null spawn`, and obey whoever spawned them: follow, and attack who their leader attacks.
+- If the prompt has an account name for the black skin, make it the default of that setting.
 
 **Try in game:**
 
-- With a second account or friend, check all three cloak levels, with armour on.
-- Cloak 3: open chests, step on plates, chat, get a kill.
-- Get hit, hit someone, hit a mob, and touch lava, as a normal player and as admin.
-- Disguise as a cow, a zombie and a player.
-- Relog while cloaked.
-- Give a role only cloak 1 and 3 on the Access page, and check level 2 is refused.
+- Spawn 1 soldier and fight it on Weak, Normal and Extreme.
+- Spawn a commander. Hide behind walls, dig a hole, build up, run away, and use a shield.
+- Pop its totem and wait for it to come back.
+- Spawn 20 with commanders and hit a mob or a test dummy. Check how fast the server stays.
+- Change the gear of soldiers and commanders.
+- Join without Omen and look at their skin.
 
-## Phase 5: Movement
+## Phase 4: The Null army
 
-**Features:** ABL-09 Blink, ABL-10 Swap, TRT-01 Double jump, TRT-02 Dash, TRT-04 Wall Climb, TRT-05 Water Walker.
+**Features:** SWP-04 Null horn, SWP-05 Null rod, NUL-05 Null horn, NUL-06 Null rod, NUL-07 Orders, NUL-08 Totem of Null, NUL-09 When a null member dies, NUL-10 Null raid, NUL-11 Null disguise, nickname and skin.
 
 **What to do:**
 
-- Movement runs on both sides: the client moves, the server checks and allows it. Keep it smooth with high ping.
-- Stop vanilla from kicking or rubber banding players for allowed Omen movement, only while it is active.
-- Leave a clean way for the phase 12 cheat flags to know when movement came from Omen.
+- The horn and the rod are super weapons of phase 2 that call the bots of phase 3.
+- Who leads whom is decided in one place: the carrier of the newest Totem of Null, otherwise whoever called them, and nobody during a raid.
+- Think through every way to lose the totem: dropping it, dying, a chest, a trade, leaving the server, `/clear`, a snapshot, inventory view and the void.
+- Null disguise, nickname and skin go through IdentityService and need a look at every way a name can leak, like in phase 4 of 1.0.0.
 
 **Try in game:**
 
-- Double jump with 1 and 100 jumps and different power.
-- Dash, including the debuff for hunger.
-- Blink at a wall, into a corner, and straight down.
-- Climb, hang still, and walk on water and lava.
-- Swap with a friend.
+- Blow the horn, hit a cow, then let a friend or dummy hit you.
+- Go through the orders with sneak and use, then send them away.
+- Use the rod on a player far away.
+- Take the Totem of Null from someone and see who the army follows. Then pop it.
+- Switch off "Kicked when they die" and kill one.
+- Start a raid with 3 waves on yourself.
+- Use the null disguise, a nickname and a skin, chat, and relog.
 
-## Phase 6: Combat and survival
+## Phase 5: New abilities and traits
 
-**Features:** ABL-11 Freeze Touch, TRT-03 Health, TRT-06 Lifesteal, TRT-07 Second Wind, TRT-08 Berserk, TRT-09 Elemental Affinity, TRT-10 Scavenger, TRT-11 Item Magnet.
+**Features:** ABL-12 Size Shift, ABL-16 Silence, ABL-17 Mimic, ABL-20 Recall Mark, TRT-12 Long Reach, TRT-13 Iron Stomach, TRT-14 Night Creature, TRT-15 Lucky.
 
 **What to do:**
 
-- All effects run on the server.
-- Damage changes must work with each other in a fixed order: Berserk, then damage, then Lifesteal, then Second Wind.
-- Health and Lifesteal must respect Max hearts.
+- Everything runs on the server. Only build what the framework does not do already.
+- New damage changes go in the fixed order in the architecture, inside `combat/Combat`.
+- Silence is asked in the activation path next to lockdown and freeze, so that ability items are covered too.
+- Mimic gives a trait for a time without changing what the player saved or may use.
 
 **Try in game:**
 
-- Set extra hearts, then lower the max hearts rule.
-- Take a killing hit with Second Wind and with a totem.
-- Freeze Touch, Berserk and Lifesteal on a mob or friend.
-- Each element, then try changing it.
-- Magnet with an ignored item. Scavenger on ores you placed yourself.
+- Go to every size, also in a tunnel that is too low. Check your hearts.
+- Silence a friend who has abilities.
+- Mimic a trait from a friend or from a test dummy with your own traits.
+- Set a recall mark, go to the Nether, and come back with level 2 and level 3.
+- Eat rotten flesh and an enchanted golden apple.
+- Hit a dummy at night and in the sun.
 
-## Phase 7: Storage and utility
+## Phase 6: Smoke, shields and traps
 
-**Features:** UTL-01 Void chest, UTL-02 Void chest extras, UTL-03 Portable stations, UTL-04 Inventory view, UTL-05 Homes, RUL-03 Ender Chest size.
+**Features:** ABL-14 Smoke Bomb, ABL-15 Bubble Shield, ABL-18 Mob Command, ABL-19 Trap Rune.
 
 **What to do:**
 
-- Losing or duplicating items is the worst thing that can go wrong here. Think through two viewers, disconnects, death with a screen open, crashes and full inventories.
-- Void chest and its extras, Ender Chest size, portable stations, inventory view with offline players, homes.
+- All four are about an area. Build one shared way to keep areas in a world with an owner, a level and an end, that is quick to ask.
+- Bubble Shield has to stop everything that can do damage from outside: hits, arrows, potions, explosions, fire charges, breath, super weapons and null members.
+- A trap rune and what is inside smoke are secrets. Never send them to a game that may not know them.
 
 **Try in game:**
 
-- Fill Void chest pages, search, quick deposit, rename, relog.
-- Make the Ender Chest 6 rows, fill it, go back to 3, then 6 again.
-- Every portable station, with and without needing the block.
-- View and edit an inventory, online and offline.
-- Homes: move during warm up, and try after fighting.
+- Throw smoke, stand in it with a friend, and use X-Sense from outside.
+- Put up a bubble, shoot at it, and drop a small TNT cannon on it.
+- Place every kind of rune and let a friend step on them.
+- Take over a few zombies and attack a dummy.
 
-## Phase 8: Bots and information abilities
+## Phase 7: Possess
 
-**Features:** ABL-02 X-Sense, ABL-04 Decoy, ABL-06 Tracker, ABL-07 Footprints, ABL-08 Eavesdrop, TST-01 Test dummy.
+**Features:** ABL-13 Possess.
 
 **What to do:**
 
-- Bundle Carpet inside the jar behind BotService and include its licence. Pin the exact version that supports 1.21.11.
-- Decoy, test dummy with its own admin UI page, X-Sense, Tracker, Footprints, Eavesdrop.
-- The server decides what these abilities reveal. Cloak 3 users must stay hidden.
+- Moving has to feel smooth with a high ping, and the server still decides everything. Look at how `movement` and `features/spectate` do it before choosing a way.
+- Every way out must put the player back normally: the mob dies, explodes, unloads, changes dimension or gets a name tag, and the player leaves, is panicked, locked down, frozen or the server crashes.
+- Nobody else may see that a mob is possessed, except admins who see hidden players.
 
 **Try in game:**
 
-- Spawn a test dummy, change its gear, and make it hit back. Use it to retest cloak and combat traits.
-- Decoy at all three levels, then hit it until it bursts.
-- X-Sense, Tracker and Footprints on a dummy or friend.
-- Place a listener and make noise there.
+- Possess a cow, a chicken, a spider, a creeper, an enderman, a ghast and an iron golem. Use right click with each.
+- Let the mob die while you are inside, and relog while inside.
+- Try one with a name tag.
+- Let a friend fight you while you are a ravager.
 
-## Phase 9: Lives, death and messages
+## Phase 8: More super weapons
 
-**Features:** LIF-01 Lives, LIF-02 Life colours, LIF-03 Gift a life, LIF-04 Out of lives, LIF-05 Life and health log, RUL-01 Lives per player, RUL-12 Death and join messages, RUL-17 Message distance.
+**Features:** SWP-06 More super weapons.
 
 **What to do:**
 
-- Lives, colours, gifting, out of lives rules, the log with undo and reveal, death and join messages, message distance.
-- Names and colours go through IdentityService. Chat from hidden players must stay hidden at every distance.
+- Read `9 Super weapon checklist.md` first. Only build what is ticked, and follow the notes next to it.
+- If nothing is ticked, do not build anything. Write in `7 Progress.md` that the phase was skipped, push, and paste the next prompt.
+- Before coding, add every ticked idea to `1 Features.md` with an ID (SWP-07 and up, or NUL-12 and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
+- If there is more than fits in one chat, build a good part of it completely, leave the rest ticked, and paste this same Phase 8 prompt again with the new branch.
 
 **Try in game:**
 
-- Die down to zero lives with each out of lives rule.
-- Gift a life and undo it from the log.
-- Get a kill while disguised, then use reveal person.
-- Set message distance to 2 chunks and test both ranges.
+- Every new weapon once, on a test world.
+- Ceasefire while each of them is running.
+- Anything about null members with and without the Totem of Null.
 
-## Phase 10: Spectating and replay
+## Phase 9: Loot and mobs
 
-**Features:** SPC-01 Spectate, SPC-02 Spectator overlay, SPC-03 Spectator restrictions, SPC-04 Death replay.
+**Features:** WLD-01 Loot editor, WLD-02 Mob tuning.
 
 **What to do:**
 
-- Spectate command, player list, next and previous, overlay, restrictions, death replay.
-- Teams come in phase 14, so SPC-03 gets everything except the teammates only option now. Keep the check easy to extend.
-- Handle the watched player changing dimension, dying, leaving or cloaking. Put the viewer back exactly as they were.
-- The replay ghost is only visible to the person watching it.
+- Drops are changed at the moment they are made, so nothing has to be reloaded. Tables inside other tables must not count twice.
+- Mob tuning uses modifiers that are not saved, so that mobs are normal without Omen.
+- Both pages work for every mob of the game from one list, without a list written by hand.
 
 **Try in game:**
 
-- Spectate someone through a Nether portal and a death.
-- Check hearts, hunger and hotbar match.
-- Stop spectating and check your position and game mode.
-- Die and watch the replay.
+- Let zombies drop a diamond with a chance of 50, and use Try.
+- Replace what oak leaves drop. Add an Omen item to a village chest that nobody opened.
+- Make creepers big, fast and rare. Then reset them and look at old and new ones.
 
-## Phase 11: World rules
+## Phase 10: Profiles, leaderboards, pings and trades
 
-**Features:** RUL-04 Vanilla mechanics, RUL-05 Mace limit and tracker, RUL-06 Item limits, RUL-07 Enchantment caps, RUL-08 Recipe control, RUL-09 Dimension locks, RUL-10 Grace period, RUL-11 World border, RUL-14 Sleep, time and weather, RUL-16 Commands and cheats.
+**Features:** SOC-01 Player profile page, SOC-02 Leaderboards, SOC-03 Ping marker, SOC-04 Safe trade screen.
 
 **What to do:**
 
-- Vanilla mechanics, mace limit and tracker, item limits, enchantment caps, recipe control, dimension locks, grace period, world border, sleep and time, command toggles.
-- The mace tracker gives each mace a hidden ID and remembers where it was last seen, because unloaded chunks cannot be searched. Maces from before the mod count once they are seen. Say this in the UI.
-- Item limits and recipe rules must also cover crafters, shift click, hoppers into players, bundles and shulker boxes.
+- Build one `stats` package that counts everything. Leaderboards, profiles and later the event builder all read it.
+- The trade screen is about items, so read how the Void chest and team chest are saved first. Think through both players leaving, dying and crashing at every moment.
+- Pings, profiles and leaderboards must never tell anything about a hidden player.
 
 **Try in game:**
 
-- Turn off elytra, totems and shields.
-- Limit maces to 1, craft one by hand, then try a crafter. Move it around and check the list.
-- Golden apple limit with shulker boxes.
-- Lock the Nether with a date. Start a grace period.
-- Turn cheats on in a singleplayer world and turn off one command.
+- Open your profile and compare the numbers with Minecraft's statistics.
+- Place a leaderboard as floating text, then change its stat.
+- Ping a block, a mob and a friend from a team.
+- Trade with a friend. Change something after they accepted, close it, and fill your inventory first.
 
-## Phase 12: Moderation
+## Phase 11: Shops, bounties and NPCs
 
-**Features:** MOD-01 Freeze player, MOD-02 Block and chest logs, MOD-03 Rollback, MOD-04 Cheat flags, MOD-05 Warn, mute, kick, ban, MOD-06 Admin chat.
+**Features:** WLD-03 NPCs, EVT-13 Points shop, EVT-14 Bounties.
 
 **What to do:**
 
-- Freeze, block and chest logs, inspect popup, rollback, cheat flags, punishments with history, admin chat.
-- Logging and searching never run on the server thread. Rollback works in small batches.
-- Cheat flags ignore Omen movement and server lag, and only ever alert.
+- Items and points must never be lost or doubled. Take the price and give what was bought in the same moment, and save both together.
+- The items of a bounty belong to nobody until it is over. Keep them like the pages of the Void chest.
+- NPCs are mannequins that Omen makes again at every start and that are never saved in the world.
+- An NPC that runs commands as the server is dangerous, so check who sets it, and never put what a player typed in the command.
 
 **Try in game:**
 
-- Freeze a friend or dummy.
-- Place, break and take from a chest, then inspect the block.
-- Roll back an area, then undo the rollback.
-- Warn, mute and ban for 1 minute, and check the history.
-- Use Blink and Dash and check nothing is flagged.
+- Make a shop with a sword, a heart, a life and Cloak 1 for 10 minutes. Give yourself points and buy all of it.
+- Let the stock run out.
+- Put a bounty on a friend, kill them with a full inventory, and use `/bounty claim`.
+- Make an NPC that opens the shop, and one that runs a command. Restart the server.
 
-## Phase 13: Role extras
+## Phase 12: Sessions, boogeyman and secret tasks
 
-**Features:** CORE-09 Cooldowns, charges and costs per role (UI part), ROL-01 Temporary permissions, ROL-02 Priority and inheritance (UI part), ROL-03 Preview as player, ROL-04 Loadouts.
+**Features:** EVT-10 Session manager, EVT-11 Boogeyman, EVT-12 Secret tasks.
 
 **What to do:**
 
-- Temporary permissions, UI for priority and inheritance, preview as player, loadouts, and the UI for cooldowns, charges and costs per role.
+- The three work together but also alone. The boogeyman and tasks ask the session when it ends, and have their own end without one.
+- Everything that is secret is only ever sent to the player it is for, and to a host who pressed Show.
+- All of it goes on after a restart: the time left, who is boogeyman, and every task with how far it is.
+- Every check of a task that Omen does itself is one small class, so that more can be added later.
 
 **Try in game:**
 
-- Give Cloak 2 for 1 minute and let it run out while in use.
-- Two roles that disagree, then change their order.
-- Preview as a normal player.
-- Apply a loadout to a role and undo it.
-- Give one role a longer cooldown and an XP cost.
+- Start a session of 10 minutes with a break and warnings. Restart the server in the middle.
+- Choose a boogeyman with 1 friend or alone, and let it end with and without a kill.
+- Give yourself the task to hand in 50 of an item, press Yes with too few, then with enough.
+- Give a task that an admin has to pass. Give one from the server console.
 
-## Phase 14: Event tools
+## Phase 13: Event builder
 
-**Features:** EVT-01 Teams, EVT-02 Arena regions, EVT-03 Arena reset, EVT-04 Countdowns and titles, EVT-05 Scoreboard and timer, EVT-06 Random role draw, EVT-07 Inventory save and restore, EVT-08 Polls.
+**Features:** EVT-09 Event builder.
 
 **What to do:**
 
-- Teams, arenas and their rules, arena reset, countdowns and titles, sidebar, role draw, inventory snapshots, polls.
-- Add the arena rule check to the ability activation path.
-- Add the teammates only option to the spectator restrictions from phase 10 (SPC-03), now that teams exist.
-- Snapshots must survive a crash in the middle of an event, and must not be restorable twice.
+- A step only calls what is there already, such as snapshots, teams, arenas, titles, null raids and tasks. Nothing is built a second time.
+- Remember everything that an event changed before changing it, and save that first. Stop, a crash and a finished event all go through the same way back.
+- The editor has to stay easy: a list of steps, one popup for each step, and a clear message for whatever is missing.
 
 **Try in game:**
 
-- Make two teams and turn friendly fire off.
-- Save an arena with chests, wreck it, reset it.
-- Block one ability inside the arena.
-- Snapshot, clear your inventory, relog, restore.
-- Run a poll, a countdown and a role draw.
+- Build: save things, teleport to several places, countdown, wait for the last player left, give everything back. Run it twice.
+- Press Stop in the middle. Kill the server in the middle and start it again.
+- Try each way to find a winner with a friend or alone.
+- Look at the event win on the profile.
 
-## Phase 15: Interface extras
+## Phase 14: Maintenance and first time guide
 
-**Features:** UI-08 Search bar, UI-09 Custom keybinds, UI-10 HUD editor, UI-11 Home layouts, UI-12 Folders, UI-13 Macros, UI-14 Themes, UI-15 Recent and favourites, UI-16 Debug overlay.
+**Features:** RUL-18 Maintenance mode, UI-17 First time guide.
 
 **What to do:**
 
-- Search bar, keybinds, HUD editor, Home layouts, folders, macros, themes, recent and favourites, debug overlay.
-- Old client files from earlier phases must still load.
+- The guide comes this late so that it can explain every page. Write the texts for all pages of 1.0.0 and 1.1.0, short and plain.
+- A step points at a part of the screen by name and not by its place, so that it stays right with every window size and GUI scale.
+- Maintenance is asked before anyone is told that a player joins.
 
 **Try in game:**
 
-- Search for a setting by part of its name.
-- Bind Cloak 1 to a key.
-- Move everything in the HUD editor, then change GUI scale.
-- Make a folder, a second layout and a macro with a delay.
-- Change the theme colour and transparency.
+- Delete `config/omen/client.json` (keep a copy) and open Omen for the first time.
+- Go back and forward, skip, and play a tutorial again with `?`.
+- Look at the guide as a normal player.
+- Switch on maintenance, let a friend join, then use the Kick button.
 
-## Phase 16: Final pass and 1.0.0
+## Phase 15: Final pass and 1.1.0
 
 **Features:** none new, checks all of them.
 
 **What to do:**
 
-- No new features. Go through every ID in 1 Features.md and compare its full text with the code. Fix anything missing or different.
+- No new features. Go through every ID in `1 Features.md` that is marked with 1.1.0 and compare its full text with the code. Fix anything missing or different. Check that the features of 1.0.0 were not broken by it.
 - Check that every setting resets, every ability ends cleanly, every payload is checked on the server, and everything behaves without Omen on the client.
-- Look for lost or duplicated items, leaks of hidden players, slow tick code and leftover files.
-- Write a proper README.md for the repo with install steps, commands and default keys. Set the version to 1.0.0.
+- Look for lost or duplicated items, leaks of hidden players, secrets that are sent to the wrong game, explosives and bots that stay behind, slow tick code and leftover files.
+- A world and a `client.json` from 1.0.0 must load without losing anything.
+- Bring `README.md` in the root up to date with the new features, commands and keys. Set the version to 1.1.0.
 
 **Try in game:**
 
+- Copy a world from 1.0.0, start it, and check roles, settings, Void chests and lives.
 - Play normally with friends for a while with everything on.
 - Join with a game that does not have Omen, in Optional mode.
 - Copy the jar and world to your own server and start it.

@@ -4,7 +4,8 @@
 
 1. The prompt names the branch holding the previous phase. Fetch it and merge it into your own branch before anything else. New chats start from `main`, which may not have the newest work.
 2. Read `1 Features.md` (the features of your phase in full), `2 Architecture.md`, your phase in `3 Roadmap.md`, `6 API notes.md` and `7 Progress.md`. Look at the existing code before writing.
-3. If a finished phase is missing from the code, stop and say so.
+3. The `Archive` folder is for looking things up. When you change something from 1.0.0, search `Archive/1.0.0/7 Progress.md` for it first, because the decisions and known limits are in there. Phase numbers in code comments and in the older parts of `6 API notes.md` mean the phases of 1.0.0.
+4. If a finished phase is missing from the code, stop and say so.
 
 ## While coding
 
@@ -14,6 +15,8 @@
 - Use the framework. If it is missing something, extend it there and not inside one feature.
 - Check class and method names against the real 1.21.11 code. Do not guess from older versions. `6 API notes.md` explains how.
 - Vanilla sounds only. No new blocks, items, entities or synced registries.
+- A world, a `client.json` and a preset from an older version must always load. Raise `Handshake.PROTOCOL` when a payload changes.
+- There are other mods and plugins with ideas from the Unstable SMP. Do not copy their code. Most of them do not allow it.
 - Do not weaken a server side check to make something easier.
 - No em dashes in code, comments, UI text, docs or commits.
 

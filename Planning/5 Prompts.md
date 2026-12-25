@@ -1,483 +1,414 @@
 # Prompts
 
-One per chat, in order. Pick the model and effort level shown at the top of the prompt before you send it.
+Update 1.1.0. One per chat, in order. Pick the model and effort level shown at the top of the prompt before you send it.
 
 Each chat ends by pasting the next prompt with `PREVIOUS_BRANCH` filled in. If you copy one from this file yourself, replace `PREVIOUS_BRANCH` with the branch the last chat pushed. It is written in `7 Progress.md`.
 
-## Phase 1: Foundation
+## Phase 1: Items, ability items and recipes
 
 ```text
 Model: Claude Opus 5.6
 Effort: high
-Previous branch: claude/funny-ritchie-cy456y
+Previous branch: PREVIOUS_BRANCH
 
-My Minecraft UUID: (paste it here, or leave this as it is)
+My Minecraft UUID, to make me the owner on a real server: (paste it here, or leave this as it is)
 
-Code Phase 1 of the Omen mod: Foundation.
+Code Phase 1 of update 1.1.0 of the Omen mod: Items, ability items and recipes.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
 
 Build all of these fully, as described in "1 Features.md":
-- CORE-01 One jar and client mode
-- CORE-02 Owner
-- CORE-03 Roles and permissions
-- CORE-04 Access by level
-- CORE-05 Use or edit
-- CORE-06 Lockdown
-- CORE-07 Reset to defaults
-- CORE-08 Debuffs
-- CORE-09 Cooldowns, charges and costs per role
-- CORE-10 Panic button
-- CORE-11 Audit log
-- CORE-12 Admins get everything
-- ROL-02 Priority and inheritance
+- ITM-01 Omen items
+- ITM-02 Ability items
+- ITM-03 Custom recipes
 
 Focus:
-- Remove the template example mixins and texts. Fill in fabric.mod.json with real name, description and author ForsakenBlank.
-- Build data, setting, permission, feature, command, net and log packages as described in the architecture.
-- Owner UUID goes in core/OwnerIds. If none was given, leave it empty with a clear log warning, and rely on the singleplayer host and console being owner.
-- Role priority and inheritance (ROL-02) is part of the permission engine now. Its UI comes later.
-- Everything must be usable by command, because there is no UI yet.
+- Build one items package for everything that is a vanilla item with hidden data. Super weapons, the Totem of Null, task books and shop items all use it later, so make that easy.
+- Custom recipes are put in next to the ones of Minecraft and are never written to a data pack. They have to stay after /reload, and go through the checks of RUL-05 to RUL-08.
+- The Admin tab gets about 15 more tools in this update. Sort it into sections with headings, as described under UI in the architecture.
+- If a UUID was given in the prompt, put it in core/OwnerIds.java. It was never filled in during 1.0.0.
 
 Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
 
 When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 2 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
 ```
 
-## Phase 2: Interface, Home and Console
+## Phase 2: Super weapons
 
 ```text
 Model: Claude Opus 5.6
 Effort: high
 Previous branch: PREVIOUS_BRANCH
 
-Code Phase 2 of the Omen mod: Interface, Home and Console.
+Code Phase 2 of update 1.1.0 of the Omen mod: Super weapons.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
 
 Build all of these fully, as described in "1 Features.md":
-- UI-01 Omen screen
-- UI-02 Home and pins
-- UI-03 Pin settings
-- UI-04 Create a command pin
-- UI-05 Name and icon
-- UI-06 Console
-- UI-07 Mini command line
+- SWP-01 Super weapons
+- SWP-02 Orbital strike cannons
+- SWP-03 Wither skull cannon
 
 Focus:
-- Make the Omen widget set and theme class first. Every later screen uses them.
-- Home: pins, drag, auto organise, both right click menus, pin settings, ask each time popup, name and icon picker.
-- Console tab, mini command line on Home and on the HUD.
-- A simple HUD strip in a fixed spot for active abilities and cooldowns. The HUD editor in phase 15 makes it movable.
-- Abilities and Traits tabs list whatever is registered, so they are nearly empty until phase 4. Pins for commands must work now.
+- Build the shared part (SWP-01) first. Phase 4 and phase 8 only add new kinds to it, so a new weapon should be one small class with its settings.
+- A target can be further away than where the world ticks. Keep its chunks active until everything has landed, and let go of them again.
+- Speed matters most here. Make explosives in batches with the server limit, and never drop hundreds of items.
+- Ceasefire, panic, a server stop and a crash must leave no TNT or skulls behind.
+- SWP-04 and SWP-05 come in phase 4, and SWP-06 in phase 8. Do not show them before.
 
 Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
 
 When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 3 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
 ```
 
-## Phase 3: Settings and Admin pages
+## Phase 3: Null members and how they fight
 
 ```text
 Model: Claude Opus 5.6
-Effort: high
+Effort: xhigh
 Previous branch: PREVIOUS_BRANCH
 
-Code Phase 3 of the Omen mod: Settings and Admin pages.
+Name of a Minecraft account with a completely black skin: (paste it here, or leave this as it is)
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder, starting with "4 Rules for every chat.md", and follow those rules.
+Code Phase 3 of update 1.1.0 of the Omen mod: Null members and how they fight.
+
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
 
 Build all of these fully, as described in "1 Features.md":
-- CORE-03 Roles and permissions (UI part)
-- CORE-04 Access by level (UI part)
-- CORE-05 Use or edit (UI part)
-- CORE-06 Lockdown (UI part)
-- CORE-07 Reset to defaults (UI part)
-- CORE-08 Debuffs (UI part)
-- CORE-11 Audit log (UI part)
-- RUL-02 Max hearts
-- RUL-15 Settings presets
+- NUL-01 Null members
+- NUL-02 Gear
+- NUL-03 Soldiers
+- NUL-04 Commanders
 
 Focus:
-- Settings pages are made from the setting definitions, with reset per setting, group, page and everything.
-- Admin pages: Players, Roles, Access (per level tick boxes and use or edit), Lockdown, Audit log, Admin console.
-- Debuff editor widget that every feature reuses.
-- Presets with file export and import, and the Max hearts rule.
+- Bots only walk straight ahead now. Give them real path finding and a shared fight brain in bot, as described in the architecture. Decoys and test dummies keep working the way they do.
+- Build the brain in small parts: senses, target, moving, attacking, items and team play. The settings for how good someone is only change numbers in it.
+- Commanders have to feel clearly better than soldiers, and not only have more health or damage.
+- 50 of them at once must not make the server slow. Spread thinking over ticks and share paths.
+- The horn, rod, orders and totem come in phase 4. For now they are spawned from the Null page and with /omen null spawn, and obey whoever spawned them: follow, and attack who their leader attacks.
+- If the prompt has an account name for the black skin, make it the default of that setting.
 
 Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
 
 When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 4 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
 ```
 
-## Phase 4: Cloak, Disguise and identity
+## Phase 4: The Null army
 
 ```text
 Model: Claude Opus 5.6
-Effort: xhigh
+Effort: high
 Previous branch: PREVIOUS_BRANCH
 
-Code Phase 4 of the Omen mod: Cloak, Disguise and identity.
+Code Phase 4 of update 1.1.0 of the Omen mod: The Null army.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
 
 Build all of these fully, as described in "1 Features.md":
-- ABL-01 Cloak
-- ABL-03 Disguise
-- ABL-05 Silent Step
-- RUL-13 Name tags and tab list
+- SWP-04 Null horn
+- SWP-05 Null rod
+- NUL-05 Null horn
+- NUL-06 Null rod
+- NUL-07 Orders
+- NUL-08 Totem of Null
+- NUL-09 When a null member dies
+- NUL-10 Null raid
+- NUL-11 Null disguise, nickname and skin
 
 Focus:
-- Build IdentityService first, then Cloak, Disguise, Silent Step and the name tag and tab list controls on top of it.
-- Cloak 3 has the most ways to leak: tab list, chat sender, death messages, sounds, particles, containers, tripwires, plates, sculk, mob targeting, command suggestions, projectiles, item pickup and join or leave messages. Go through all of them.
-- Every way of leaving a cloak or disguise must leave the player fully normal, including relogging and crashing.
+- The horn and the rod are super weapons of phase 2 that call the bots of phase 3.
+- Who leads whom is decided in one place: the carrier of the newest Totem of Null, otherwise whoever called them, and nobody during a raid.
+- Think through every way to lose the totem: dropping it, dying, a chest, a trade, leaving the server, /clear, a snapshot, inventory view and the void.
+- Null disguise, nickname and skin go through IdentityService and need a look at every way a name can leak, like in phase 4 of 1.0.0.
 
 Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
 
 When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 5 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
 ```
 
-## Phase 5: Movement
+## Phase 5: New abilities and traits
 
 ```text
-Model: Claude Opus 5.6
+Model: Claude Sonnet 5.6
 Effort: high
 Previous branch: PREVIOUS_BRANCH
 
-Code Phase 5 of the Omen mod: Movement.
+Code Phase 5 of update 1.1.0 of the Omen mod: New abilities and traits.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
 
 Build all of these fully, as described in "1 Features.md":
-- ABL-09 Blink
-- ABL-10 Swap
-- TRT-01 Double jump
-- TRT-02 Dash
-- TRT-04 Wall Climb
-- TRT-05 Water Walker
+- ABL-12 Size Shift
+- ABL-16 Silence
+- ABL-17 Mimic
+- ABL-20 Recall Mark
+- TRT-12 Long Reach
+- TRT-13 Iron Stomach
+- TRT-14 Night Creature
+- TRT-15 Lucky
 
 Focus:
-- Movement runs on both sides: the client moves, the server checks and allows it. Keep it smooth with high ping.
-- Stop vanilla from kicking or rubber banding players for allowed Omen movement, only while it is active.
-- Leave a clean way for the phase 12 cheat flags to know when movement came from Omen.
+- Everything runs on the server. Only build what the framework does not do already.
+- New damage changes go in the fixed order in the architecture, inside combat/Combat.
+- Silence is asked in the activation path next to lockdown and freeze, so that ability items are covered too.
+- Mimic gives a trait for a time without changing what the player saved or may use.
 
 Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
 
 When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 6 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
 ```
 
-## Phase 6: Combat and survival
+## Phase 6: Smoke, shields and traps
 
 ```text
-Model: Claude Sonnet 5.6
+Model: Claude Opus 5.6
 Effort: high
 Previous branch: PREVIOUS_BRANCH
 
-Code Phase 6 of the Omen mod: Combat and survival.
+Code Phase 6 of update 1.1.0 of the Omen mod: Smoke, shields and traps.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
 
 Build all of these fully, as described in "1 Features.md":
-- ABL-11 Freeze Touch
-- TRT-03 Health
-- TRT-06 Lifesteal
-- TRT-07 Second Wind
-- TRT-08 Berserk
-- TRT-09 Elemental Affinity
-- TRT-10 Scavenger
-- TRT-11 Item Magnet
+- ABL-14 Smoke Bomb
+- ABL-15 Bubble Shield
+- ABL-18 Mob Command
+- ABL-19 Trap Rune
 
 Focus:
-- All effects run on the server.
-- Damage changes must work with each other in a fixed order: Berserk, then damage, then Lifesteal, then Second Wind.
-- Health and Lifesteal must respect Max hearts.
+- All four are about an area. Build one shared way to keep areas in a world with an owner, a level and an end, that is quick to ask.
+- Bubble Shield has to stop everything that can do damage from outside: hits, arrows, potions, explosions, fire charges, breath, super weapons and null members.
+- A trap rune and what is inside smoke are secrets. Never send them to a game that may not know them.
 
 Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
 
 When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 7 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
 ```
 
-## Phase 7: Storage and utility
-
-```text
-Model: Claude Opus 5.6
-Effort: high
-Previous branch: PREVIOUS_BRANCH
-
-Code Phase 7 of the Omen mod: Storage and utility.
-
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder, starting with "4 Rules for every chat.md", and follow those rules.
-
-Build all of these fully, as described in "1 Features.md":
-- UTL-01 Void chest
-- UTL-02 Void chest extras
-- UTL-03 Portable stations
-- UTL-04 Inventory view
-- UTL-05 Homes
-- RUL-03 Ender Chest size
-
-Focus:
-- Losing or duplicating items is the worst thing that can go wrong here. Think through two viewers, disconnects, death with a screen open, crashes and full inventories.
-- Void chest and its extras, Ender Chest size, portable stations, inventory view with offline players, homes.
-
-Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
-
-When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 8 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
-```
-
-## Phase 8: Bots and information abilities
-
-```text
-Model: Claude Opus 5.6
-Effort: high
-Previous branch: PREVIOUS_BRANCH
-
-Code Phase 8 of the Omen mod: Bots and information abilities.
-
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder, starting with "4 Rules for every chat.md", and follow those rules.
-
-Build all of these fully, as described in "1 Features.md":
-- ABL-02 X-Sense
-- ABL-04 Decoy
-- ABL-06 Tracker
-- ABL-07 Footprints
-- ABL-08 Eavesdrop
-- TST-01 Test dummy
-
-Focus:
-- Bundle Carpet inside the jar behind BotService and include its licence. Pin the exact version that supports 1.21.11.
-- Decoy, test dummy with its own admin UI page, X-Sense, Tracker, Footprints, Eavesdrop.
-- The server decides what these abilities reveal. Cloak 3 users must stay hidden.
-
-Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
-
-When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 9 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
-```
-
-## Phase 9: Lives, death and messages
-
-```text
-Model: Claude Sonnet 5.6
-Effort: high
-Previous branch: PREVIOUS_BRANCH
-
-Code Phase 9 of the Omen mod: Lives, death and messages.
-
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder, starting with "4 Rules for every chat.md", and follow those rules.
-
-Build all of these fully, as described in "1 Features.md":
-- LIF-01 Lives
-- LIF-02 Life colours
-- LIF-03 Gift a life
-- LIF-04 Out of lives
-- LIF-05 Life and health log
-- RUL-01 Lives per player
-- RUL-12 Death and join messages
-- RUL-17 Message distance
-
-Focus:
-- Lives, colours, gifting, out of lives rules, the log with undo and reveal, death and join messages, message distance.
-- Names and colours go through IdentityService. Chat from hidden players must stay hidden at every distance.
-
-Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
-
-When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 10 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
-```
-
-## Phase 10: Spectating and replay
-
-```text
-Model: Claude Opus 5.6
-Effort: high
-Previous branch: PREVIOUS_BRANCH
-
-Code Phase 10 of the Omen mod: Spectating and replay.
-
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder, starting with "4 Rules for every chat.md", and follow those rules.
-
-Build all of these fully, as described in "1 Features.md":
-- SPC-01 Spectate
-- SPC-02 Spectator overlay
-- SPC-03 Spectator restrictions
-- SPC-04 Death replay
-
-Focus:
-- Spectate command, player list, next and previous, overlay, restrictions, death replay.
-- Teams come in phase 14, so SPC-03 gets everything except the teammates only option now. Keep the check easy to extend.
-- Handle the watched player changing dimension, dying, leaving or cloaking. Put the viewer back exactly as they were.
-- The replay ghost is only visible to the person watching it.
-
-Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
-
-When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 11 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
-```
-
-## Phase 11: World rules
-
-```text
-Model: Claude Opus 5.6
-Effort: high
-Previous branch: PREVIOUS_BRANCH
-
-Code Phase 11 of the Omen mod: World rules.
-
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder, starting with "4 Rules for every chat.md", and follow those rules.
-
-Build all of these fully, as described in "1 Features.md":
-- RUL-04 Vanilla mechanics
-- RUL-05 Mace limit and tracker
-- RUL-06 Item limits
-- RUL-07 Enchantment caps
-- RUL-08 Recipe control
-- RUL-09 Dimension locks
-- RUL-10 Grace period
-- RUL-11 World border
-- RUL-14 Sleep, time and weather
-- RUL-16 Commands and cheats
-
-Focus:
-- Vanilla mechanics, mace limit and tracker, item limits, enchantment caps, recipe control, dimension locks, grace period, world border, sleep and time, command toggles.
-- The mace tracker gives each mace a hidden ID and remembers where it was last seen, because unloaded chunks cannot be searched. Maces from before the mod count once they are seen. Say this in the UI.
-- Item limits and recipe rules must also cover crafters, shift click, hoppers into players, bundles and shulker boxes.
-
-Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
-
-When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 12 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
-```
-
-## Phase 12: Moderation
-
-```text
-Model: Claude Opus 5.6
-Effort: high
-Previous branch: PREVIOUS_BRANCH
-
-Code Phase 12 of the Omen mod: Moderation.
-
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder, starting with "4 Rules for every chat.md", and follow those rules.
-
-Build all of these fully, as described in "1 Features.md":
-- MOD-01 Freeze player
-- MOD-02 Block and chest logs
-- MOD-03 Rollback
-- MOD-04 Cheat flags
-- MOD-05 Warn, mute, kick, ban
-- MOD-06 Admin chat
-
-Focus:
-- Freeze, block and chest logs, inspect popup, rollback, cheat flags, punishments with history, admin chat.
-- Logging and searching never run on the server thread. Rollback works in small batches.
-- Cheat flags ignore Omen movement and server lag, and only ever alert.
-
-Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
-
-When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 13 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
-```
-
-## Phase 13: Role extras
-
-```text
-Model: Claude Sonnet 5.6
-Effort: high
-Previous branch: PREVIOUS_BRANCH
-
-Code Phase 13 of the Omen mod: Role extras.
-
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder, starting with "4 Rules for every chat.md", and follow those rules.
-
-Build all of these fully, as described in "1 Features.md":
-- CORE-09 Cooldowns, charges and costs per role (UI part)
-- ROL-01 Temporary permissions
-- ROL-02 Priority and inheritance (UI part)
-- ROL-03 Preview as player
-- ROL-04 Loadouts
-
-Focus:
-- Temporary permissions, UI for priority and inheritance, preview as player, loadouts, and the UI for cooldowns, charges and costs per role.
-
-Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
-
-When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 14 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
-```
-
-## Phase 14: Event tools
-
-```text
-Model: Claude Opus 5.6
-Effort: high
-Previous branch: PREVIOUS_BRANCH
-
-Code Phase 14 of the Omen mod: Event tools.
-
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder, starting with "4 Rules for every chat.md", and follow those rules.
-
-Build all of these fully, as described in "1 Features.md":
-- EVT-01 Teams
-- EVT-02 Arena regions
-- EVT-03 Arena reset
-- EVT-04 Countdowns and titles
-- EVT-05 Scoreboard and timer
-- EVT-06 Random role draw
-- EVT-07 Inventory save and restore
-- EVT-08 Polls
-
-Focus:
-- Teams, arenas and their rules, arena reset, countdowns and titles, sidebar, role draw, inventory snapshots, polls.
-- Add the arena rule check to the ability activation path.
-- Add the teammates only option to the spectator restrictions from phase 10 (SPC-03), now that teams exist.
-- Snapshots must survive a crash in the middle of an event, and must not be restorable twice.
-
-Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
-
-When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 15 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
-```
-
-## Phase 15: Interface extras
-
-```text
-Model: Claude Opus 5.6
-Effort: high
-Previous branch: PREVIOUS_BRANCH
-
-Code Phase 15 of the Omen mod: Interface extras.
-
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder, starting with "4 Rules for every chat.md", and follow those rules.
-
-Build all of these fully, as described in "1 Features.md":
-- UI-08 Search bar
-- UI-09 Custom keybinds
-- UI-10 HUD editor
-- UI-11 Home layouts
-- UI-12 Folders
-- UI-13 Macros
-- UI-14 Themes
-- UI-15 Recent and favourites
-- UI-16 Debug overlay
-
-Focus:
-- Search bar, keybinds, HUD editor, Home layouts, folders, macros, themes, recent and favourites, debug overlay.
-- Old client files from earlier phases must still load.
-
-Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
-
-When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 16 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
-```
-
-## Phase 16: Final pass and 1.0.0
+## Phase 7: Possess
 
 ```text
 Model: Claude Opus 5.6
 Effort: xhigh
 Previous branch: PREVIOUS_BRANCH
 
-Code Phase 16 of the Omen mod: Final pass and 1.0.0.
+Code Phase 7 of update 1.1.0 of the Omen mod: Possess.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+
+Build all of these fully, as described in "1 Features.md":
+- ABL-13 Possess
 
 Focus:
-- No new features. Go through every ID in 1 Features.md and compare its full text with the code. Fix anything missing or different.
+- Moving has to feel smooth with a high ping, and the server still decides everything. Look at how movement and features/spectate do it before choosing a way.
+- Every way out must put the player back normally: the mob dies, explodes, unloads, changes dimension or gets a name tag, and the player leaves, is panicked, locked down, frozen or the server crashes.
+- Nobody else may see that a mob is possessed, except admins who see hidden players.
+
+Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
+
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 8 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+```
+
+## Phase 8: More super weapons
+
+Tick what you want in `9 Super weapon checklist.md` first, and commit it to the branch that is in the prompt.
+
+```text
+Model: Claude Opus 5.6
+Effort: high
+Previous branch: PREVIOUS_BRANCH
+
+I have ticked the extra super weapons that I want in "9 Super weapon checklist.md" on the previous branch.
+
+Code Phase 8 of update 1.1.0 of the Omen mod: More super weapons.
+
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+
+Build everything that is ticked in "9 Super weapon checklist.md" fully (SWP-06).
+
+Focus:
+- Read 9 Super weapon checklist.md first. Only build what is ticked, and follow the notes next to it.
+- If nothing is ticked, do not build anything. Write in 7 Progress.md that the phase was skipped, push, and paste the next prompt.
+- Before coding, add every ticked idea to 1 Features.md with an ID (SWP-07 and up, or NUL-12 and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
+- If there is more than fits in one chat, build a good part of it completely, leave the rest ticked, and paste this same Phase 8 prompt again with the new branch.
+
+Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
+
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 9 prompt (or this Phase 8 prompt again, if something ticked is not built yet) from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+```
+
+## Phase 9: Loot and mobs
+
+```text
+Model: Claude Sonnet 5.6
+Effort: high
+Previous branch: PREVIOUS_BRANCH
+
+Code Phase 9 of update 1.1.0 of the Omen mod: Loot and mobs.
+
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+
+Build all of these fully, as described in "1 Features.md":
+- WLD-01 Loot editor
+- WLD-02 Mob tuning
+
+Focus:
+- Drops are changed at the moment they are made, so nothing has to be reloaded. Tables inside other tables must not count twice.
+- Mob tuning uses modifiers that are not saved, so that mobs are normal without Omen.
+- Both pages work for every mob of the game from one list, without a list written by hand.
+
+Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
+
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 10 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+```
+
+## Phase 10: Profiles, leaderboards, pings and trades
+
+```text
+Model: Claude Opus 5.6
+Effort: high
+Previous branch: PREVIOUS_BRANCH
+
+Code Phase 10 of update 1.1.0 of the Omen mod: Profiles, leaderboards, pings and trades.
+
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+
+Build all of these fully, as described in "1 Features.md":
+- SOC-01 Player profile page
+- SOC-02 Leaderboards
+- SOC-03 Ping marker
+- SOC-04 Safe trade screen
+
+Focus:
+- Build one stats package that counts everything. Leaderboards, profiles and later the event builder all read it.
+- The trade screen is about items, so read how the Void chest and team chest are saved first. Think through both players leaving, dying and crashing at every moment.
+- Pings, profiles and leaderboards must never tell anything about a hidden player.
+
+Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
+
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 11 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+```
+
+## Phase 11: Shops, bounties and NPCs
+
+```text
+Model: Claude Opus 5.6
+Effort: high
+Previous branch: PREVIOUS_BRANCH
+
+Code Phase 11 of update 1.1.0 of the Omen mod: Shops, bounties and NPCs.
+
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+
+Build all of these fully, as described in "1 Features.md":
+- WLD-03 NPCs
+- EVT-13 Points shop
+- EVT-14 Bounties
+
+Focus:
+- Items and points must never be lost or doubled. Take the price and give what was bought in the same moment, and save both together.
+- The items of a bounty belong to nobody until it is over. Keep them like the pages of the Void chest.
+- NPCs are mannequins that Omen makes again at every start and that are never saved in the world.
+- An NPC that runs commands as the server is dangerous, so check who sets it, and never put what a player typed in the command.
+
+Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
+
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 12 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+```
+
+## Phase 12: Sessions, boogeyman and secret tasks
+
+```text
+Model: Claude Opus 5.6
+Effort: high
+Previous branch: PREVIOUS_BRANCH
+
+Code Phase 12 of update 1.1.0 of the Omen mod: Sessions, boogeyman and secret tasks.
+
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+
+Build all of these fully, as described in "1 Features.md":
+- EVT-10 Session manager
+- EVT-11 Boogeyman
+- EVT-12 Secret tasks
+
+Focus:
+- The three work together but also alone. The boogeyman and tasks ask the session when it ends, and have their own end without one.
+- Everything that is secret is only ever sent to the player it is for, and to a host who pressed Show.
+- All of it goes on after a restart: the time left, who is boogeyman, and every task with how far it is.
+- Every check of a task that Omen does itself is one small class, so that more can be added later.
+
+Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
+
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 13 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+```
+
+## Phase 13: Event builder
+
+```text
+Model: Claude Opus 5.6
+Effort: xhigh
+Previous branch: PREVIOUS_BRANCH
+
+Code Phase 13 of update 1.1.0 of the Omen mod: Event builder.
+
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+
+Build all of these fully, as described in "1 Features.md":
+- EVT-09 Event builder
+
+Focus:
+- A step only calls what is there already, such as snapshots, teams, arenas, titles, null raids and tasks. Nothing is built a second time.
+- Remember everything that an event changed before changing it, and save that first. Stop, a crash and a finished event all go through the same way back.
+- The editor has to stay easy: a list of steps, one popup for each step, and a clear message for whatever is missing.
+
+Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
+
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 14 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+```
+
+## Phase 14: Maintenance and first time guide
+
+```text
+Model: Claude Opus 5.6
+Effort: high
+Previous branch: PREVIOUS_BRANCH
+
+Code Phase 14 of update 1.1.0 of the Omen mod: Maintenance and first time guide.
+
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+
+Build all of these fully, as described in "1 Features.md":
+- RUL-18 Maintenance mode
+- UI-17 First time guide
+
+Focus:
+- The guide comes this late so that it can explain every page. Write the texts for all pages of 1.0.0 and 1.1.0, short and plain.
+- A step points at a part of the screen by name and not by its place, so that it stays right with every window size and GUI scale.
+- Maintenance is asked before anyone is told that a player joins.
+
+Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
+
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 15 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+```
+
+## Phase 15: Final pass and 1.1.0
+
+```text
+Model: Claude Opus 5.6
+Effort: xhigh
+Previous branch: PREVIOUS_BRANCH
+
+Code Phase 15 of update 1.1.0 of the Omen mod: Final pass and 1.1.0.
+
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+
+Focus:
+- No new features. Go through every ID in 1 Features.md that is marked with 1.1.0 and compare its full text with the code. Fix anything missing or different. Check that the features of 1.0.0 were not broken by it.
 - Check that every setting resets, every ability ends cleanly, every payload is checked on the server, and everything behaves without Omen on the client.
-- Look for lost or duplicated items, leaks of hidden players, slow tick code and leftover files.
-- Write a proper README.md for the repo with install steps, commands and default keys. Set the version to 1.0.0.
+- Look for lost or duplicated items, leaks of hidden players, secrets that are sent to the wrong game, explosives and bots that stay behind, slow tick code and leftover files.
+- A world and a client.json from 1.0.0 must load without losing anything.
+- Bring README.md in the root up to date with the new features, commands and keys. Set the version to 1.1.0.
 
 Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
 
@@ -486,25 +417,25 @@ When you are done: update "7 Progress.md" and "6 API notes.md", commit and push 
 
 ## Plan the next update
 
-Tick what you want in `8 Next update checklist.md` first.
+Tick what you want in `8 Next update checklist.md` first, and commit it to the branch that is in the prompt.
 
 ```text
 Model: Claude Opus 5.6
 Effort: high
 Previous branch: PREVIOUS_BRANCH
 
-Plan the next update of the Omen mod. Version 1.0.0 is finished. Do not write any mod code in this chat.
+Plan the next update of the Omen mod. Version 1.1.0 is finished. Do not write any mod code in this chat.
 
-First fetch the previous branch above and merge it into your own branch. Then read everything in the Planning folder and look through the code.
+First fetch the previous branch above and merge it into your own branch. Then read everything in the Planning folder and look through the code. In the Archive folder, only read what you need.
 
 I have ticked what I want in "8 Next update checklist.md". If nothing is ticked, stop and ask me to tick some first.
 
 - Follow any notes I wrote next to the ideas.
-- Move 1.0.0's roadmap, prompts and progress into "Planning/Archive/1.0.0/".
-- Add every ticked idea to "1 Features.md" with an ID, full behaviour and a phase. Drop the ones I did not tick.
+- Move 1.1.0's roadmap, prompts, progress, ticked checklist and "9 Super weapon checklist.md" into "Planning/Archive/1.1.0/".
+- Add every ticked idea to "1 Features.md" with an ID, full behaviour and a phase. Drop the ones I did not tick. Mark what is finished as 1.1.0 without a phase.
 - Update the architecture where the new features need it.
 - Write a new roadmap, progress file and prompts file in the same style, one prompt per phase, each with a model and effort level.
-- Replace the checklist with a new one full of fresh ideas for the update after this one. Do not repeat anything I left unticked.
+- Replace the checklist with a new one full of fresh ideas for the update after this one. Do not repeat anything I left unticked, also not from the checklists in the Archive folder.
 
 No testing please, I will test the mod.
 

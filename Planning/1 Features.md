@@ -1,6 +1,11 @@
 # Features
 
-Every feature that will be in Omen 1.0.0. The number in brackets is the phase that builds it.
+Every feature of Omen. The text in brackets says where it comes from:
+
+- **(1.0.0)** is finished and in the mod already.
+- **(1.1.0, phase 3)** is new in the next update, and phase 3 of `3 Roadmap.md` builds it.
+
+The new ones are at the bottom, under "New in 1.1.0".
 
 **(Client)** means the player using it needs Omen on their own game.
 
@@ -12,146 +17,396 @@ Every feature that will be in Omen 1.0.0. The number in brackets is the phase th
 
 ## CORE: Foundation
 
-- **CORE-01 One jar and client mode (1).** The same jar runs on a server, a client and in singleplayer. When a player joins, the server and client tell each other their Omen version. Server setting `client mode`: *Everyone needs Omen* kicks players without it and explains why. *Optional* lets them join, lets them use commands they are permitted to, and refuses client only features with a clear message.
-- **CORE-02 Owner (1).** The owner is one UUID in the code. The owner always has every permission and level, and cannot be locked down, frozen, banned or edited by anyone else. The singleplayer host and the server console count as owner.
-- **CORE-03 Roles and permissions (1, UI in 3).** Create, rename, colour and delete roles, and add people to them. Every feature, settings page and admin tool has its own permission. The owner can give others the right to manage roles. Nobody can grant something they do not have themselves.
-- **CORE-04 Access by level (1, UI in 3).** Levels are picked separately, so a role can have level 2 only, levels 1 and 3, or all of them.
-- **CORE-05 Use or edit (1, UI in 3).** For each feature, choose whether the person can only use it, or can also change its settings for themselves.
-- **CORE-06 Lockdown (1, UI in 3).** Instantly stops a chosen player from using anything in Omen and turns off everything they have active. Stays on through relogging until removed.
-- **CORE-07 Reset to defaults (1, UI in 3).** Every setting has a reset button. So does every group, page, feature, and the whole settings page. Group resets and larger ask for confirmation.
-- **CORE-08 Debuffs (1, UI in 3).** Any ability or trait can have one or more debuffs, off by default. Types: hunger points, health, XP, items, or any potion effect including positive ones, with strength and duration. Each one can happen on use, every second while active, or when it ends.
-- **CORE-09 Cooldowns, charges and costs per role (1, UI in 13).** Each ability can have a cooldown, a time limit, a number of charges that refill, and a cost in XP levels, items or hunger. Every one of them can be different per role or per player.
-- **CORE-10 Panic button (1).** One command turns off every ability for everyone and makes everyone visible again. Optional hold, which keeps abilities disabled until it is released. Needs confirmation in the UI but not as a command.
-- **CORE-11 Audit log (1, UI in 3).** Records every admin command, permission change and settings change, including the owner's: who, when, what it was before and after. Cannot be edited or cleared in game.
-- **CORE-12 Admins get everything (1).** A built in Admin role starts with every feature at every level.
-- **CORE-13 Vanilla sounds (all).** Every sound used is a vanilla one.
-- **CORE-14 Singleplayer (all).** Everything works in singleplayer and on a LAN world wherever it makes sense with one player.
+- **CORE-01 One jar and client mode (1.0.0).** The same jar runs on a server, a client and in singleplayer. When a player joins, the server and client tell each other their Omen version. Server setting `client mode`: *Everyone needs Omen* kicks players without it and explains why. *Optional* lets them join, lets them use commands they are permitted to, and refuses client only features with a clear message.
+- **CORE-02 Owner (1.0.0).** The owner is one UUID in the code. The owner always has every permission and level, and cannot be locked down, frozen, banned or edited by anyone else. The singleplayer host and the server console count as owner.
+- **CORE-03 Roles and permissions (1.0.0).** Create, rename, colour and delete roles, and add people to them. Every feature, settings page and admin tool has its own permission. The owner can give others the right to manage roles. Nobody can grant something they do not have themselves.
+- **CORE-04 Access by level (1.0.0).** Levels are picked separately, so a role can have level 2 only, levels 1 and 3, or all of them.
+- **CORE-05 Use or edit (1.0.0).** For each feature, choose whether the person can only use it, or can also change its settings for themselves.
+- **CORE-06 Lockdown (1.0.0).** Instantly stops a chosen player from using anything in Omen and turns off everything they have active. Stays on through relogging until removed.
+- **CORE-07 Reset to defaults (1.0.0).** Every setting has a reset button. So does every group, page, feature, and the whole settings page. Group resets and larger ask for confirmation.
+- **CORE-08 Debuffs (1.0.0).** Any ability or trait can have one or more debuffs, off by default. Types: hunger points, health, XP, items, or any potion effect including positive ones, with strength and duration. Each one can happen on use, every second while active, or when it ends.
+- **CORE-09 Cooldowns, charges and costs per role (1.0.0).** Each ability can have a cooldown, a time limit, a number of charges that refill, and a cost in XP levels, items or hunger. Every one of them can be different per role or per player.
+- **CORE-10 Panic button (1.0.0).** One command turns off every ability for everyone and makes everyone visible again. Optional hold, which keeps abilities disabled until it is released. Needs confirmation in the UI but not as a command.
+- **CORE-11 Audit log (1.0.0).** Records every admin command, permission change and settings change, including the owner's: who, when, what it was before and after. Cannot be edited or cleared in game.
+- **CORE-12 Admins get everything (1.0.0).** A built in Admin role starts with every feature at every level.
+- **CORE-13 Vanilla sounds (1.0.0).** Every sound used is a vanilla one.
+- **CORE-14 Singleplayer (1.0.0).** Everything works in singleplayer and on a LAN world wherever it makes sense with one player.
 
 ## UI: Interface (Client)
 
-- **UI-01 Omen screen (2).** Opened with a key (default `O`) or `/omen`. Tabs: Home, Console, Abilities, Traits, Server settings, Admin. Tabs a player has no access to are not shown.
-- **UI-02 Home and pins (2).** Pin any tool, ability, trait, command or settings page. Drag to move. Includes an auto organise button.
-- **UI-03 Pin settings (2).** Right click a pin, then Settings, to set its default (for example Cloak 2) or choose "ask me each time", which shows a popup to pick the level or option.
-- **UI-04 Create a command pin (2).** Right click an empty space, then Create new, then Command. Right click it, then Settings, to change the command it runs.
-- **UI-05 Name and icon (2).** Every pin can be renamed and can use any Minecraft item as its icon, chosen from a searchable list. The item is never given to the player.
-- **UI-06 Console (2).** Type a command to run any tool without using the tabs. Shows output history. Includes autocomplete, up arrow history and clear error messages.
-- **UI-07 Mini command line (2).** A small console that can be pinned to any side or corner of Home, and shown on the game HUD.
-- **UI-08 Search bar (15).** Finds any tool, setting, player or page from anywhere in the UI.
-- **UI-09 Custom keybinds (15).** Bind any ability, level, command or macro to a key, including with Ctrl, Shift or Alt.
-- **UI-10 HUD editor (15).** Drag cooldown icons, active ability indicators and the mini command line anywhere on screen, and scale them.
-- **UI-11 Home layouts (15).** Save several pinned layouts such as Admin, Event and Building, and switch between them.
-- **UI-12 Folders (15).** Group pins in a folder with its own name and icon.
-- **UI-13 Macros (15).** A pin that runs several commands in order with delays between them. Stops if the player leaves or presses stop.
-- **UI-14 Themes (15).** Accent colour, transparency and UI scale.
-- **UI-15 Recent and favourites (15).** A strip on Home with the last tools used, plus starred ones.
-- **UI-16 Debug overlay (15).** Shows active abilities, cooldowns, charges, roles, permission levels and current debuffs.
+- **UI-01 Omen screen (1.0.0).** Opened with a key (default `O`) or `/omen`. Tabs: Home, Console, Abilities, Traits, Server settings, Admin. Tabs a player has no access to are not shown.
+- **UI-02 Home and pins (1.0.0).** Pin any tool, ability, trait, command or settings page. Drag to move. Includes an auto organise button.
+- **UI-03 Pin settings (1.0.0).** Right click a pin, then Settings, to set its default (for example Cloak 2) or choose "ask me each time", which shows a popup to pick the level or option.
+- **UI-04 Create a command pin (1.0.0).** Right click an empty space, then Create new, then Command. Right click it, then Settings, to change the command it runs.
+- **UI-05 Name and icon (1.0.0).** Every pin can be renamed and can use any Minecraft item as its icon, chosen from a searchable list. The item is never given to the player.
+- **UI-06 Console (1.0.0).** Type a command to run any tool without using the tabs. Shows output history. Includes autocomplete, up arrow history and clear error messages.
+- **UI-07 Mini command line (1.0.0).** A small console that can be pinned to any side or corner of Home, and shown on the game HUD.
+- **UI-08 Search bar (1.0.0).** Finds any tool, setting, player or page from anywhere in the UI.
+- **UI-09 Custom keybinds (1.0.0).** Bind any ability, level, command or macro to a key, including with Ctrl, Shift or Alt.
+- **UI-10 HUD editor (1.0.0).** Drag cooldown icons, active ability indicators and the mini command line anywhere on screen, and scale them.
+- **UI-11 Home layouts (1.0.0).** Save several pinned layouts such as Admin, Event and Building, and switch between them.
+- **UI-12 Folders (1.0.0).** Group pins in a folder with its own name and icon.
+- **UI-13 Macros (1.0.0).** A pin that runs several commands in order with delays between them. Stops if the player leaves or presses stop.
+- **UI-14 Themes (1.0.0).** Accent colour, transparency and UI scale.
+- **UI-15 Recent and favourites (1.0.0).** A strip on Home with the last tools used, plus starred ones.
+- **UI-16 Debug overlay (1.0.0).** Shows active abilities, cooldowns, charges, roles, permission levels and current debuffs.
 
 ## ABL: Abilities
 
-- **ABL-01 Cloak (4).** `/cloak` toggles. With no level given it uses level 3.
+- **ABL-01 Cloak (1.0.0).** `/cloak` toggles. With no level given it uses level 3.
   - Level 1: the invisibility effect with no particles. Armour still shows, like vanilla.
   - Level 2: also hides armour, held items and all particles, including footstep particles when not crouching. Chests, tripwires and pressure plates still react normally.
   - Level 3: fully invisible. Other players' games are not told the player exists. Containers open for the user with no sound and no lid movement. Tripwires, pressure plates and sculk do not react. Their name in chat, and in the death message when they kill someone, is replaced by 20 random characters from `A-Z`, `a-z` and `_`, new each time.
   - Leaving cloak: level 2 breaks when attacked. Level 3 cannot be hit by players at all, but other damage such as lava, dripstone or falling breaks it. Hitting another player breaks levels 2 and 3. Hitting a mob does not.
   - Admins are not affected by any of the leaving rules. Every rule can be switched per role.
   - Time limits come from CORE-09 and are off by default.
-- **ABL-02 X-Sense (8) (Client).** Outlines nearby players through walls, only for the user. Level 1: 16 blocks, sprinting players only. Level 2: 32 blocks, everyone except crouching players. Level 3: 64 blocks, everyone, coloured by health. Cloak 3 users stay hidden unless a setting says otherwise.
-- **ABL-03 Disguise (4).** Look like a mob or another player. Level 1: passive mobs. Level 2: also hostile mobs. Level 3: also another player's skin and name. Getting hit by a player breaks it at levels 1 and 2. Setting for which mobs are allowed.
-- **ABL-04 Decoy (8).** A fake copy of the user wearing their armour. Level 1 stands still. Level 2 wanders. Level 3 is a Carpet bot that fights badly: it swings, crouches, sometimes crits for a little extra damage, and misses often. Bursts into smoke after a few hits. Settings for duration, how many at once, and health. Its copied items never drop.
-- **ABL-05 Silent Step (4).** No footstep sounds, sprint particles or landing sounds, while staying visible. Level 1: footsteps. Level 2: also sprint particles and landing. Level 3: also sculk sensors and the Warden cannot hear the user.
-- **ABL-06 Tracker (8).** Pick a player and get an arrow pointing at them. Level 1 updates every 60 seconds, level 2 every 10, level 3 is live and shows distance and height. Option for the target to hear a heartbeat. Arrow on the HUD with Omen, action bar text without it. Says so when the target is in another dimension.
-- **ABL-07 Footprints (8).** Particle trails where players walked, only seen by the user. Level 1: last 30 seconds. Level 2: 2 minutes. Level 3: 5 minutes with a colour per player.
-- **ABL-08 Eavesdrop (8).** Place an invisible listener on a block and get the sounds and nearby chat from it. Level 1: 8 blocks, 1 listener. Level 2: 16 blocks, 2 listeners. Level 3: 32 blocks, 4 listeners.
-- **ABL-09 Blink (5).** Teleport the way the user is looking. Level 1: 5 blocks. Level 2: 10. Level 3: 20 and passes through walls up to 2 blocks thick. Enderman sound and portal particles. Never lands inside a block.
-- **ABL-10 Swap (5).** Switch places with the player being looked at. Levels: 10, 25 and 50 blocks. Optional short warning sound for the target.
-- **ABL-11 Freeze Touch (6).** The next hit slows the target and gives the powder snow frost effect. Levels: 2, 4 and 6 seconds.
+- **ABL-02 X-Sense (1.0.0) (Client).** Outlines nearby players through walls, only for the user. Level 1: 16 blocks, sprinting players only. Level 2: 32 blocks, everyone except crouching players. Level 3: 64 blocks, everyone, coloured by health. Cloak 3 users stay hidden unless a setting says otherwise.
+- **ABL-03 Disguise (1.0.0).** Look like a mob or another player. Level 1: passive mobs. Level 2: also hostile mobs. Level 3: also another player's skin and name. Getting hit by a player breaks it at levels 1 and 2. Setting for which mobs are allowed.
+- **ABL-04 Decoy (1.0.0).** A fake copy of the user wearing their armour. Level 1 stands still. Level 2 wanders. Level 3 is a Carpet bot that fights badly: it swings, crouches, sometimes crits for a little extra damage, and misses often. Bursts into smoke after a few hits. Settings for duration, how many at once, and health. Its copied items never drop.
+- **ABL-05 Silent Step (1.0.0).** No footstep sounds, sprint particles or landing sounds, while staying visible. Level 1: footsteps. Level 2: also sprint particles and landing. Level 3: also sculk sensors and the Warden cannot hear the user.
+- **ABL-06 Tracker (1.0.0).** Pick a player and get an arrow pointing at them. Level 1 updates every 60 seconds, level 2 every 10, level 3 is live and shows distance and height. Option for the target to hear a heartbeat. Arrow on the HUD with Omen, action bar text without it. Says so when the target is in another dimension.
+- **ABL-07 Footprints (1.0.0).** Particle trails where players walked, only seen by the user. Level 1: last 30 seconds. Level 2: 2 minutes. Level 3: 5 minutes with a colour per player.
+- **ABL-08 Eavesdrop (1.0.0).** Place an invisible listener on a block and get the sounds and nearby chat from it. Level 1: 8 blocks, 1 listener. Level 2: 16 blocks, 2 listeners. Level 3: 32 blocks, 4 listeners.
+- **ABL-09 Blink (1.0.0).** Teleport the way the user is looking. Level 1: 5 blocks. Level 2: 10. Level 3: 20 and passes through walls up to 2 blocks thick. Enderman sound and portal particles. Never lands inside a block.
+- **ABL-10 Swap (1.0.0).** Switch places with the player being looked at. Levels: 10, 25 and 50 blocks. Optional short warning sound for the target.
+- **ABL-11 Freeze Touch (1.0.0).** The next hit slows the target and gives the powder snow frost effect. Levels: 2, 4 and 6 seconds.
 
 ## TRT: Traits
 
 Traits are built into a person. They are given and edited on that person's access page, or through a role.
 
-- **TRT-01 Double jump (5) (Client).** Settings for number of extra jumps (1 to 100) and jump power. A sound and smoke particles.
-- **TRT-02 Dash (5) (Client).** The same as double jump but forward: number of dashes before landing, dash power, sound and smoke particles. Uses its own key.
-- **TRT-03 Health (6).** Extra or fewer hearts, always on. No debuff option because it is never activated. Never goes above RUL-02.
-- **TRT-04 Wall Climb (5) (Client).** Climb any wall by walking into it. Level 1: 2 seconds. Level 2: 5 seconds. Level 3: no limit, and crouching hangs still. Time refills on the ground.
-- **TRT-05 Water Walker (5) (Client).** Walk on water. Level 3 also walks on lava. Level 1 only works while sprinting, level 2 always. Crouch to sink.
-- **TRT-06 Lifesteal (6).** Heal part of the damage dealt to players: 10%, 20% or 30%. Never above RUL-02.
-- **TRT-07 Second Wind (6).** A hit that would kill leaves half a heart, with a totem style sound. Long cooldown: 10, 7 or 5 minutes. Level 3 adds 4 seconds of speed. Void damage and `/kill` ignore it.
-- **TRT-08 Berserk (6).** More damage at lower health. Settings for the health threshold and the damage multiplier. Defaults: up to 1.2x, 1.35x and 1.5x below half health.
-- **TRT-09 Elemental Affinity (6).** Pick Fire (immune to fire), Water (breathe and swim faster) or Earth (less knockback, mines faster). Admins choose whether players can change it after picking.
-- **TRT-10 Scavenger (6).** Chance of extra drops from mobs and ores: 10%, 20% or 35%. Settings for which drops count. Never doubles container contents, player drops or blocks placed by players.
-- **TRT-11 Item Magnet (6).** Pulls nearby drops and XP. Levels: 4, 8 and 16 blocks. Has a list of items to ignore. Will not take something another player just threw for someone else (2 second wait).
+- **TRT-01 Double jump (1.0.0) (Client).** Settings for number of extra jumps (1 to 100) and jump power. A sound and smoke particles.
+- **TRT-02 Dash (1.0.0) (Client).** The same as double jump but forward: number of dashes before landing, dash power, sound and smoke particles. Uses its own key.
+- **TRT-03 Health (1.0.0).** Extra or fewer hearts, always on. No debuff option because it is never activated. Never goes above RUL-02.
+- **TRT-04 Wall Climb (1.0.0) (Client).** Climb any wall by walking into it. Level 1: 2 seconds. Level 2: 5 seconds. Level 3: no limit, and crouching hangs still. Time refills on the ground.
+- **TRT-05 Water Walker (1.0.0) (Client).** Walk on water. Level 3 also walks on lava. Level 1 only works while sprinting, level 2 always. Crouch to sink.
+- **TRT-06 Lifesteal (1.0.0).** Heal part of the damage dealt to players: 10%, 20% or 30%. Never above RUL-02.
+- **TRT-07 Second Wind (1.0.0).** A hit that would kill leaves half a heart, with a totem style sound. Long cooldown: 10, 7 or 5 minutes. Level 3 adds 4 seconds of speed. Void damage and `/kill` ignore it.
+- **TRT-08 Berserk (1.0.0).** More damage at lower health. Settings for the health threshold and the damage multiplier. Defaults: up to 1.2x, 1.35x and 1.5x below half health.
+- **TRT-09 Elemental Affinity (1.0.0).** Pick Fire (immune to fire), Water (breathe and swim faster) or Earth (less knockback, mines faster). Admins choose whether players can change it after picking.
+- **TRT-10 Scavenger (1.0.0).** Chance of extra drops from mobs and ores: 10%, 20% or 35%. Settings for which drops count. Never doubles container contents, player drops or blocks placed by players.
+- **TRT-11 Item Magnet (1.0.0).** Pulls nearby drops and XP. Levels: 4, 8 and 16 blocks. Has a list of items to ignore. Will not take something another player just threw for someone else (2 second wait).
 
 ## UTL: Utility
 
-- **UTL-01 Void chest (7).** `/voidchest [page]`, page 1 if none given. 54 slots a page, 20 pages by default, 30 at most (fixed). Saved per player and loaded only when opened.
-- **UTL-02 Void chest extras (7).** Rename pages, give each an item icon, search every page for an item, and quick deposit everything that matches what is already stored.
-- **UTL-03 Portable stations (7).** Open a crafting table, anvil, grindstone, stonecutter, smithing table or enchanting table anywhere. Each has its own permission. Settings for whether the player must carry the block, and how many bookshelves the enchanting table counts (0 to 15).
-- **UTL-04 Inventory view (7).** See and edit another player's inventory, armour, offhand and Ender Chest, live. Admins only by default. Works on offline players too. Changes go in the audit log.
-- **UTL-05 Homes (7).** Save named locations and teleport back. Settings for max homes per role, warm up time, and cancel on damage or movement. Blocked for 60 seconds after fighting another player.
+- **UTL-01 Void chest (1.0.0).** `/voidchest [page]`, page 1 if none given. 54 slots a page, 20 pages by default, 30 at most (fixed). Saved per player and loaded only when opened.
+- **UTL-02 Void chest extras (1.0.0).** Rename pages, give each an item icon, search every page for an item, and quick deposit everything that matches what is already stored.
+- **UTL-03 Portable stations (1.0.0).** Open a crafting table, anvil, grindstone, stonecutter, smithing table or enchanting table anywhere. Each has its own permission. Settings for whether the player must carry the block, and how many bookshelves the enchanting table counts (0 to 15).
+- **UTL-04 Inventory view (1.0.0).** See and edit another player's inventory, armour, offhand and Ender Chest, live. Admins only by default. Works on offline players too. Changes go in the audit log.
+- **UTL-05 Homes (1.0.0).** Save named locations and teleport back. Settings for max homes per role, warm up time, and cancel on damage or movement. Blocked for 60 seconds after fighting another player.
 
 ## SPC: Spectating
 
-- **SPC-01 Spectate (10).** `/spectate <player>` watches through their eyes. Next and previous to go through players, and a list to pick from. For now this is a command and a UI button. The big watch party screen is a later update.
-- **SPC-02 Spectator overlay (10) (Client).** Shows the watched player's hearts, hunger, armour, hotbar, lives, active abilities and cooldowns, built from server data.
-- **SPC-03 Spectator restrictions (10).** Stops dead players giving things away. Options to block their chat to living players and limit who they can watch, such as teammates only.
-- **SPC-04 Death replay (10).** Shows the last 10 seconds before a death using a ghost figure. Players see their own, admins see anyone's.
+- **SPC-01 Spectate (1.0.0).** `/spectate <player>` watches through their eyes. Next and previous to go through players, and a list to pick from. For now this is a command and a UI button. The big watch party screen is a later update.
+- **SPC-02 Spectator overlay (1.0.0) (Client).** Shows the watched player's hearts, hunger, armour, hotbar, lives, active abilities and cooldowns, built from server data.
+- **SPC-03 Spectator restrictions (1.0.0).** Stops dead players giving things away. Options to block their chat to living players and limit who they can watch, such as teammates only.
+- **SPC-04 Death replay (1.0.0).** Shows the last 10 seconds before a death using a ghost figure. Players see their own, admins see anyone's.
 
 ## LIF: Lives, death and health
 
-- **LIF-01 Lives (9).** Each player has a set number of lives (default 3). Commands and UI to give, take and set them. Can be switched off entirely.
-- **LIF-02 Life colours (9).** Name colour by lives left: 3 or more green, 2 yellow, 1 red, 0 grey. Editable, in chat, name tag and tab list.
-- **LIF-03 Gift a life (9).** Give a life to another player, with a confirm popup and an announcement. Can be switched off. Cannot give your last life unless a setting allows it.
-- **LIF-04 Out of lives (9).** At zero: spectator, kick, temporary ban with a timer, or ghost mode, where the player can move around and make sounds but not interact.
-- **LIF-05 Life and health log (9).** Every life or max heart gained or lost, who caused it and when, with an undo button for admins. Shows if someone was cloaked or disguised, with a "reveal person" button that is a separate permission.
+- **LIF-01 Lives (1.0.0).** Each player has a set number of lives (default 3). Commands and UI to give, take and set them. Can be switched off entirely.
+- **LIF-02 Life colours (1.0.0).** Name colour by lives left: 3 or more green, 2 yellow, 1 red, 0 grey. Editable, in chat, name tag and tab list.
+- **LIF-03 Gift a life (1.0.0).** Give a life to another player, with a confirm popup and an announcement. Can be switched off. Cannot give your last life unless a setting allows it.
+- **LIF-04 Out of lives (1.0.0).** At zero: spectator, kick, temporary ban with a timer, or ghost mode, where the player can move around and make sounds but not interact.
+- **LIF-05 Life and health log (1.0.0).** Every life or max heart gained or lost, who caused it and when, with an undo button for admins. Shows if someone was cloaked or disguised, with a "reveal person" button that is a separate permission.
 
 ## RUL: Server settings (change the game for everyone)
 
-- **RUL-01 Lives per player (9).** The starting amount for LIF-01.
-- **RUL-02 Max hearts (3).** Nobody can go above this, whatever they get from anywhere.
-- **RUL-03 Ender Chest size (7).** 3 to 6 rows. Making it smaller never deletes items. Hidden rows come back when it is made bigger again.
-- **RUL-04 Vanilla mechanics (11).** Turn off totems, ender pearls, elytra, shields, crystals, anchors, maces or chosen potions.
-- **RUL-05 Mace limit and tracker (11).** Limit how many maces can exist. Crafting one, by hand or in a crafter, is blocked when the limit is reached. Shows how many there are and where each one is: container and coordinates, player inventory, Ender Chest, Void chest, item frame or on the ground.
-- **RUL-06 Item limits (11).** Cap how many of an item one player can carry, such as 8 golden apples. Counts shulker boxes and bundles. Extra items stay on the ground or in the container.
-- **RUL-07 Enchantment caps (11).** Max level per enchantment, lower or higher than vanilla, or ban it. Choose whether existing items are lowered or only new ones.
-- **RUL-08 Recipe control (11).** Turn off any recipe from a searchable list. Crafters obey it too.
-- **RUL-09 Dimension locks (11).** Lock the Nether or End until an admin opens it or until a set date, with countdown announcements.
-- **RUL-10 Grace period (11).** No damage between players for a set time, with a boss bar timer. The text popup at start and end can be turned off.
-- **RUL-11 World border (11).** Set the size, shrink over time, and schedule several stages.
-- **RUL-12 Death and join messages (9).** Hide, edit or disguise them. Hide advancement announcements.
-- **RUL-13 Name tags and tab list (4).** Hide name tags, hide coordinates on the debug screen, make the player list anonymous. Give a person a different name or skin, or leave them off the list. All of it also as commands.
-- **RUL-14 Sleep, time and weather (11).** Percentage needed to skip the night, locked time, locked weather.
-- **RUL-15 Settings presets (3).** Save the whole settings page as a preset such as Event or Normal SMP and switch in one click. Export to and import from a file.
-- **RUL-16 Commands and cheats (11).** Turn cheats on or off, and turn single commands on or off. Mainly for singleplayer, where it can switch cheats without opening to LAN.
-- **RUL-17 Message distance (9).** Chat and death messages only reach players within a range, set in chunks. A second, larger range gets a different editable message, such as "someone was killed nearby", without saying who. Off by default. Chosen roles can hear everything.
+- **RUL-01 Lives per player (1.0.0).** The starting amount for LIF-01.
+- **RUL-02 Max hearts (1.0.0).** Nobody can go above this, whatever they get from anywhere.
+- **RUL-03 Ender Chest size (1.0.0).** 3 to 6 rows. Making it smaller never deletes items. Hidden rows come back when it is made bigger again.
+- **RUL-04 Vanilla mechanics (1.0.0).** Turn off totems, ender pearls, elytra, shields, crystals, anchors, maces or chosen potions.
+- **RUL-05 Mace limit and tracker (1.0.0).** Limit how many maces can exist. Crafting one, by hand or in a crafter, is blocked when the limit is reached. Shows how many there are and where each one is: container and coordinates, player inventory, Ender Chest, Void chest, item frame or on the ground.
+- **RUL-06 Item limits (1.0.0).** Cap how many of an item one player can carry, such as 8 golden apples. Counts shulker boxes and bundles. Extra items stay on the ground or in the container.
+- **RUL-07 Enchantment caps (1.0.0).** Max level per enchantment, lower or higher than vanilla, or ban it. Choose whether existing items are lowered or only new ones.
+- **RUL-08 Recipe control (1.0.0).** Turn off any recipe from a searchable list. Crafters obey it too.
+- **RUL-09 Dimension locks (1.0.0).** Lock the Nether or End until an admin opens it or until a set date, with countdown announcements.
+- **RUL-10 Grace period (1.0.0).** No damage between players for a set time, with a boss bar timer. The text popup at start and end can be turned off.
+- **RUL-11 World border (1.0.0).** Set the size, shrink over time, and schedule several stages.
+- **RUL-12 Death and join messages (1.0.0).** Hide, edit or disguise them. Hide advancement announcements.
+- **RUL-13 Name tags and tab list (1.0.0).** Hide name tags, hide coordinates on the debug screen, make the player list anonymous. Give a person a different name or skin, or leave them off the list. All of it also as commands.
+- **RUL-14 Sleep, time and weather (1.0.0).** Percentage needed to skip the night, locked time, locked weather.
+- **RUL-15 Settings presets (1.0.0).** Save the whole settings page as a preset such as Event or Normal SMP and switch in one click. Export to and import from a file.
+- **RUL-16 Commands and cheats (1.0.0).** Turn cheats on or off, and turn single commands on or off. Mainly for singleplayer, where it can switch cheats without opening to LAN.
+- **RUL-17 Message distance (1.0.0).** Chat and death messages only reach players within a range, set in chunks. A second, larger range gets a different editable message, such as "someone was killed nearby", without saying who. Off by default. Chosen roles can hear everything.
 
 ## MOD: Moderation
 
-- **MOD-01 Freeze player (12).** They cannot move, break, place, use, attack or run commands, and see a message. They also cannot be hurt.
-- **MOD-02 Block and chest logs (12).** Records who placed, broke or took what. Turn on inspect mode, look at a block and use it to open a popup with its history. Filter by player and time.
-- **MOD-03 Rollback (12).** Undo one player's changes in an area over a chosen time. Shows a count to confirm first, and can itself be undone once.
-- **MOD-04 Cheat flags (12).** Flags impossible reach, speed, flight and attack rate. Only tells admins, never punishes. Ignores movement caused by Omen, and pauses when the server is lagging.
-- **MOD-05 Warn, mute, kick, ban (12).** With reasons, durations and a history page per player. Also logged in the admin console.
-- **MOD-06 Admin chat (12).** A private channel for admins and chosen roles.
+- **MOD-01 Freeze player (1.0.0).** They cannot move, break, place, use, attack or run commands, and see a message. They also cannot be hurt.
+- **MOD-02 Block and chest logs (1.0.0).** Records who placed, broke or took what. Turn on inspect mode, look at a block and use it to open a popup with its history. Filter by player and time.
+- **MOD-03 Rollback (1.0.0).** Undo one player's changes in an area over a chosen time. Shows a count to confirm first, and can itself be undone once.
+- **MOD-04 Cheat flags (1.0.0).** Flags impossible reach, speed, flight and attack rate. Only tells admins, never punishes. Ignores movement caused by Omen, and pauses when the server is lagging.
+- **MOD-05 Warn, mute, kick, ban (1.0.0).** With reasons, durations and a history page per player. Also logged in the admin console.
+- **MOD-06 Admin chat (1.0.0).** A private channel for admins and chosen roles.
 
 ## ROL: Role extras
 
-- **ROL-01 Temporary permissions (13).** Give a role or ability for a set time, such as Cloak 2 for 10 minutes. The timer keeps running while they are offline unless a setting pauses it.
-- **ROL-02 Priority and inheritance (1, UI in 13).** Roles stack and higher ones win. A role can copy everything from another. Loops are refused.
-- **ROL-03 Preview as player (13).** See the UI as a chosen player or role would see it. View only, with a banner and an exit button.
-- **ROL-04 Loadouts (13).** Save a set of abilities and traits, then apply it to yourself, a player or a whole role at once. Can be undone.
+- **ROL-01 Temporary permissions (1.0.0).** Give a role or ability for a set time, such as Cloak 2 for 10 minutes. The timer keeps running while they are offline unless a setting pauses it.
+- **ROL-02 Priority and inheritance (1.0.0).** Roles stack and higher ones win. A role can copy everything from another. Loops are refused.
+- **ROL-03 Preview as player (1.0.0).** See the UI as a chosen player or role would see it. View only, with a banner and an exit button.
+- **ROL-04 Loadouts (1.0.0).** Save a set of abilities and traits, then apply it to yourself, a player or a whole role at once. Can be undone.
 
 ## EVT: Event tools
 
-- **EVT-01 Teams (14).** Colours, team chat, friendly fire toggle and a shared team chest.
-- **EVT-02 Arena regions (14).** Select an area and set its rules: building, PvP, which abilities work, entering and leaving. Optional line box around it.
-- **EVT-03 Arena reset (14).** Save an arena and restore it later, including chest contents. Clears dropped items and leftover mobs. Works a bit at a time so the server does not freeze.
-- **EVT-04 Countdowns and titles (14).** Big titles, boss bars, countdowns and sounds for everyone or a chosen group.
-- **EVT-05 Scoreboard and timer (14).** A sidebar with points, lives and time left. Players who are out turn grey but keep their place, such as 1st, 2nd, 3rd.
-- **EVT-06 Random role draw (14).** Secretly give roles such as hunter or traitor, with a private title. The host can see who got what.
-- **EVT-07 Inventory save and restore (14).** Snapshot everyone's inventory, health, hunger, XP, effects and position, and give it back after. Works for players who left in the middle.
-- **EVT-08 Polls (14).** Clickable answers in chat and the UI, with live results.
+- **EVT-01 Teams (1.0.0).** Colours, team chat, friendly fire toggle and a shared team chest.
+- **EVT-02 Arena regions (1.0.0).** Select an area and set its rules: building, PvP, which abilities work, entering and leaving. Optional line box around it.
+- **EVT-03 Arena reset (1.0.0).** Save an arena and restore it later, including chest contents. Clears dropped items and leftover mobs. Works a bit at a time so the server does not freeze.
+- **EVT-04 Countdowns and titles (1.0.0).** Big titles, boss bars, countdowns and sounds for everyone or a chosen group.
+- **EVT-05 Scoreboard and timer (1.0.0).** A sidebar with points, lives and time left. Players who are out turn grey but keep their place, such as 1st, 2nd, 3rd.
+- **EVT-06 Random role draw (1.0.0).** Secretly give roles such as hunter or traitor, with a private title. The host can see who got what.
+- **EVT-07 Inventory save and restore (1.0.0).** Snapshot everyone's inventory, health, hunger, XP, effects and position, and give it back after. Works for players who left in the middle.
+- **EVT-08 Polls (1.0.0).** Clickable answers in chat and the UI, with live results.
 
 ## TST: Test tools
 
-- **TST-01 Test dummy (8).** A Carpet bot that can be hit, or that hits back, for testing alone. Has its own UI: spawn, remove, health, armour, held item, attack rate, follow, and copy a player's gear.
+- **TST-01 Test dummy (1.0.0).** A Carpet bot that can be hit, or that hits back, for testing alone. Has its own UI: spawn, remove, health, armour, held item, attack rate, follow, and copy a player's gear.
+
+---
+
+# New in 1.1.0
+
+## ITM: Items
+
+- **ITM-01 Omen items (1.1.0, phase 1).** Omen can mark any vanilla item with hidden data that says what it does. Ability items, super weapons, the Totem of Null, the task book and shop items are all made this way, so there are still no new items and players without Omen can use them.
+  - Each one has a name, lore, an optional enchantment glint, how many uses are left (or no limit), and who can use it: anyone who holds it (default), or only people with the permission for what is inside.
+  - It cannot be changed, repaired, renamed, combined or used up in an anvil, grindstone, crafting table, smithing table, furnace, crafter, brewing stand or composter, and cannot be placed, eaten or traded to a villager. Its normal vanilla use does not happen.
+  - Uses are kept on the item. When the last one is gone, the item breaks with the vanilla sound.
+  - Admin page and `/omen item`: a list of saved Omen items, make a new one, change it, copy it, and give it to a player or a group. Changing a saved item also changes the ones that already exist, the next time they are used or looked at.
+  - An item whose saved entry was deleted does nothing and says so.
+- **ITM-02 Ability items (1.1.0, phase 1).** Turn any vanilla item into one that activates an ability.
+  - Settings per item: the ability, its level and options (such as the mob for Disguise), whether it is used with right click, left click or both, limited uses (default 1) or infinite, and its own cooldown or the normal one of the ability.
+  - By default the holder does not need the permission for the ability. The item is the permission. A lockdown, freeze, silence, panic hold or arena rule still stops it.
+  - Costs and debuffs of the ability count, with a switch to leave them out.
+  - A refused use never takes a use away. For an ability that stays on, using the item again turns it off and costs nothing.
+- **ITM-03 Custom recipes (1.1.0, phase 1).** Make new recipes with vanilla items.
+  - Kinds: shaped and shapeless crafting, furnace, blast furnace, smoker, campfire and stonecutter.
+  - The result can be any item and amount, with a name, lore and enchantments, or any saved Omen item. An ingredient can be an item, one of several items, or a certain Omen item.
+  - An editor in the UI with a 3x3 grid, item pickers, the cooking time and XP. Also `/omen recipe` with `list`, `create`, `delete`, `on` and `off`, plus `from-hand` for the result.
+  - Optional limit on how often a recipe can be made in total on the server. Off by default. Shows how often it was made, with a reset button.
+  - Works for players without Omen and in crafters. They show in the vanilla recipe book, in RUL-08, and follow RUL-05, RUL-06 and RUL-07.
+  - A new recipe that is the same as an existing one is refused, with the name of the other one.
+
+## SWP: Super weapons
+
+Super weapons are Omen items. A fishing rod is the default for most of them, and any vanilla item can be picked instead. Everything about them is for the server owner to tune, so every number is a setting of the saved weapon and not a global one.
+
+- **SWP-01 Super weapons (1.1.0, phase 2).** The page and rules that all of them share.
+  - Admin page and `/omen weapon`: ready made weapons, plus copy, change, rename, delete and give. A changed copy is a new variation, so there can be many kinds of the same cannon.
+  - Shared settings for each weapon: item, name, lore, uses (default 1, or infinite), cooldown (default 10 seconds), range (default 200 blocks, 500 at most), delay before it hits (default 2 seconds), breaks blocks on or off (on), broken blocks drop items (off), hurts whoever used it (on), hurts their team (off), and whether it needs a permission (off).
+  - It is aimed by looking. The aim goes through air and plants up to the range. Looking at nothing, or at a place that is not loaded, refuses without taking a use.
+  - Warning: a sound and a line of particles over the target during the delay, so people can run. Can be switched off for each weapon. With Omen, whoever aims also sees a circle around the area that will be hit.
+  - Deaths and broken blocks count as done by whoever used it. So kills, bounties, block logs (MOD-02) and rollback (MOD-03) work.
+  - It obeys arenas where building or PvP is off, a grace period, and the world border. A setting has a list of arenas where super weapons never work.
+  - One server setting for the most explosives that may exist at once (default 1000). The rest wait their turn, so the server does not freeze.
+  - **Ceasefire** button and `/omen weapon ceasefire`: stops every weapon and removes everything that is still in the air. The panic button does this too. Everything in the air is also removed when the server stops.
+  - Uses are logged: who, which weapon and where.
+- **SWP-02 Orbital strike cannons (1.1.0, phase 2).** TNT that falls from the sky on the spot that is looked at. Four ready made ones:
+  - **Nuke shot:** rings of TNT that open up while they fall and go off from the middle outwards. Default 10 rings, 40 blocks radius, about 400 TNT.
+  - **Stab shot:** a narrow column that digs straight down to bedrock. Default 1 block wide, 120 TNT.
+  - **Line shot:** a row of TNT that goes off from the shooter towards the target. Default 60 blocks long, 5 wide.
+  - **Scatter shot:** TNT spread at random over an area. Default 25 blocks radius, 80 TNT.
+  - Settings: shape, amount of TNT, number of rings, radius or length, how high it starts, fuse, explosion power (vanilla 4), damage multiplier, fire on or off, and how many ticks lie between two layers.
+- **SWP-03 Wither skull cannon (1.1.0, phase 2).** Fires blue wither skulls.
+  - Settings: rounds in one shot (default 100, at most 1000), rounds per tick, the explosion power of each skull (default 1, up to 10), damage of a direct hit, speed, spread, and the strength and time of the wither effect (default Wither II for 10 seconds).
+  - Two ways to fire: from the sky onto the target (default), or straight from the shooter in the direction they look.
+  - Blue skulls break hard blocks such as obsidian like in vanilla. A switch turns that off.
+- **SWP-04 Null horn (1.1.0, phase 4).** A goat horn that calls null members. See NUL-05.
+- **SWP-05 Null rod (1.1.0, phase 4).** A fishing rod that calls null members with ender pearls from the sky. See NUL-06.
+- **SWP-06 More super weapons (1.1.0, phase 8).** Whatever is ticked in `9 Super weapon checklist.md` when phase 8 starts. That chat gives each one its own ID here with its full behaviour before it codes it. Nothing ticked means that the phase is skipped.
+
+## NUL: Null
+
+Null is an army of fake players with black skins and scrambled names that obeys whoever leads it. The idea comes from the Unstable SMP. They are bots, so everything in "Bots" in `2 Architecture.md` counts for them: they are never saved, never drop their gear, and do not count for lives, teams, polls or sleeping.
+
+- **NUL-01 Null members (1.1.0, phase 3).** Fake players that walk, run, jump, swim, climb ladders and find their way around walls and holes.
+  - Names: random and new each time, 8 to 16 characters from `a-z`, `A-Z` and `_`. Never the name of someone who has played here.
+  - Skin: completely black, with every layer. Players with Omen always see it. For players without Omen, Minecraft only accepts a skin from a real account, so there is a setting for the name of an account with a black skin. Without it, they see a default skin.
+  - Two ranks: soldiers and commanders. Settings for how many commanders come along (default 1 for every 10 soldiers) and the most null members on the server at once (default 50, 200 at most). The page says that many of them cost server speed.
+  - Join and leave messages like real players, on by default. More than 5 at once become one message. Shown in the player list: off by default.
+  - Admin page "Null" and `/omen null`: see who is here and who leads them, spawn, remove one or all, give orders, and every setting on this page.
+- **NUL-02 Gear (1.1.0, phase 3).** What soldiers and commanders wear and carry, edited separately in the UI.
+  - Soldiers by default: full netherite with every useful enchantment at its highest level, and netherite flow trims on all four pieces. A netherite sword, an axe, a shield, golden apples and ender pearls.
+  - Commanders by default: the same, but with a white (quartz) flow trim on the chestplate. They also have a totem and enchanted golden apples.
+  - Every slot can be changed: item, enchantments, trim pattern and trim colour. A button copies what the admin wears and carries.
+  - Settings for how many golden apples, pearls and totems each rank has. Used up means gone until the next call. Their gear never breaks and never drops.
+- **NUL-03 Soldiers (1.1.0, phase 3).** They fight like an average player.
+  - Attack at full charge, go for critical hits by jumping, strafe, sprint towards the target, block with the shield sometimes, eat a golden apple below 40% health, and use the axe against a shield.
+  - They spread out around a target and do not all stand in one line. They do not hurt each other or their leader.
+  - They stay near their leader, come running from further away, and teleport when they are too far or stuck for 5 seconds.
+  - Setting for how good they are: Weak, Normal (default), Strong and Extreme. It decides reaction time, aim, hits per second, how often a critical hit works, and how well they use items.
+- **NUL-04 Commanders (1.1.0, phase 3).** Named `____`, or `____X____` with one random letter in the middle. Extreme by default, and clearly better than soldiers:
+  - Reset sprint for more knockback, keep the best distance, time hits against shields, and switch between sword and axe in the middle of a fight.
+  - Throw ender pearls to catch someone who runs, to get out of holes, and to save themselves from a fall.
+  - Pull back to heal and come back, and use totems.
+  - Lead the soldiers near them: pick one target together, surround it, and cover whoever is healing.
+  - **Stasis:** when their totem pops they vanish with an ender pearl sound, and come back healed after 10 seconds, once for each call. On by default, with settings for the time and how often.
+  - Every rank with a target that is hidden by Cloak 3 loses track of it. They never tell where a hidden player is.
+- **NUL-05 Null horn (1.1.0, phase 4).** Blow the horn, and after 3 seconds null members appear around the user, with dark smoke.
+  - Settings: how many (default 10), how many commanders (default 1), the delay, the distance around the user, how long they stay (default 5 minutes, or until they are sent away), which horn sound, cooldown and uses.
+  - They attack whoever their leader attacks, and whoever attacked their leader last. The newest one of the two counts. Switches for players, mobs, and people on the leader's team (off).
+  - Only as many appear as there is room for under the server limit. With no room at all, the use is refused.
+- **NUL-06 Null rod (1.1.0, phase 4).** The same with a fishing rod: ender pearls fall from the sky on the spot that is looked at, up to 200 blocks away, and a null member comes out of each one where it lands. Same settings, plus the height and how spread out the pearls are. With a player as the target, they attack that player right away.
+- **NUL-07 Orders (1.1.0, phase 4).** How a leader controls or stops them.
+  - Orders: Follow (default), Attack (whoever is looked at), Attack everyone near (32 blocks, off for whoever may not use it), Hold here, Formation (circle, line or triangle, that turns with the leader), Stop fighting, and Send away.
+  - Sneak and use the horn or rod goes to the next order and shows it above the hotbar. Holding sneak and hitting the air with it sends all of them away.
+  - Also `/null <order>`, a page in the UI, pins and keys. This works without holding the item.
+  - Admins can give orders to every null member, and send all of them away with one button. The panic button sends all of them away.
+- **NUL-08 Totem of Null (1.1.0, phase 4).** An enchanted Totem of Undying with Curse of Vanishing. Whoever carries it anywhere in their inventory leads every null member on the server, whoever called them.
+  - Stealing it, or picking it up, takes over the whole army. In a chest or on the ground nobody has it, and each null member obeys whoever called it.
+  - When it pops, or its carrier dies with it, every null member stops where they are. After 3 seconds all of them die at once. It pops like a normal totem, so it saves its carrier once.
+  - Only the newest one works. Making another turns the older ones into dead ones with other lore, so there is never more than one leader.
+  - Settings: the delay, whether the leader changes with the totem (on), whether calling needs the totem (off), and whether it saves the carrier (on). It is in the item list, `/omen null totem <player>`, and can be the result of a custom recipe.
+- **NUL-09 When a null member dies (1.1.0, phase 4).** Setting "Kicked when they die", on by default: they leave the game with a leave message and do not come back. Off: they respawn next to their leader after 10 seconds until their time is over or they are sent away. A death message is shown either way, with a switch. They also leave when their leader leaves, after 30 seconds, unless someone else has the Totem of Null.
+- **NUL-10 Null raid (1.1.0, phase 4).** Admins send null members to attack a player, a team, or a place.
+  - Settings: number of waves (default 3), how many in each wave, commanders per wave, time between waves, and arriving by smoke or by pearls.
+  - A boss bar shows the wave and how many are left. It ends when all are dead, when every target is out or dead, or when an admin stops it. A message says who won.
+  - In a raid they have no player as leader, so nobody can take it over with the Totem of Null, unless a setting allows it.
+- **NUL-11 Null disguise, nickname and skin (1.1.0, phase 4).** Three things, each with its own permission. All go through IdentityService like Disguise and RUL-13.
+  - **Null disguise** (`/nulldisguise`): look like a null member, with a new random name and the black skin, in chat, the tab list, the name tag and death messages. With the commander option, the name is like the one of a commander. Null members do not attack someone disguised like this until they hit first (setting, on). Hits by players do not end it by default, unlike ABL-03.
+  - **Nickname** (`/nick <name>`, `/nick reset`): 3 to 16 characters, letters, numbers and `_`. The name of someone who has played here is refused, unless a setting allows it. A list of words that are not allowed.
+  - **Skin** (`/skin <username>`, `/skin reset`): the skin of any account.
+  - Nickname and skin stay after relogging until they are reset. Admins who see hidden players see the real name next to it. Every change is logged with the real name. A name or skin that an admin set with RUL-13 counts more than the player's own.
+
+## New abilities
+
+They get all the shared extras from the top of this file.
+
+- **ABL-12 Size Shift (1.1.0, phase 5).** Shrink or grow until it is switched off. Level 1: 75% size. Level 2: half size. Level 3: any size from a quarter to 3 times, given as an option. The size changes smoothly within half a second.
+  - Health changes a bit with it. Default: 1 heart less at 75%, 2 less at half, 3 less at a quarter, 1 more at 1.5 times, 2 more at 2 times and 4 more at 3 times, with a setting for how strong it is. The same share of health stays, so growing never heals. RUL-02 still counts.
+  - Growing where there is no room is refused, or stops at the largest size that fits.
+- **ABL-13 Possess (1.1.0, phase 7) (Client).** Go inside the mob that is looked at, up to 10 blocks away, and control it.
+  - Level 1: passive mobs, 20 seconds. Level 2: also hostile mobs, 40 seconds. Level 3: also large ones such as ravagers and iron golems, 60 seconds. The times are defaults of the time limit.
+  - Mobs with a name tag can never be possessed. Neither can the Ender Dragon, the Wither, pets of someone else, mobs that someone rides, or NPCs. Setting for a list of mobs that are not allowed. The Warden is on it by default.
+  - The user sees through its eyes and moves it with the normal keys: walk, sprint, jump, swim, and fly for mobs that fly. It moves at its own speed.
+  - Left click is its attack. Right click is what it is known for: a creeper explodes, a skeleton shoots, a blaze and a ghast throw fire, an enderman teleports, a spider climbs, a ravager roars, an iron golem throws things up, a sheep eats grass. Mobs without one do nothing with it. A creeper that explodes puts the user back alive.
+  - The user's body is gone while they are inside, and only the mob can be hurt. When it dies, the user appears there and loses 3 hearts (setting), but does not die from it. Sneaking for one second gets out.
+  - The mob keeps its health, and goes back to being itself afterwards. Its health and the time left show on the HUD. A mob with the user inside does not disappear by itself.
+- **ABL-14 Smoke Bomb (1.1.0, phase 6).** Throw a cloud up to 16 blocks far, or drop it at the feet while sneaking. Level 1: 3 blocks radius for 6 seconds. Level 2: 5 blocks for 10. Level 3: 7 blocks for 15.
+  - Nobody can see the name tags of players inside, and X-Sense, Tracker and mobs cannot find them.
+  - Whoever is inside only sees 2 blocks far. With Omen it is thick fog, without Omen it is the blindness effect. A setting lets the user and their team see through it. Off by default.
+- **ABL-15 Bubble Shield (1.1.0, phase 6).** A dome around the place where it is used. It stays there. Level 1: 3 blocks radius, 5 seconds, takes 20 damage. Level 2: 4 blocks, 8 seconds, 40 damage. Level 3: 5 blocks, 12 seconds, 80 damage.
+  - Hits, projectiles, potions and explosions from outside do not go in. What it stops is taken off its strength, and at zero it bursts with a sound. Blocks inside are safe from explosions too.
+  - Everyone can walk in and out. Attacks between two people inside work. Attacks from inside to outside work too, with a switch.
+  - Heals the user and people on their team who are inside, half a heart every 2 seconds (setting, never above RUL-02).
+  - Super weapons are stopped the same way, and usually break it fast.
+- **ABL-16 Silence (1.1.0, phase 5).** The next player the user hits cannot use any ability for 5, 10 or 15 seconds. They see a message with the time left. Ability items count as abilities, traits do not. A setting also ends the abilities that are on, off by default. Waiting for the hit works like Freeze Touch. A second silence starts the time over and does not add up. It cannot be used on the owner.
+- **ABL-17 Mimic (1.1.0, phase 5).** Copy one trait from the last player the user hit in the last 60 seconds, for 30, 60 or 120 seconds.
+  - Setting: random (default), or the user picks from a list. The list shows which traits that player has.
+  - The copy has the level that the other player has, but not above the level of Mimic. The other player keeps their trait. A trait the user already has at the same level or higher is not offered.
+  - Refused without cost when that player has nothing to copy. Traits that need Omen are not offered to a user without it.
+- **ABL-18 Mob Command (1.1.0, phase 6).** Hostile mobs near the user ignore them, and then attack whoever the user attacks.
+  - Level 1: 8 blocks, 5 mobs, 20 seconds. Level 2: 16 blocks, 10 mobs, 40 seconds. Level 3: 32 blocks, 20 mobs, 60 seconds. New mobs that come near join until the number is full.
+  - They leave the user's team alone too. Hitting one of them makes that one angry again. Not the Ender Dragon, the Wither, null members or a possessed mob. The Warden only at level 3.
+  - Afterwards they forget who they were told to attack.
+- **ABL-19 Trap Rune (1.1.0, phase 6).** Place a hidden rune on the block that is looked at. It sets off once when someone steps on it, and is gone after that.
+  - Effects, chosen when it is placed. From level 1: slow, glow and alarm (a loud bell, and the owner is told where). From level 2: also poison and launch (thrown up in the air). From level 3: also a small explosion that breaks no blocks.
+  - At most 1, 3 or 5 runes at once. The oldest one goes when there are too many. They stay for 10 minutes. Settings for the strength and time of each effect.
+  - Setting for who sees it: only who placed it (default), or their team too. It is a small ring of particles for them, and nobody else's game is told that it is there.
+  - The one who placed it and their team do not set it off. Mobs do not either, unless a setting allows it. It goes away when its block is broken.
+- **ABL-20 Recall Mark (1.1.0, phase 5).** `/recall set` places one mark, and `/recall` teleports back to it. Placing it is free, going back costs the cooldown (default 60 seconds).
+  - Level 1: up to 100 blocks away. Level 2: any distance in the same dimension. Level 3: any dimension, and `/recall with <player>` brings one teammate within 5 blocks, who has to accept.
+  - The mark stays until a new one is placed, 30 minutes are over (setting) or the user dies. The user sees it as a few particles. A warm up of 1 second, ended by damage. The rules of Homes for blocked places, arenas and dimension locks count too.
+
+## New traits
+
+- **TRT-12 Long Reach (1.1.0, phase 5).** Reach further for blocks: 1, 2 or 3 blocks more. Hits on players and mobs do not reach further. The cheat flags know about it.
+- **TRT-13 Iron Stomach (1.1.0, phase 5).** Level 1: any food is safe, so rotten flesh, raw chicken, spider eyes, pufferfish, poisonous potatoes and suspicious stew never give a bad effect. Level 2: food also fills 50% more. Level 3: food also gives a small effect, Regeneration I for 5 seconds by default (setting). At every level, an enchanted golden apple fills hunger and saturation completely.
+- **TRT-14 Night Creature (1.1.0, phase 5).** At night 10%, 20% or 30% more damage and 5%, 10% or 15% more speed. In direct sunlight 10% less damage and 5% less speed at every level. In the shade, in rain, and in the Nether and End nothing changes. Follows RUL-14 when the time is locked.
+- **TRT-15 Lucky (1.1.0, phase 5).** Better fishing and loot chests, with 1, 2 or 3 points of vanilla luck and a 10%, 20% or 35% chance of one more roll in a loot chest that is opened for the first time. When enchanting at a table, a 15%, 30% or 50% chance that the best offer gets one more enchantment or one level more, never above vanilla or RUL-07.
+
+## WLD: World and creatures
+
+- **WLD-01 Loot editor (1.1.0, phase 9).** Change what mobs, blocks and structure chests drop.
+  - A searchable list with the tabs Mobs, Blocks and Chests. Each entry can be: normal (default), normal plus extra, or replaced.
+  - Every extra or replacing drop has an item (vanilla or a saved Omen item), an amount from and to, and a chance in percent. Optional: only when killed by a player, and more with Looting or Fortune.
+  - A "Try" button rolls it 100 times and shows what would drop, without giving anything. Reset for one entry and for everything.
+  - Chests that were already opened do not change. Scavenger and Lucky work with the changed drops. Also as `/omen loot`.
+- **WLD-02 Mob tuning (1.1.0, phase 9).** For each kind of mob: health, damage, speed, size and how often it spawns, each as a percentage of vanilla (default 100).
+  - Health 10 to 2000, damage 0 to 1000, speed 10 to 300, size 25 to 400, spawning 0 to 500. 0 for spawning means that it never spawns naturally.
+  - Mobs that are already there change too, with the same share of health. Going back to 100 makes them completely normal again.
+  - Spawning is only about natural spawning. Spawn eggs, spawners and commands always work, with a switch for spawners. More than 100 still follows the vanilla mob limit, and the page says so.
+  - Damage covers hits, arrows and explosions of that mob. Bots, null members and NPCs are not in the list. A mob that is possessed or changed by Size Shift is not affected twice.
+- **WLD-03 NPCs (1.1.0, phase 11).** Player shaped figures that stand somewhere and do something when they are clicked.
+  - Set with the UI or `/omen npc`: name, skin of any account, or the null skin, pose, what they wear and hold, size, looks at players who are near (on), and a second line under the name.
+  - When clicked, one or more of: say lines in chat (only to whoever clicked), open a shop, open the secret task book, open a page of Omen, or run commands. Left and right click can do different things. A cooldown per player, 1 second by default.
+  - Commands run as the player who clicks, or as the server. "As the server" can only be set by someone who could run that command themselves, and is in the audit log. `{player}` becomes the name.
+  - They cannot be hurt, pushed or moved, make no sounds, and are back after a restart. They work for players without Omen.
+
+## SOC: Players and social
+
+- **SOC-01 Player profile page (1.1.0, phase 10).** `/profile [player]`, or click a player in the UI: skin, lives, kills, deaths, kills per death, playtime, first and last time here, roles, team, points, event wins, and how often they were boogeyman once that session is over.
+  - Playtime, deaths and player kills start with what vanilla already counted. The rest counts from this version on.
+  - A setting for each line says who can see it: everyone, only the player and admins, or only admins. Default everyone, except roles and last time here, which are only for admins.
+  - It never tells that a hidden player is online, and someone with a disguise or nickname does not lead to their real page. Without Omen it is a chat message.
+- **SOC-02 Leaderboards (1.1.0, phase 10).** Choose which stats have a leaderboard: kills, deaths, playtime, lives, points, event wins, longest life, mobs killed, blocks mined and bounties claimed.
+  - `/leaderboard [stat]` and a page in the UI with 10 on each page and the player's own place.
+  - As floating text: an admin places one with a stat, how many places (default 10), title, colours, size, and whether it turns to whoever looks. It updates every 10 seconds, and works without Omen. Moving, changing and deleting it is in the UI.
+  - Settings to leave out players, roles, and people who were not here for a number of days.
+- **SOC-03 Ping marker (1.1.0, phase 10) (Client).** Point at a spot and press a key (default `V`), and teammates see a marker with the distance and who made it, through walls, for 8 seconds, with a sound.
+  - On a block it stays there. On a mob or item it follows it. On a player it follows them as well, but never when they are hidden, and it ends when they get hidden. Pressing twice makes it a red danger marker.
+  - Range 100 blocks. At most 1 each second and 3 at once for each player. Teammates without Omen get particles and a chat line. Without a team, a setting decides who sees it: nobody else (default), or everyone within 32 blocks.
+- **SOC-04 Safe trade screen (1.1.0, phase 10).** `/trade <player>`, then the other one accepts within 30 seconds. One chest screen for both, with each player's side, and the other side can only be looked at.
+  - Both press accept. Any change takes back both accepts, and there is a wait of 3 seconds before accepting again, so nobody can swap something at the last moment.
+  - Leaving, dying, getting hurt, closing, or moving more than 10 blocks apart (setting) gives everything back. With a full inventory, what does not fit is dropped at their own feet. Item limits (RUL-06) count, and a trade that would break them is refused.
+  - Saved like the Void chest, so a crash loses and doubles nothing. Every trade is in a log for admins. Works without Omen.
+
+## New event tools
+
+- **EVT-09 Event builder (1.1.0, phase 13).** Build an event from steps, save it, and run it again with one click.
+  - Steps can be added, moved, copied, changed and switched off in the UI. Each one has a "for whom" like the other event tools, and starts after the one before it is done, at the same time, or after a number of seconds.
+  - Steps: save everyone's things (EVT-07), teleport players, countdown, title or sound, use a settings preset or change single settings, give a loadout, give items or Omen items, clear inventories, set teams (picked, or split evenly at random), role draw, sidebar on, start timer, grace period, border, reset an arena, change arena rules, start a null raid, start a boogeyman, give secret tasks, give points, run a command, wait for a time, wait for the host, wait for a winner, and give everything back.
+  - Teleporting has one or many places. Places are added by standing there. With many: everyone to a random one, one player on each, or one place for each team. Moving can be locked until the next countdown is over.
+  - A winner is found by: the last player left, the last team left, first to a number of points, first to reach a place, most points when the timer ends, or the host picks. Whoever wins gets a title, points and rewards that are set, and an event win on their profile.
+  - Before it runs, it shows who takes part and what is wrong, such as an arena without a saved copy. Someone who joins later is a spectator or stays out of it (setting).
+  - The host page has Start, Pause, Next step, Skip and Stop. Stop always runs "give everything back" and puts changed settings and arena rules back.
+  - After a crash or restart the event does not go on. Everything is given back, and the host is told. Nobody gets anything twice.
+  - Export to and import from a file, like the presets.
+- **EVT-10 Session manager (1.1.0, phase 12).** Sessions like the episodes of a Life series.
+  - Start, pause, continue and end it. Settings: how long (default 2 hours), a break (default 10 minutes, after 1 hour, or off), warnings before the end (default 30, 10, 5 and 1 minute), and the number and name of the session, which goes up by itself.
+  - The time left can be shown in a boss bar or the sidebar. Warnings and the start and end have a title and a sound, all editable.
+  - During a break and a pause, nobody can move or be hurt (setting), and time of day and the timers of Omen that belong to the session stand still.
+  - Outside of a session: play as normal (default), nobody can move, or only chosen roles can join. At the end, players can be kicked with a message (off by default).
+  - Goes on where it was after a restart, paused. History page: when each session was, how long, and who was there.
+- **EVT-11 Boogeyman (1.1.0, phase 12).** A secretly chosen player must kill someone before the session ends.
+  - Settings: how many (default 1, or a random number from and to), when they are chosen (default 5 minutes after the start, with a countdown for everyone), who can be chosen (roles, and not whoever only has 1 life left by default), and not the same person twice in a row (on).
+  - Everyone gets a title "You are..." with "the Boogeyman" or "NOT the Boogeyman". Only the player sees their own.
+  - Cure: a kill on another player by any means that counts as theirs. Settings: kills on teammates count (off), and kills on other boogeymen count (on). They are told that they are cured, and it can be announced without a name (off).
+  - Not cured at the end: loses 1 life (default), a number of lives, drops to 1 life, loses max hearts, or nothing. With an announcement that can be switched off. Someone who is not online at the end is punished when they join, unless a setting lets them off.
+  - The host picks by hand or at random, can cure and take back, and only sees who it is after pressing Show. Works without a session too, with a time of its own.
+- **EVT-12 Secret tasks (1.1.0, phase 12).** Give each player a private task from a list that is completely editable.
+  - A task has: a text, how it is checked, how hard it is, how likely it is to come up, rewards, and what happens when it fails. A set of ready made ones comes along, and all of them can be changed or deleted.
+  - Checked by an admin: the player presses "I did it" in the book, and admins get a message with Pass and Fail.
+  - Checked by Omen, without an admin: hand in items (such as 50 of something), kill a number of a mob, kill a player or a certain player, mine or craft a number of something, reach a place, walk a distance, eat something, get an advancement, or stay alive for a time.
+  - Handing in items: the book has a Yes button. It counts the items, takes exactly that many, and gives the reward at the same moment. With too few it says how many are missing and takes nothing. Named and Omen items are never taken unless the task asks for them.
+  - The task is in a written book that Omen gives, which only its owner can read. `/task` opens it again when it is lost. It works without Omen.
+  - Rewards and punishments: hearts, lives, points, items, Omen items, XP, an ability or trait for a time, or a command.
+  - Give them from the UI, an event, an NPC, or at any time from the console with `/omen task give <who> [task or random]`. Also `pass`, `fail`, `take`, `reroll`, `list` and `show`. At most one task for each player at a time by default (setting up to 5). Never the same one twice for a player until all were used.
+  - A time limit for each task, or until the session ends. Settings for telling everyone the result, and for one reroll for each player.
+- **EVT-13 Points shop (1.1.0, phase 11).** Spend event points (EVT-05).
+  - Any number of shops, each with a name, an icon and what is in it. What can be sold: items with name and enchantments, Omen items and super weapons, hearts, lives, and an ability or trait at a level, for a time or for good.
+  - Each thing has a price, a stock for everyone, a limit for each player, and a time after which the stock is full again (off). Also for whom it is: everyone, roles or a team.
+  - How players get there is a setting, and more than one can be on: the command `/shop [name]` (on), an NPC, an Omen item that opens it, and a tab in the UI. Shops can be closed, or only open during a session or event.
+  - Every player has points to spend next to their score, and both go up together. Buying only takes from the points to spend, so nobody loses their place in the sidebar. A setting makes it one number.
+  - Hearts and lives follow RUL-02 and LIF rules, and are in the life log. Nothing is taken when the player has no room or already has what is sold. A chest screen, so it works without Omen. Every sale is logged, and an admin can undo it.
+- **EVT-14 Bounties (1.1.0, phase 11).** Put items on a player's head.
+  - `/bounty <player>` opens a chest to put the reward in. `/bounty list` and a page show who has one, what is in it, and who placed it.
+  - Whoever kills them gets everything, also when more than one player added something. What does not fit waits for `/bounty claim`. Kills by teammates and by the one who placed it do not count (setting).
+  - Settings: stay anonymous (allowed), announce new and claimed bounties (on), the shortest and longest time (default 7 days, then the items go back), a wait of 10 minutes between two on the same player, and taking it back early (off).
+  - A bounty never tells where someone is or if a hidden player is online. If the kill was done with Cloak 3, the announcement uses the random name. Saved like the Void chest, so a crash loses and doubles nothing. Null members and other bots cannot claim or have one.
+
+## New server setting
+
+- **RUL-18 Maintenance mode (1.1.0, phase 14).** Only chosen roles can join. Admin page and `/omen maintenance`.
+  - Settings: which roles (default Admin), the message for everyone who is refused, the text in the server list, and a time after which it ends by itself (off). The owner can always join.
+  - Switching it on does not kick anyone. A **Kick** button kicks every player who is online and has none of the chosen roles, with the message. It asks first and shows who and how many. Another switch does this by itself 30 seconds after a warning (off).
+  - Stays on after a restart, and admins see a reminder when they join. A temporary role counts while it lasts.
+  - The list only names hidden players for admins who see them. The others get the number without names.
+
+## New in the interface
+
+- **UI-17 First time guide (1.1.0, phase 14) (Client).** A short tour that starts the first time someone opens Omen, and small tutorials for each part.
+  - Each step darkens the screen, lights up one part, and explains it in a small box with Back, Next and Skip, and "3 of 8". Arrow keys and Escape work too. It opens the right tab or page by itself and scrolls to the part.
+  - Contextual tutorials: the first time a page is opened, such as Roles, Settings, Arenas, Super weapons or the Event builder, a short one offers itself in the corner. It never starts by itself in the middle of something.
+  - A `?` button on every page plays its tutorial again. The Interface page has: hints on or off, start the tour again, and forget what was seen.
+  - It only shows what that player has access to, so a normal player gets a short one and the owner the whole one. During a tour nothing is really changed on the server.
+  - Hints also show once in the game for things that are easy to miss, such as the dash key after getting Dash. Saved in `client.json`.

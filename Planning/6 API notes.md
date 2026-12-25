@@ -2,6 +2,8 @@
 
 Every chat adds what it learns here. Keep it short: exact names, one line each.
 
+Phase numbers in this file mean the phases of 1.0.0, except under "Update 1.1.0" at the bottom.
+
 ## How to look things up
 
 - The mapped Minecraft jars are the best source. A local `./gradlew build` creates them even if the build fails later on. They are in `~/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/`, in `minecraft-common` and `minecraft-clientonly`. Use `javap -p -cp <common jar>:<client jar> <class>`.
@@ -400,3 +402,24 @@ For later work:
 - Every answer to an admin that depends on someone being online has to ask `IdentityService#mayKnow`, also when it is only a number. In commands, use `CommandTools.isOnline` and `CommandTools.online`.
 - A new part that does something every tick goes in `OmenServer#tick` with `guard`, so that a mistake in it does not stop the server.
 - Anything that an admin does as another player has to call `PermissionService#requireNotOwner`.
+
+# Update 1.1.0
+
+New notes go here, with a heading for each phase.
+
+## Found while planning
+
+These names were looked up in Mojang's mapping file for 1.21.11, so they exist. How they behave still has to be checked in the code.
+
+- The mapping file is a quick way to find a name without a build: `https://piston-meta.mojang.com/mc/game/version_manifest_v2.json`, then the entry for 1.21.11, then `downloads.client_mappings`.
+- `FishingRodItem#use` and `InstrumentItem#use` are where a rod and a goat horn start.
+- `PrimedTnt` is in `world.entity.item` and has a private `explosionPower`, next to `setFuse`. `WitherSkull` is in `world.entity.projectile.hurtingprojectile`, and `setDangerous(true)` makes it blue. `ThrownEnderpearl` is in `world.entity.projectile.throwableitemprojectile`.
+- `Attributes` has `SCALE`, `LUCK`, `BLOCK_INTERACTION_RANGE` and `ENTITY_INTERACTION_RANGE`.
+- `TrimPatterns.FLOW`, `TrimMaterials.NETHERITE` and `TrimMaterials.QUARTZ` are resource keys.
+- `PathNavigation` and `PathFinder#findPath` both want a `Mob`, and a bot is a `ServerPlayer`.
+- `SkinManager#createLookup(profile, requireSecure)` in the client: other players need a skin that is signed by Mojang. `ResolvableProfile` also has a `PlayerSkin.Patch`, which gives mannequins a texture from a resource pack, but not players.
+- `Input` has forward, backward, left, right, jump, shift and sprint, and `ServerboundPlayerInputPacket` sends it. `LocalPlayer#sendPosition` and `isControlledCamera` are the places to look at for Possess.
+- `RecipeManager` keeps a `RecipeMap`, `allDisplays` and `recipeToDisplay`, and fills the last two in `finalizeRecipeLoading`.
+- `NaturalSpawner#isValidSpawnPostitionForType` and `spawnCategoryForPosition` are candidates for how often a mob spawns. The spelling mistake is Minecraft's.
+- `PlayerList#canPlayerLogin(address, nameAndId)` gives a message when someone may not join. Candidate for maintenance mode.
+- `Display.TextDisplay` and `Interaction` exist, for floating leaderboards and NPCs.
