@@ -32,9 +32,10 @@ final class CarpetBots implements BotMaker {
 	}
 
 	@Override
-	public void steer(ServerPlayer body, float forward, boolean sneaking, boolean sprinting) {
+	public void steer(ServerPlayer body, float forward, float left, boolean sneaking, boolean sprinting) {
 		EntityPlayerActionPack keys = ((ServerPlayerInterface) body).getActionPack();
 		keys.setForward(forward);
+		keys.setStrafing(left);
 		keys.setSneaking(sneaking);
 		boolean runs = sprinting && !sneaking;
 

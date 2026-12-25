@@ -52,8 +52,14 @@ abstract class EntitySelectorMixin {
 		ServerPlayer real = original.call(players, name);
 		ServerPlayer found = identity == null ? real : identity.byShownName(omen$typedBy(source), name, real);
 		OmenServer omen = OmenServer.get();
-		// Test dummies are there for trying things out, so commands find them too.
-		return found == null && real == null && omen != null ? omen.dummies.body(name) : found;
+
+		if (found != null || real != null || omen == null) {
+			return found;
+		}
+
+		// Test dummies are there for trying things out, so commands find them too. So can null members be found.
+		ServerPlayer dummy = omen.dummies.body(name);
+		return dummy == null ? omen.army.body(name) : dummy;
 	}
 
 	@ModifyExpressionValue(method = {"findEntities", "findPlayers"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/commands/arguments/selector/EntitySelector;getPredicate(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Lnet/minecraft/world/flag/FeatureFlagSet;)Ljava/util/function/Predicate;"))

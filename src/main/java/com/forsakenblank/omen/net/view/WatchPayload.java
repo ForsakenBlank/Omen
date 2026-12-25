@@ -107,7 +107,11 @@ public record WatchPayload(int request, Kind kind, String target, int page) impl
 		/** The uses of super weapons in pages. The target is a name or UUID, or empty for everyone. */
 		WEAPON_LOG,
 		/** Every custom recipe, and the Omen items that can go in one. */
-		OWN_RECIPES;
+		OWN_RECIPES,
+		/** Every null member. */
+		NULLS,
+		/** What one rank of null members wears. The target is the ID of the rank. */
+		NULL_GEAR;
 
 		public static final String ROLE = "role:";
 		public static final String PLAYER_PREFIX = "player:";

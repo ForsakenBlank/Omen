@@ -40,6 +40,11 @@ public final class Combat {
 			withOmen(omen -> omen.homes.fought(attacker, player));
 		}
 
+		// With arrows and everything else that flies. Null members hear of hits with a weapon before.
+		if (source.getDirectEntity() != attacker) {
+			withOmen(omen -> omen.army.attacked(attacker, victim));
+		}
+
 		return Features.BERSERK.raise(attacker, damage);
 	}
 

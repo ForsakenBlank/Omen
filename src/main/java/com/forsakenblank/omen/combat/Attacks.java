@@ -56,12 +56,18 @@ public final class Attacks {
 		return refusal(attacker, victim) == null;
 	}
 
-	/** Why this player cannot hurt someone, or null when they can. Test dummies count as players. */
+	/** Why this player cannot hurt someone, or null when they can. Test dummies and null members count as players. */
 	private static @Nullable Component refusal(ServerPlayer attacker, LivingEntity victim) {
 		OmenServer omen = OmenServer.ifOnThread();
 
-		if (omen == null || victim == attacker || !(victim instanceof ServerPlayer target)) {
+		if (omen == null || victim == attacker) {
 			return null;
+		}
+
+		Component orders = omen.army.refusal(attacker, victim);
+
+		if (orders != null || !(victim instanceof ServerPlayer target)) {
+			return orders;
 		}
 
 		if (omen.grace.isOn()) {
@@ -69,7 +75,8 @@ public final class Attacks {
 		}
 
 		Component arena = omen.arenas.fightRefusal(attacker, target);
-		return arena == null ? omen.teams.refusal(attacker, target) : arena;
+		// Null members belong to the team of whoever leads them.
+		return arena == null ? omen.teams.refusal(omen.army.behind(attacker), omen.army.behind(target)) : arena;
 	}
 
 	/** Poison and other bad effects of a potion that another player threw are damage too. */

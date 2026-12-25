@@ -20,6 +20,7 @@ import com.forsakenblank.omen.moderation.Punishments;
 import com.forsakenblank.omen.moderation.blocks.BlockWatcher;
 import com.forsakenblank.omen.moderation.blocks.Inspector;
 import com.forsakenblank.omen.net.OmenNetworking;
+import com.forsakenblank.omen.null_army.NullArmy;
 import com.forsakenblank.omen.rules.Mechanics;
 import com.forsakenblank.omen.rules.maces.Maces;
 
@@ -53,6 +54,8 @@ public class Omen implements ModInitializer {
 		Mechanics.register();
 		Attacks.register();
 		Maces.register();
+		// After everything that can refuse a hit.
+		NullArmy.register();
 		Punishments.register();
 		AdminChat.register();
 		TeamChat.register();

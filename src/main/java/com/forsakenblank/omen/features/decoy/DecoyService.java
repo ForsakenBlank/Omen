@@ -95,7 +95,8 @@ public final class DecoyService {
 		return !this.decoys.isEmpty() && this.find(entity) != null;
 	}
 
-	boolean isOf(Entity entity, UUID owner) {
+	/** If this is a decoy of that player. */
+	public boolean isOf(Entity entity, UUID owner) {
 		Decoy decoy = this.find(entity);
 		return decoy != null && decoy.owner().equals(owner);
 	}

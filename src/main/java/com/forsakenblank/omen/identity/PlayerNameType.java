@@ -15,8 +15,8 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 
 /** The name of a Minecraft account. "none" is empty. */
-final class PlayerNameType extends SettingType<String> {
-	static final PlayerNameType INSTANCE = new PlayerNameType();
+public final class PlayerNameType extends SettingType<String> {
+	public static final PlayerNameType INSTANCE = new PlayerNameType();
 
 	private PlayerNameType() {
 		super("player_name");

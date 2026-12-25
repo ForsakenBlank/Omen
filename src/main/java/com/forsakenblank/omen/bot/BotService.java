@@ -96,6 +96,24 @@ public final class BotService {
 		return of(entity) != null;
 	}
 
+	/** What a bot does, or null when this is no bot. Tells what kind of bot it is. */
+	public static Bot.@Nullable Life life(@Nullable Entity entity) {
+		Bot bot = of(entity);
+		return bot == null ? null : bot.life();
+	}
+
+	/** If this is a bot that does not keep the world around it loaded. */
+	public static boolean loadsNothing(ServerPlayer player) {
+		Bot bot = of(player);
+		return bot != null && !bot.life().loadsChunks();
+	}
+
+	/** If a bot is in the player list. */
+	public boolean isListed(ServerPlayer body) {
+		Bot bot = this.bots.get(body.getUUID());
+		return bot != null && bot.life().isListed();
+	}
+
 	/** The bot with this ID, or null. */
 	public @Nullable ServerPlayer body(UUID id) {
 		Bot bot = this.bots.get(id);
@@ -133,7 +151,7 @@ public final class BotService {
 		body.getAttribute(Attributes.WAYPOINT_TRANSMIT_RANGE).setBaseValue(0);
 		body.getAttribute(Attributes.WAYPOINT_RECEIVE_RANGE).setBaseValue(0);
 
-		Bot bot = new Bot(body, life, new Walker(body, (forward, sneaking, sprinting) -> maker.steer(body, forward, sneaking, sprinting)));
+		Bot bot = new Bot(body, life, (forward, left, sneaking, sprinting) -> maker.steer(body, forward, left, sneaking, sprinting));
 		this.bots.put(profile.id(), bot);
 		this.omen.identity.botJoins(body);
 		body.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
@@ -151,6 +169,9 @@ public final class BotService {
 			return;
 		}
 
+		// They would bring back someone who is not there anymore.
+		List.copyOf(body.getEnderPearls()).forEach(Entity::discard);
+		this.omen.identity.botLeaves(body);
 		body.disconnect();
 		body.stopRiding();
 
@@ -163,6 +184,7 @@ public final class BotService {
 		this.omen.players.drop(body.getUUID());
 		this.omen.homes.forget(body.getUUID());
 		this.omen.movement.forget(body.getUUID());
+		this.omen.items.left(body.getUUID());
 		this.omen.identity.changed();
 	}
 

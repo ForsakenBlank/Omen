@@ -2,6 +2,7 @@ package com.forsakenblank.omen.core;
 
 import com.forsakenblank.omen.Omen;
 import com.forsakenblank.omen.bot.BotService;
+import com.forsakenblank.omen.bot.brain.BrainService;
 import com.forsakenblank.omen.data.IoThread;
 import com.forsakenblank.omen.data.PlayerStore;
 import com.forsakenblank.omen.data.Problems;
@@ -47,6 +48,7 @@ import com.forsakenblank.omen.net.ConsoleService;
 import com.forsakenblank.omen.net.Handshake;
 import com.forsakenblank.omen.net.SyncService;
 import com.forsakenblank.omen.net.view.ViewService;
+import com.forsakenblank.omen.null_army.NullArmy;
 import com.forsakenblank.omen.permission.AccessEditor;
 import com.forsakenblank.omen.permission.LockdownService;
 import com.forsakenblank.omen.permission.PermissionService;
@@ -109,8 +111,10 @@ public final class OmenServer {
 	public final OfflineInventories offlineItems;
 	public final HomeService homes;
 	public final BotService bots;
+	public final BrainService brains;
 	public final DecoyService decoys;
 	public final DummyService dummies;
+	public final NullArmy army;
 	public final FootprintService footprints;
 	public final ListenerService listeners;
 	public final Handshake handshake;
@@ -177,8 +181,10 @@ public final class OmenServer {
 		this.offlineItems = new OfflineInventories(this);
 		this.homes = new HomeService(this);
 		this.bots = new BotService(this);
+		this.brains = new BrainService(this);
 		this.decoys = new DecoyService(this);
 		this.dummies = new DummyService(this);
+		this.army = new NullArmy(this);
 		this.footprints = new FootprintService(this);
 		this.listeners = new ListenerService(this);
 		this.handshake = new Handshake(this);
@@ -253,6 +259,8 @@ public final class OmenServer {
 		this.guard("movement", this.movement::tick);
 		this.guard("homes", this.homes::tick);
 		this.guard("decoys", this.decoys::tick);
+		this.guard("null members", this.army::tick);
+		this.guard("what fake players think", this.brains::tick);
 		this.guard("fake players", this.bots::tick);
 		this.guard("test dummies", this.dummies::tick);
 		this.guard("super weapons", this.weapons::tick);
@@ -421,7 +429,9 @@ public final class OmenServer {
 		this.board.stopping();
 		this.decoys.close();
 		this.dummies.close();
+		this.army.close();
 		this.bots.close();
+		this.brains.close();
 		this.saves.flush();
 		this.voidChests.flush();
 		this.teamChests.flush();

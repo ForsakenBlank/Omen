@@ -1,5 +1,6 @@
 package com.forsakenblank.omen.mixin.cloak;
 
+import com.forsakenblank.omen.bot.BotService;
 import com.forsakenblank.omen.identity.IdentityService;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -34,8 +36,14 @@ abstract class ExperienceOrbMixin {
 	@WrapOperation(method = "followNearbyPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getNearestPlayer(Lnet/minecraft/world/entity/Entity;D)Lnet/minecraft/world/entity/player/Player;"))
 	private @Nullable Player omen$followVisible(Level level, Entity orb, double range, Operation<@Nullable Player> original) {
 		Player nearest = original.call(level, orb, range);
-		return IdentityService.isHidden(nearest)
-			? level.getNearestPlayer(orb.getX(), orb.getY(), orb.getZ(), range, EntitySelector.NO_SPECTATORS.and(player -> !IdentityService.isHidden(player)))
+		return omen$isLeftAlone(nearest)
+			? level.getNearestPlayer(orb.getX(), orb.getY(), orb.getZ(), range, EntitySelector.NO_SPECTATORS.and(player -> !omen$isLeftAlone(player)))
 			: nearest;
+	}
+
+	/** Bots pick nothing up, so orbs that fly to them would never get to anyone. */
+	@Unique
+	private static boolean omen$isLeftAlone(@Nullable Entity player) {
+		return IdentityService.isHidden(player) || BotService.isBot(player);
 	}
 }

@@ -7,12 +7,20 @@ import net.minecraft.world.damagesource.DamageSource;
 public final class Bot {
 	private final ServerPlayer body;
 	private final Life life;
+	private final Keys keys;
 	private final Walker walker;
 
-	Bot(ServerPlayer body, Life life, Walker walker) {
+	Bot(ServerPlayer body, Life life, Keys keys) {
 		this.body = body;
 		this.life = life;
-		this.walker = walker;
+		this.keys = keys;
+		this.walker = new Walker(body, (forward, sneaking, sprinting) -> keys.press(forward, 0, sneaking, sprinting));
+	}
+
+	/** The keys that a player moves with. */
+	@FunctionalInterface
+	interface Keys {
+		void press(float forward, float left, boolean sneaking, boolean sprinting);
 	}
 
 	/** What a bot does, and what happens to it. */
@@ -24,14 +32,35 @@ public final class Bot {
 
 		/** Something else took it out of the world, such as {@code /kill}. It is gone already. */
 		void gone(Bot bot);
+
+		/** If it is in the player list. Call {@code omen.identity.changed()} when that is different now. */
+		default boolean isListed() {
+			return false;
+		}
+
+		/** If the world around it stays loaded, like for a player. Otherwise it has to take care of that itself. */
+		default boolean loadsChunks() {
+			return true;
+		}
 	}
 
 	public ServerPlayer body() {
 		return this.body;
 	}
 
+	/** The simple way to move it. Not together with {@link #steer}. */
 	public Walker walker() {
 		return this.walker;
+	}
+
+	/**
+	 * Moves it like the keys of a player, seen from where it looks. It goes on like this until the next call.
+	 *
+	 * @param forward 1 for forward and -1 for back
+	 * @param left    1 for left and -1 for right
+	 */
+	public void steer(float forward, float left, boolean sneaking, boolean sprinting) {
+		this.keys.press(forward, left, sneaking, sprinting);
 	}
 
 	Life life() {

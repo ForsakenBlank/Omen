@@ -34,6 +34,9 @@ import com.forsakenblank.omen.moderation.blocks.Inspector;
 import com.forsakenblank.omen.moderation.blocks.LogQuery;
 import com.forsakenblank.omen.moderation.blocks.RollbackPlan;
 import com.forsakenblank.omen.moderation.blocks.Rollbacks;
+import com.forsakenblank.omen.null_army.NullGear;
+import com.forsakenblank.omen.null_army.NullRank;
+import com.forsakenblank.omen.null_army.NullSettings;
 import com.forsakenblank.omen.permission.Access;
 import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.permission.Grants;
@@ -47,6 +50,7 @@ import com.forsakenblank.omen.rules.BorderStageType;
 import com.forsakenblank.omen.rules.RecipeRules;
 import com.forsakenblank.omen.rules.RuleSettings;
 import com.forsakenblank.omen.rules.maces.Mace;
+import com.forsakenblank.omen.setting.ChoiceType;
 import com.forsakenblank.omen.setting.DurationType;
 import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.SettingPage;
@@ -79,6 +83,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.UserBanListEntry;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -95,6 +100,7 @@ public final class ViewService {
 	/** Some entries of the audit log hold a whole role or preset. The file has all of it. */
 	private static final int MAX_TEXT_LENGTH = 1500;
 	private static final char PAGE_END = ':';
+	private static final ChoiceType<NullRank> RANKS = new ChoiceType<>(NullRank.class);
 
 	private final OmenServer omen;
 	private final Map<UUID, Watcher> watchers = new HashMap<>();
@@ -320,6 +326,7 @@ public final class ViewService {
 			case ITEMS -> this.omen.permissions.require(actor, AdminTool.ITEMS);
 			case WEAPONS, WEAPON_LOG -> this.omen.permissions.require(actor, AdminTool.WEAPONS);
 			case OWN_RECIPES -> this.omen.permissions.require(actor, AdminTool.RECIPES);
+			case NULLS, NULL_GEAR -> this.omen.permissions.require(actor, AdminTool.NULL);
 			case RECIPES -> {
 				if (!this.omen.settings.canSee(actor, RuleSettings.ITEMS)) {
 					throw new RefusedException(Text.tr("setting.hidden_page", "You do not have access to the settings of %s.", RuleSettings.ITEMS.name()));
@@ -399,6 +406,8 @@ public final class ViewService {
 			case ITEMS -> new View.Items(this.omen.items.saved.all().stream().map(ViewService::savedItem).toList(), this.groups());
 			case WEAPONS -> new View.Items(this.omen.weapons.saved.all().stream().map(ViewService::savedItem).toList(), this.groups());
 			case OWN_RECIPES -> this.ownRecipes();
+			case NULLS -> this.nulls();
+			case NULL_GEAR -> this.nullGear(RANKS.parse(watcher.asked.target()));
 			case GRACE -> new View.Grace(this.omen.grace.left(), this.omen.settings.get(RuleSettings.GRACE_TIME));
 			case BORDER -> this.border();
 			case FROZEN -> this.frozen(actor);
@@ -663,6 +672,22 @@ public final class ViewService {
 			dummy.hitsPerSecond(),
 			Dummy.SLOTS.stream().map(slot -> Optional.of(dummy.body().getItemBySlot(slot)).filter(item -> !item.isEmpty()).map(ItemStack::getItem)).toList(),
 			dummy.followedName())).toList());
+	}
+
+	// Null
+
+	private View nulls() {
+		List<View.NullInfo> members = this.omen.army.members().stream().map(member -> {
+			ServerPlayer body = member.body();
+			UUID leader = this.omen.army.leaderIdOf(member);
+			return new View.NullInfo(member.id(), body == null ? Util.NIL_UUID : body.getUUID(), member.name(), member.rank() == NullRank.COMMANDER,
+				leader == null ? "" : this.omen.players.name(leader), body == null ? 0 : Mth.ceil(body.getHealth()), body == null ? 0 : Mth.ceil(body.getMaxHealth()), member.doing());
+		}).toList();
+		return new View.Nulls(BotService.available(), members, this.omen.settings.get(NullSettings.MOST_AT_ONCE), this.omen.army.describeSkin());
+	}
+
+	private View nullGear(NullRank rank) {
+		return new View.NullGear(this.omen.army.gear.all(rank), this.omen.army.gear.changes(rank).stream().map(NullGear.Slot::id).toList());
 	}
 
 	// Spectating

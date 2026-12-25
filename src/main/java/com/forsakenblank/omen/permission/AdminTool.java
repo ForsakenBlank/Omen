@@ -35,6 +35,7 @@ public enum AdminTool {
 	FIRE_WEAPONS(Section.ITEMS, "fire_weapons", "Use super weapons", "Use super weapons that need a permission.", Items.FIRE_CHARGE),
 	RECIPES(Section.ITEMS, "recipes", "Custom recipes", "Make new recipes for crafting tables, furnaces, campfires and stonecutters.", Items.CRAFTING_TABLE),
 	MACES(Section.ITEMS, "maces", "Mace tracker", "See how many maces there are and where each one was last seen.", Items.MACE),
+	NULL(Section.NULL, "null", "Null", "Make null members, see who leads them, choose what they wear, and send them away.", Items.WITHER_SKELETON_SKULL),
 	TEAMS(Section.EVENTS, "teams", "Teams", "Make teams, choose who is in them, and switch friendly fire on or off.", Items.WHITE_BANNER),
 	ARENAS(Section.EVENTS, "arenas", "Arenas", "Mark areas with their own rules, save them, and put them back how they were.", Items.IRON_SWORD),
 	TITLES(Section.EVENTS, "titles", "Titles and countdowns", "Show big titles, boss bars and countdowns, and play sounds, for everyone or a group.", Items.BELL),

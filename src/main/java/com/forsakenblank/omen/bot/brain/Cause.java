@@ -1,0 +1,26 @@
+package com.forsakenblank.omen.bot.brain;
+
+import java.util.List;
+
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+import org.jspecify.annotations.Nullable;
+
+/** What a bot fights for. Its brain asks again every time and never remembers an answer, because all of it can change at any moment. */
+public interface Cause {
+	/** Who it stays near. Null when nobody leads it, and also while it must not tell where its leader is. */
+	@Nullable LivingEntity leader();
+
+	/** Where it waits without a leader. */
+	Vec3 post();
+
+	/** Who it should fight, the most important one first. The brain itself leaves out who cannot be fought right now. */
+	List<LivingEntity> enemies();
+
+	/** If it never fights this one, whatever happens. */
+	boolean spares(LivingEntity other);
+
+	/** Bots with the same side help each other. */
+	Object side();
+}

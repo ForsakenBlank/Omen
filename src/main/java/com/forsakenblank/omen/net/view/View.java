@@ -70,6 +70,8 @@ public sealed interface View {
 			case Items view -> 30;
 			case OwnRecipes view -> 31;
 			case WeaponLog view -> 32;
+			case Nulls view -> 33;
+			case NullGear view -> 34;
 		};
 	}
 
@@ -108,6 +110,8 @@ public sealed interface View {
 			case 30 -> Items.CODEC;
 			case 31 -> OwnRecipes.CODEC;
 			case 32 -> WeaponLog.CODEC;
+			case 33 -> Nulls.CODEC;
+			case 34 -> NullGear.CODEC;
 			default -> throw new DecoderException("Unknown view " + number);
 		};
 	}
@@ -951,6 +955,61 @@ public sealed interface View {
 			ByteBufCodecs.VAR_INT, SnapshotInfo::given,
 			ByteBufCodecs.VAR_INT, SnapshotInfo::waiting,
 			SnapshotInfo::new);
+	}
+
+	/**
+	 * @param available if bots work at all
+	 * @param most      how many there can be at once
+	 * @param skin      what players without Omen see, in words
+	 */
+	record Nulls(boolean available, List<NullInfo> members, int most, Component skin) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Nulls> CODEC = StreamCodec.composite(
+			ByteBufCodecs.BOOL, Nulls::available,
+			NullInfo.CODEC.apply(ByteBufCodecs.list()), Nulls::members,
+			ByteBufCodecs.VAR_INT, Nulls::most,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, Nulls::skin,
+			Nulls::new);
+	}
+
+	/**
+	 * @param id     for commands, because two commanders can have the same name
+	 * @param body   for its face, or the empty ID while it has no body
+	 * @param leader the name of who leads it, or empty
+	 * @param health the half hearts it has now, or 0 while it has no body
+	 */
+	record NullInfo(UUID id, UUID body, String name, boolean commander, String leader, int health, int fullHealth, Component doing) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, NullInfo> CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, NullInfo::id,
+			UUIDUtil.STREAM_CODEC, NullInfo::body,
+			ByteBufCodecs.STRING_UTF8, NullInfo::name,
+			ByteBufCodecs.BOOL, NullInfo::commander,
+			ByteBufCodecs.STRING_UTF8, NullInfo::leader,
+			ByteBufCodecs.VAR_INT, NullInfo::health,
+			ByteBufCodecs.VAR_INT, NullInfo::fullHealth,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, NullInfo::doing,
+			NullInfo::new);
+	}
+
+	/**
+	 * @param items   in the order of {@code NullGear.Slot}
+	 * @param changed the IDs of the places that differ from the start
+	 */
+	record NullGear(List<ItemStack> items, List<String> changed) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, NullGear> CODEC = StreamCodec.composite(
+			ItemStack.OPTIONAL_LIST_STREAM_CODEC, NullGear::items,
+			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), NullGear::changed,
+			NullGear::new);
+
+		/** Two stacks with the same in them are not equal by themselves, so this would be sent again and again. */
+		@Override
+		public boolean equals(Object other) {
+			return other instanceof NullGear(List<ItemStack> theirs, List<String> changes) && ItemStack.listMatches(this.items, theirs) && this.changed.equals(changes);
+		}
+
+		@Override
+		public int hashCode() {
+			return ItemStack.hashStackList(this.items) * 31 + this.changed.hashCode();
+		}
 	}
 
 	/** @param groups who a new poll can be for. Empty for players who cannot start one */

@@ -69,6 +69,7 @@ public final class IdentityService {
 	public static final int VEILED = 2;
 	private static final byte FULL_DEBUG_SCREEN = 23;
 	private static final byte REDUCED_DEBUG_SCREEN = 22;
+	private static final Face UNLISTED_BOT = new Face(false, null, null, Face.Listing.OFF, true, false, false, null);
 
 	private final OmenServer omen;
 	public final SkinService skins;
@@ -386,7 +387,7 @@ public final class IdentityService {
 		}
 
 		for (ServerPlayer bot : this.omen.bots.bodies()) {
-			result.put(bot.getUUID(), botFace());
+			result.put(bot.getUUID(), this.botFace(bot));
 		}
 
 		for (ServerPlayer player : players) {
@@ -400,9 +401,9 @@ public final class IdentityService {
 		return result;
 	}
 
-	/** Bots look the same to everyone. They are never in the list. */
-	private static Face botFace() {
-		return new Face(false, null, null, Face.Listing.OFF, true, false, false, null);
+	/** Bots look the same to everyone. Most of them are never in the list. */
+	private Face botFace(ServerPlayer bot) {
+		return this.omen.bots.isListed(bot) ? Face.REAL : UNLISTED_BOT;
 	}
 
 	/** The name and skin that others know a player by. Tells nothing about a cloak or about being disguised as a mob. */
@@ -597,18 +598,36 @@ public final class IdentityService {
 			this.setFace(player, other.getUUID(), this.wantedFace(player, seesThrough, other).withoutNote());
 		}
 
-		this.omen.bots.bodies().forEach(bot -> this.setFace(player, bot.getUUID(), botFace()));
+		// Bots that are in the list are put there at the end of the tick.
+		this.omen.bots.bodies().forEach(bot -> this.setFace(player, bot.getUUID(), UNLISTED_BOT));
 
 		this.changed();
 	}
 
 	/** Before a bot enters the world. Bots do not look at anything themselves, so only the others have to know. */
 	public void botJoins(ServerPlayer bot) {
+		UUID id = bot.getUUID();
+		Face face = this.botFace(bot);
 		Map<UUID, Face> all = new HashMap<>(this.plain);
-		all.put(bot.getUUID(), botFace());
+		all.put(id, face);
 		this.plain = all;
-		this.entityIds.put(bot.getId(), bot.getUUID());
-		this.omen.server.getPlayerList().getPlayers().forEach(viewer -> this.setFace(viewer, bot.getUUID(), botFace()));
+		this.entityIds.put(bot.getId(), id);
+
+		for (ServerPlayer viewer : this.omen.server.getPlayerList().getPlayers()) {
+			this.setFace(viewer, id, face);
+			TabEntries.listed(bot, face, id).forEach(packet -> this.send(viewer, packet));
+		}
+	}
+
+	/** Before a bot leaves the world. Takes it out of the list of everyone who has it there. */
+	public void botLeaves(ServerPlayer bot) {
+		for (ServerPlayer viewer : this.omen.server.getPlayerList().getPlayers()) {
+			List<UUID> listed = TabEntries.listedIds(bot.getUUID(), this.face(viewer, bot), bot.getUUID());
+
+			if (!listed.isEmpty()) {
+				this.send(viewer, new ClientboundPlayerInfoRemovePacket(listed));
+			}
+		}
 	}
 
 	/** Tells everyone's game what changed. Called at the end of every tick. */
@@ -634,6 +653,10 @@ public final class IdentityService {
 				if (this.show(viewer, target, this.wantedFace(viewer, seesThrough, target))) {
 					appeared.add(target);
 				}
+			}
+
+			for (ServerPlayer bot : this.omen.bots.bodies()) {
+				this.show(viewer, bot, this.botFace(bot));
 			}
 		}
 

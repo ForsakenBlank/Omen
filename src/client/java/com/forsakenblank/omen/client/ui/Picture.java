@@ -13,6 +13,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
 
@@ -23,6 +24,11 @@ public interface Picture {
 
 	static Picture of(Item item) {
 		return (graphics, x, y) -> Draw.icon(graphics, item, x, y);
+	}
+
+	/** With everything that shows on the item, such as a trim. */
+	static Picture of(ItemStack stack) {
+		return (graphics, x, y) -> graphics.renderFakeItem(stack, x, y);
 	}
 
 	static Picture of(MobEffect effect) {

@@ -103,7 +103,8 @@ public final class LivesService {
 
 	/** The colour of a player's name, or null when names are not coloured. */
 	public @Nullable ChatFormatting colour(UUID player) {
-		return this.coloursOn() ? this.colourFor(this.lives(player)) : null;
+		// Bots have no lives.
+		return this.coloursOn() && this.omen.bots.body(player) == null ? this.colourFor(this.lives(player)) : null;
 	}
 
 	/** The colour of the player with this name, for someone who passes for them. */

@@ -28,6 +28,7 @@ import com.forsakenblank.omen.client.ui.page.LivesPage;
 import com.forsakenblank.omen.client.ui.page.LoadoutsPage;
 import com.forsakenblank.omen.client.ui.page.LockdownPage;
 import com.forsakenblank.omen.client.ui.page.MacesPage;
+import com.forsakenblank.omen.client.ui.page.NullPage;
 import com.forsakenblank.omen.client.ui.page.OwnRecipesPage;
 import com.forsakenblank.omen.client.ui.page.PlayersPage;
 import com.forsakenblank.omen.client.ui.page.PollsPage;
@@ -141,6 +142,7 @@ public final class Actions {
 			}
 			case RECIPES -> open(new OwnRecipesPage());
 			case MACES -> open(new MacesPage());
+			case NULL -> open(new NullPage());
 			case GRACE -> open(new GracePage());
 			case BORDER -> open(new BorderPage());
 			case FREEZE -> open(new FreezePage());

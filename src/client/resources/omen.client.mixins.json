@@ -6,6 +6,7 @@
 		"keys.KeyMappingMixin",
 		"movement.LocalPlayerMixin",
 		"movement.PlayerMixin",
+		"nullskin.SkinManagerMixin",
 		"scale.MinecraftMixin",
 		"xsense.EntityRendererMixin",
 		"xsense.MinecraftMixin"

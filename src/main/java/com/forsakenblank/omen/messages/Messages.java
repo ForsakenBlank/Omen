@@ -109,6 +109,27 @@ public final class Messages {
 		}
 	}
 
+	/** Join and leave of someone who only looks like a player, such as a null member. */
+	public void arrivalOf(String name, boolean leaving) {
+		Component shown = Component.literal(name);
+
+		if (this.omen.settings.get(MessageSettings.JOIN_MODE) == MessageMode.EDITED) {
+			String text = this.omen.settings.get(leaving ? MessageSettings.LEAVE_TEXT : MessageSettings.JOIN_TEXT);
+			this.crowd(Component.translatableWithFallback("chat.omen.arrival", template(text), shown).withStyle(ChatFormatting.YELLOW));
+		} else {
+			this.crowd(Component.translatable(leaving ? "multiplayer.player.left" : "multiplayer.player.joined", shown).withStyle(ChatFormatting.YELLOW));
+		}
+	}
+
+	/** One message about many of them at once. Is hidden together with the ones about players. */
+	public void crowd(Component message) {
+		if (this.omen.settings.get(MessageSettings.JOIN_MODE) == MessageMode.HIDDEN) {
+			this.omen.server.sendSystemMessage(message);
+		} else {
+			this.omen.server.getPlayerList().broadcastSystemMessage(message, false);
+		}
+	}
+
 	public void advancement(ServerPlayer player, Component message) {
 		if (this.omen.settings.get(MessageSettings.HIDE_ADVANCEMENTS, player.getUUID())) {
 			this.omen.server.sendSystemMessage(message);

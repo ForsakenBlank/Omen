@@ -11,6 +11,11 @@ interface BotMaker {
 	/** A body that is not in the world yet. */
 	ServerPlayer make(ServerLevel level, GameProfile profile, ClientInformation looks);
 
-	/** What the keys of a player would do. It stays like this until the next call. */
-	void steer(ServerPlayer body, float forward, boolean sneaking, boolean sprinting);
+	/**
+	 * What the keys of a player would do. It stays like this until the next call.
+	 *
+	 * @param forward 1 for forward and -1 for back
+	 * @param left    1 for left and -1 for right
+	 */
+	void steer(ServerPlayer body, float forward, float left, boolean sneaking, boolean sprinting);
 }
