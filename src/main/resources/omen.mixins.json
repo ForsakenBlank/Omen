@@ -76,6 +76,7 @@
 		"spectate.PlayerAdvancementsMixin",
 		"spectate.ServerGamePacketListenerImplMixin",
 		"spectate.ServerPlayerMixin",
+		"spectate.SpectateCommandMixin",
 		"storage.ChestMenuMixin",
 		"storage.EnchantmentMenuMixin",
 		"storage.MinecraftServerAccessor",

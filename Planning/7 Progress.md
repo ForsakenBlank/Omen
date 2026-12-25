@@ -306,6 +306,7 @@ What to know:
 
 - Server and players need this same build, because the network protocol number went up to 9.
 - Commands: `/spectate <player>`, `next`, `previous`, `list` and `stop`. `/spectate` alone stops, or shows the list. `/replay`, `/replay <player>`, `/replay list` and `/replay stop`. `/spectate watch <player>` works for someone who is called "next" or "stop".
+- Minecraft has its own `/spectate` for operators, which only works for spectators. That one is now `/minecraft:spectate`, with the same arguments. Data packs that use it need the new name.
 - In the UI: Abilities, Spectate, Open has the list with Previous, Next and Stop. Abilities, Death replay, Open has the deaths. Admin, Players, the player has a Watch button.
 - Sneaking stops both, and puts the viewer back.
 - Put back are: dimension, place, direction, speed, fall distance, game mode, flying, gliding, air, fire, frost, and what they were riding. Health, hunger, effects and the parrots on their shoulders stand still meanwhile. It is also saved, so a crash or leaving in between puts them back at the next join.

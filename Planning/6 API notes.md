@@ -275,6 +275,7 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - `PlayerData.away` is how someone was before watching. `Away.of` and `restore` could be useful for snapshots (EVT-07), but have no items, health or effects.
 - `ServerPlayer#setCamera` also teleports, into other dimensions too, and `ServerPlayer#tick` moves the viewer along. When the camera's entity goes to another dimension, Minecraft takes viewers there and resets their camera.
 - A game ignores `ClientboundSetCameraPacket` for an entity that it does not have yet, and keeps looking through the old body when an entity is sent again. `Scene#appeared` tells when an entity was sent.
+- Short commands are skipped when the name is taken, also by Minecraft itself. `SpectateCommandMixin` renames Minecraft's command to make room. Look in `Commands` first when a new one gets a name.
 - `setGameMode(SPECTATOR)` drops the parrots from the shoulders. A spectator who dies keeps their items, and the void hurts them.
 - Entities that are never added to the world can be shown to one player with packets by hand: `ClientboundAddEntityPacket`, the entity data from `getNonDefaultValues`, `ClientboundEntityPositionSyncPacket`, and `ClientboundRemoveEntitiesPacket`. An empty `Display.ItemDisplay` with `setPosRotInterpolationDuration` is a smooth camera.
 - Invisible entities are see-through figures for spectators.
