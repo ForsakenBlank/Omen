@@ -53,14 +53,18 @@ final class UseCommands {
 				false));
 	}
 
-	/** Works as if the target typed it, so they still need the permission and pay the cost. */
+	/** Works as if the target typed it, so they still need the permission and pay the cost. Nobody acts for the owner. */
 	static LiteralArgumentBuilder<CommandSourceStack> useFor() {
 		return Commands.literal("usefor").requires(CommandTools.has(AdminTool.USE_FOR))
 			.then(CommandTools.player(PLAYER)
 				.then(useTree(
 					CommandTools.word(FEATURE, call -> FeatureRegistry.all().stream().map(Feature::id)),
 					call -> FeatureRegistry.require(call.id(FEATURE)),
-					call -> CommandTools.online(call, PLAYER),
+					call -> {
+						ServerPlayer player = CommandTools.online(call, PLAYER);
+						call.omen().permissions.requireNotOwner(call.actor(), player.getUUID());
+						return player;
+					},
 					true)));
 	}
 

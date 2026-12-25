@@ -86,6 +86,10 @@ public final class ArenaRules {
 		});
 	}
 
+	static void left(UUID player) {
+		CLICKED.remove(player);
+	}
+
 	private static boolean isSelecting(ServerPlayer player) {
 		OmenServer omen = OmenServer.get();
 		return omen != null && omen.arenas.isSelecting(player) && !omen.freeze.isFrozen(player.getUUID());

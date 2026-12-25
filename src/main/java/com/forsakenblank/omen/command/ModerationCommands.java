@@ -128,9 +128,9 @@ final class ModerationCommands {
 	static LiteralArgumentBuilder<CommandSourceStack> warn() {
 		return tool("warn").then(CommandTools.player(PLAYER).then(withReason((call, target, reason) -> {
 			call.omen().punishments.warn(call.actor(), target, reason);
-			call.reply(call.omen().server.getPlayerList().getPlayer(target.id()) == null
-				? Text.tr("punish.warned_later", "%s gets the warning when they join.", target.name())
-				: Text.tr("punish.warned_now", "%s got the warning.", target.name()));
+			call.reply(CommandTools.isOnline(call, target)
+				? Text.tr("punish.warned_now", "%s got the warning.", target.name())
+				: Text.tr("punish.warned_later", "%s gets the warning when they join.", target.name()));
 		})));
 	}
 

@@ -190,6 +190,8 @@ public final class RoleDraw implements Savable {
 		List<ServerPlayer> players = new ArrayList<>(audience.players(this.omen).stream()
 			.filter(player -> !this.omen.lives.isOut(player.getUUID()))
 			.filter(player -> !actor.is(player.getUUID()) || this.omen.settings.get(EventSettings.DRAW_HOST))
+			// The host sees who got what, so someone hidden from them cannot take part.
+			.filter(player -> this.omen.identity.mayKnow(actor.player(), player))
 			.toList());
 		int needed = this.roles.values().stream().mapToInt(DrawRole::count).sum();
 

@@ -17,7 +17,7 @@ Tick a phase when it is finished and pushed.
 - [x] Phase 13: Role extras
 - [x] Phase 14: Event tools
 - [x] Phase 15: Interface extras
-- [ ] Phase 16: Final pass and 1.0.0
+- [x] Phase 16: Final pass and 1.0.0
 
 ## Notes per phase
 
@@ -453,7 +453,7 @@ Different from the plan, or decided here:
 - Temporary access is for roles, abilities, traits and tools, not for settings pages or admin tools.
 - A loadout only holds abilities and traits, not tools or settings. Giving it sets those on the player or role and leaves everything else as it was. Traits in it are also switched on at the highest level in the loadout.
 - "Save from" a player takes what they have right now. For the owner that is everything.
-- The last 20 times a loadout was given can be undone, also after a restart. What someone changed since then is left alone.
+- The last 100 times a loadout was given can be undone, also after a restart. The page shows the newest 20. What someone changed since then is left alone.
 - A preview shows the tabs, the lists and the settings values as that player or role has them. What is on admin pages, the Void chest, homes and spectating is not shown, because that would need their data. Home shows your own pins, with those they cannot use greyed out, because their pins are saved on their own computer. Server settings values are only shown for pages you may see yourself.
 
 Known limits:
@@ -545,3 +545,33 @@ Known limits:
 - The arrow of Tracker and what is shown while watching someone cannot be moved. The plan only names the other parts.
 - Keys that Minecraft handles itself before everything else, such as F2, F11 and F3 with another key, cannot be used.
 - The transparency has no effect on the vanilla screens of chests and stations.
+
+### Phase 16: Final pass and 1.0.0
+
+Branch: `claude/magical-dijkstra-grpbbu`. It compiles locally, with Carpet, and builds on GitHub Actions. Nothing was tried in game yet.
+
+What was done:
+
+- Every ID in `1 Features.md` was compared with the code. Nothing is missing. Where something differs from the plan, it is in the notes of its phase.
+- `README.md` in the root has the install steps, commands and default keys. The version is 1.0.0. The network protocol number is still 14, because no payload changed.
+- Checked by reading the code: resetting settings, how abilities end, what the server checks of every payload, playing without Omen, moving and saving items, hidden players, and what runs every tick.
+- Checked with scripts on the finished jar: every text is in `en_us.json`, every mixin is listed, and every method that a mixin changes exists in 1.21.11. That does not replace trying them.
+
+Fixed:
+
+- Explosions of someone with Cloak 3, such as a wind charge, could be heard and seen by others. Now only players who are pushed by one notice it.
+- Admins who cannot see hidden players could find out that one is online: from how many players got a title or sound, from the answer to a warning, from `/omen access`, from the role draw, and from the message when the inventory of an offline player closes. None of these tell it anymore.
+- `/omen usefor` works on the owner only for the owner. Before, any admin with that tool could act for them.
+- A trait that ends or kills someone while abilities and traits are worked on could stop the server with an error.
+- A mistake in one part of Omen does not stop the server anymore. It goes in the log at most once a minute, and the other parts go on. **If something suddenly does nothing, look in the server log for "Omen could not take care of".**
+- Clicks for selecting arenas were remembered for players who left.
+
+Different from the plan, or decided here:
+
+- Players who are hidden from the host do not take part in a role draw, because the host is told who got what.
+- "Saved N players" of a snapshot still counts hidden players, so that nobody is left out of a backup without anyone knowing.
+
+Known limits:
+
+- **The UUID of the owner was never given**, so `core/OwnerIds.java` is still empty. On a real server, the console is the owner until it is filled in.
+- Water splashes of someone with Cloak 2 are made by the games of the other players themselves, so they stay visible to players without Omen.

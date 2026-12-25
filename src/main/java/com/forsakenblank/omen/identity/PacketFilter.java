@@ -28,6 +28,7 @@ import net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket;
 import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
 import net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket;
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
+import net.minecraft.network.protocol.game.ClientboundExplodePacket;
 import net.minecraft.network.protocol.game.ClientboundLoginPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerChatPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
@@ -117,6 +118,8 @@ final class PacketFilter {
 			case ClientboundSetEntityLinkPacket link -> this.isHidden(viewer, link.getDestId()) ? List.of() : null;
 			case ClientboundSoundEntityPacket sound -> this.isHidden(viewer, sound.getId()) ? List.of() : null;
 			case ClientboundBlockDestructionPacket cracks -> this.isHidden(viewer, cracks.getId()) ? List.of() : null;
+			// Someone who is pushed by it has to know, or they would not move.
+			case ClientboundExplodePacket explosion -> explosion.playerKnockback().isEmpty() && Quiet.hidesFrom(viewer, null) ? List.of() : null;
 			case ClientboundPlayerInfoUpdatePacket info -> this.info(viewer, info);
 			case ClientboundPlayerInfoRemovePacket info -> this.infoRemoved(viewer, info);
 			case ClientboundSetPlayerTeamPacket team -> this.identity.teams.filter(viewer, team);

@@ -388,3 +388,15 @@ For later phases:
 - `SettingsPage.reveal(setting)` scrolls to a setting. `Actions.openSetting` opens the page with it.
 - `Layer#takesAllKeys` keeps keys such as `Ctrl + F` from doing anything while a popup waits for a key.
 - `Form.empty`, `ScrollPanel.reveal`, `Slider.follow` and `Dropdown.follow` are for popups that change while they are open.
+
+## Final pass (phase 16)
+
+- `ServerLevel#explode` makes a `ClientboundExplodePacket` for every player within 64 blocks and sends it to each connection directly. `playerKnockback` is empty when it does not push them. `PacketFilter` hides it.
+- Loom writes the mixin targets into the jar with their real names, so there is no refmap. To check them all without the game, read the annotations in the finished jar with ASM and look for the methods in `minecraft-common-intermediary` and `minecraft-clientonly-intermediary`, in `~/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/`. A mixin with two target classes can list a method that only one of them has.
+- `api.modrinth.com` could be reached from the cloud this time, so a complete local build with Carpet works.
+
+For later work:
+
+- Every answer to an admin that depends on someone being online has to ask `IdentityService#mayKnow`, also when it is only a number. In commands, use `CommandTools.isOnline` and `CommandTools.online`.
+- A new part that does something every tick goes in `OmenServer#tick` with `guard`, so that a mistake in it does not stop the server.
+- Anything that an admin does as another player has to call `PermissionService#requireNotOwner`.

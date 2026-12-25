@@ -1,5 +1,6 @@
 package com.forsakenblank.omen.core;
 
+import com.forsakenblank.omen.Omen;
 import com.forsakenblank.omen.bot.BotService;
 import com.forsakenblank.omen.data.IoThread;
 import com.forsakenblank.omen.data.PlayerStore;
@@ -64,6 +65,9 @@ import com.forsakenblank.omen.setting.SettingService;
 import com.forsakenblank.omen.storage.StorageService;
 
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -75,6 +79,7 @@ import org.jspecify.annotations.Nullable;
 public final class OmenServer {
 	private static final int SAVE_INTERVAL = 100;
 	private static final int TICKS_PER_SECOND = 20;
+	private static final int SAME_ERROR_INTERVAL = 60 * TICKS_PER_SECOND;
 	private static volatile @Nullable OmenServer current;
 
 	public final MinecraftServer server;
@@ -140,6 +145,8 @@ public final class OmenServer {
 	public final RoleDraw draw;
 	public final Snapshots snapshots;
 	public final Polls polls;
+	/** When a part last failed. */
+	private final Map<String, Long> failed = new HashMap<>();
 
 	private OmenServer(MinecraftServer server) {
 		this.server = server;
@@ -229,48 +236,67 @@ public final class OmenServer {
 
 	void tick() {
 		this.scheduler.tick();
-		this.features.tick();
-		this.movement.tick();
-		this.homes.tick();
-		this.decoys.tick();
-		this.bots.tick();
-		this.dummies.tick();
-		this.footprints.tick();
-		this.listeners.tick();
-		this.replays.tick();
-		this.grace.tick();
-		this.border.tick();
-		this.clock.tick();
-		this.rollbacks.tick();
-		this.temporary.tick();
+		this.guard("abilities and traits", this.features::tick);
+		this.guard("movement", this.movement::tick);
+		this.guard("homes", this.homes::tick);
+		this.guard("decoys", this.decoys::tick);
+		this.guard("fake players", this.bots::tick);
+		this.guard("test dummies", this.dummies::tick);
+		this.guard("footprints", this.footprints::tick);
+		this.guard("listening points", this.listeners::tick);
+		this.guard("replays", this.replays::tick);
+		this.guard("the grace period", this.grace::tick);
+		this.guard("the world border", this.border::tick);
+		this.guard("time and weather", this.clock::tick);
+		this.guard("rollbacks", this.rollbacks::tick);
+		this.guard("temporary access", this.temporary::tick);
 		// After everything of players that moves them.
-		this.arenas.tick();
-		this.announcer.tick();
-		this.board.tick();
-		this.polls.tick();
+		this.guard("arenas", this.arenas::tick);
+		this.guard("titles and countdowns", this.announcer::tick);
+		this.guard("the sidebar", this.board::tick);
+		this.guard("polls", this.polls::tick);
+		this.guard("changed access", this::accessChanged);
+		this.guard("spectating", this.spectate::tick);
+		this.guard("lives", this.lives::tick);
+		// After everything that can move or push players.
+		this.guard("frozen players", this.freeze::tick);
+		this.guard("cheat flags", this.flags::tick);
+		this.guard("identities", this.identity::flush);
+		// After everything that moves items.
+		this.guard("maces", this.maces::tick);
+		this.guard("messages to Omen clients", this.sync::flush);
+		this.guard("open pages", this.views::flush);
+	}
 
-		if (this.permissions.takeChanged()) {
-			for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
-				this.features.recheck(player);
-				this.server.getCommands().sendCommands(player);
-				this.sync.accessChanged(player);
+	/** A mistake in one part must not stop the server, or the parts after it. */
+	private void guard(String part, Runnable tick) {
+		try {
+			tick.run();
+		} catch (RuntimeException e) {
+			Long last = this.failed.get(part);
+
+			// It probably fails again every tick, which would fill the log.
+			if (last == null || this.scheduler.now() - last >= SAME_ERROR_INTERVAL) {
+				this.failed.put(part, this.scheduler.now());
+				Omen.LOGGER.error("Omen could not take care of {}. This is only logged once a minute", part, e);
 			}
+		}
+	}
 
-			this.identity.changed();
+	private void accessChanged() {
+		if (!this.permissions.takeChanged()) {
+			return;
 		}
 
-		this.spectate.tick();
-		this.lives.tick();
-		// After everything that can move or push players.
-		this.freeze.tick();
-		this.flags.tick();
-		this.identity.flush();
-		// After everything that moves items.
-		this.maces.tick();
+		for (ServerPlayer player : List.copyOf(this.server.getPlayerList().getPlayers())) {
+			this.features.recheck(player);
+			this.server.getCommands().sendCommands(player);
+			this.sync.accessChanged(player);
+		}
 
-		this.sync.flush();
-		this.views.flush();
+		this.identity.changed();
 	}
+
 
 	/** Comes before anyone is told that this player joins. */
 	public void joining(ServerPlayer player) {

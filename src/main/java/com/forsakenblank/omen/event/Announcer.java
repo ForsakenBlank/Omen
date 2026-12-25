@@ -104,18 +104,19 @@ public final class Announcer {
 		return this.omen.settings.get(EventSettings.TITLE_COLOUR).formatting();
 	}
 
-	private List<ServerPlayer> requirePlayers(Audience audience) throws RefusedException {
-		List<ServerPlayer> players = audience.players(this.omen);
+	/** Nobody can find out with this that someone hidden is online, so only players that the actor may know about count. */
+	private int requireKnown(Actor actor, List<ServerPlayer> players) throws RefusedException {
+		int known = (int) players.stream().filter(player -> this.omen.identity.mayKnow(actor.player(), player)).count();
 
-		if (players.isEmpty()) {
+		if (known == 0) {
 			throw new RefusedException(Text.tr("audience.nobody", "Nobody from that group is online."));
 		}
 
-		return players;
+		return known;
 	}
 
 	/**
-	 * Gives how many players got it.
+	 * Gives how many players got it, as far as the actor may know.
 	 *
 	 * @param typed the title, and what goes under it after a {@code |}
 	 */
@@ -124,20 +125,23 @@ public final class Announcer {
 		String[] parts = typed.split("\\|", 2);
 		String title = check(parts[0]);
 		String under = parts.length == 1 || parts[1].isBlank() ? "" : check(parts[1]);
-		List<ServerPlayer> players = this.requirePlayers(audience);
+		List<ServerPlayer> players = audience.players(this.omen);
+		int known = this.requireKnown(actor, players);
 		int stay = MovementService.ticks(this.omen.settings.get(EventSettings.TITLE_TIME));
 		Announcements.title(players, Component.literal(title).withStyle(this.colour()), Component.literal(under), FADE, stay,
 			this.omen.settings.get(EventSettings.TITLE_SOUND).sound(), 1);
 		this.omen.audit.record(actor, "title", audience.text(), "", under.isEmpty() ? title : title + " | " + under);
-		return players.size();
+		return known;
 	}
 
+	/** Gives how many players heard it, as far as the actor may know. */
 	public int sound(Actor actor, Audience audience, Holder<SoundEvent> sound, float pitch) throws RefusedException {
 		this.omen.permissions.require(actor, AdminTool.TITLES);
-		List<ServerPlayer> players = this.requirePlayers(audience);
+		List<ServerPlayer> players = audience.players(this.omen);
+		int known = this.requireKnown(actor, players);
 		players.forEach(player -> Announcements.play(player, sound, 1, pitch));
 		this.omen.audit.record(actor, "sound", audience.text(), "", sound.getRegisteredName());
-		return players.size();
+		return known;
 	}
 
 	/** @param time in milliseconds, or 0 to keep it until someone stops it */

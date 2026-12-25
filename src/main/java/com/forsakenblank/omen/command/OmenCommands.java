@@ -48,11 +48,11 @@ public final class OmenCommands {
 				new HelpLine(IdentityCommands.seeHidden(), "seehidden [on or off]", Text.tr("help.seehidden", "See cloaked and disguised players as they really are, or not")),
 				new HelpLine(DummyCommands.build(registries), "dummy <list, spawn, remove, health, armour, hold, offhand, rate, follow or copy>", Text.tr("help.dummy", "Make test dummies and change them")),
 				new HelpLine(LivesCommands.lives(), "lives [get, give, take, set, reset, log, undo or reveal]", Text.tr("help.lives", "See and change lives, and read the life log")),
-					new HelpLine(LivesCommands.gift("gift"), "gift <player>", Text.tr("help.gift", "Give one of your lives to another player")),
+				new HelpLine(LivesCommands.gift("gift"), "gift <player>", Text.tr("help.gift", "Give one of your lives to another player")),
 				new HelpLine(RuleCommands.maces(), "maces [list or forget]", Text.tr("help.maces", "See how many maces there are and where they were last seen")),
 				new HelpLine(RuleCommands.grace(), "grace [start or stop] [time]", Text.tr("help.grace", "Start and stop a time in which players cannot hurt each other")),
 				new HelpLine(RuleCommands.border(), "border [size, centre, start or stop]", Text.tr("help.border", "See and change the world border, and start its stages")),
-					new HelpLine(SafetyCommands.lockdown(), "lockdown <player> [off]", Text.tr("help.lockdown", "Stop a player from using anything in Omen")),
+				new HelpLine(SafetyCommands.lockdown(), "lockdown <player> [off]", Text.tr("help.lockdown", "Stop a player from using anything in Omen")),
 				new HelpLine(ModerationCommands.freeze(), "freeze <player> [off]", Text.tr("help.freeze", "Keep a player where they are")),
 				new HelpLine(ModerationCommands.warn(), "warn <player> <reason>", Text.tr("help.warn", "Give a player a warning")),
 				new HelpLine(ModerationCommands.mute(), "mute <player> <time or forever> [reason]", Text.tr("help.mute", "Stop a player from using chat")),
@@ -85,17 +85,17 @@ public final class OmenCommands {
 			dispatcher.register(root);
 			UseCommands.registerShort(dispatcher);
 
-				if (dispatcher.getRoot().getChild("ac") == null) {
-					dispatcher.register(ModerationCommands.adminChat("ac"));
-				} else {
-					Omen.LOGGER.warn("Another mod already uses /ac. Use /omen adminchat instead.");
-				}
+			if (dispatcher.getRoot().getChild("ac") == null) {
+				dispatcher.register(ModerationCommands.adminChat("ac"));
+			} else {
+				Omen.LOGGER.warn("Another mod already uses /ac. Use /omen adminchat instead.");
+			}
 
-				if (dispatcher.getRoot().getChild("gift") == null) {
-					dispatcher.register(LivesCommands.gift("gift"));
-				} else {
-					Omen.LOGGER.warn("Another mod already uses /gift. Use /omen gift instead.");
-				}
+			if (dispatcher.getRoot().getChild("gift") == null) {
+				dispatcher.register(LivesCommands.gift("gift"));
+			} else {
+				Omen.LOGGER.warn("Another mod already uses /gift. Use /omen gift instead.");
+			}
 		});
 	}
 

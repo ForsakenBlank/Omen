@@ -83,7 +83,8 @@ public final class OfflineInventories {
 		for (ServerPlayer viewer : List.copyOf(this.omen.server.getPlayerList().getPlayers())) {
 			if (viewer.containerMenu instanceof InventoryViewMenu menu && menu.storage() == items) {
 				viewer.closeContainer();
-				viewer.displayClientMessage(Text.tr("inventory.joining", "%s is joining, so their inventory was closed. Open it again in a moment.", items.owner().name()), true);
+				// Does not say why, because someone hidden may be joining.
+				viewer.displayClientMessage(Text.tr("inventory.closed", "The inventory of %s had to be closed. Open it again in a moment.", items.owner().name()), true);
 			}
 		}
 

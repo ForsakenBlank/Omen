@@ -268,7 +268,7 @@
 	"omen.identity.title": "Identity of %s",
 	"omen.inventory.dead": "%s is dead right now. Try again after they respawn.",
 	"omen.inventory.filler": "Helmet, chestplate, leggings, boots, offhand",
-	"omen.inventory.joining": "%s is joining, so their inventory was closed. Open it again in a moment.",
+	"omen.inventory.closed": "The inventory of %s had to be closed. Open it again in a moment.",
 	"omen.inventory.never_joined": "%s never played here, or their file cannot be read.",
 	"omen.inventory.own": "That is your own inventory. Your Ender Chest works.",
 	"omen.inventory.read_only": "You can only look, because nobody else can change anything about the owner.",

@@ -26,6 +26,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.NameAndId;
 
 /** Shared parts of all Omen commands. */
 final class CommandTools {
@@ -143,6 +144,12 @@ final class CommandTools {
 
 	static RequiredArgumentBuilder<CommandSourceStack, String> role(String name) {
 		return word(name, call -> call.omen().roles.all().stream().map(Role::id));
+	}
+
+	/** If someone is here, as far as whoever types this may know. */
+	static boolean isOnline(CommandCall call, NameAndId target) {
+		ServerPlayer player = call.omen().server.getPlayerList().getPlayer(target.id());
+		return player != null && call.omen().identity.mayKnow(call.actor().player(), player);
 	}
 
 	/** Finds an online player, for things that only work while they are here. */

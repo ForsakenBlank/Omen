@@ -67,7 +67,7 @@ final class AccessCommands {
 			call.reply(Text.bad(Text.tr("access.info_locked", "Locked down by %s since %s.", lock.by(), CommandTimes.show(lock.since()))));
 		}
 
-		if (omen.server.getPlayerList().getPlayer(target.id()) != null) {
+		if (CommandTools.isOnline(call, target)) {
 			String version = omen.handshake.version(target.id());
 			call.reply(CommandTools.line(Text.tr("access.info_client", "Omen on their game"), version == null
 				? Text.yesNo(false)

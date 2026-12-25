@@ -549,7 +549,8 @@ public final class FeatureService {
 			ServerPlayer player = this.omen.server.getPlayerList().getPlayer(id);
 
 			if (player != null) {
-				Map.copyOf(this.applied.get(id)).forEach((trait, level) -> this.tickTrait(player, trait, level));
+				// What happened to the players before this one can have taken their traits.
+				Map.copyOf(this.applied.getOrDefault(id, Map.of())).forEach((trait, level) -> this.tickTrait(player, trait, level));
 			}
 		}
 
@@ -558,7 +559,7 @@ public final class FeatureService {
 				ServerPlayer player = this.omen.server.getPlayerList().getPlayer(id);
 
 				if (player != null) {
-					this.applied.get(id).keySet().stream()
+					List.copyOf(this.applied.getOrDefault(id, Map.of()).keySet()).stream()
 						.filter(trait -> !trait.used() && trait.busy(player))
 						.forEach(trait -> Debuffs.apply(this.omen, player, trait, Debuff.When.EVERY_SECOND));
 				}
@@ -569,7 +570,7 @@ public final class FeatureService {
 			ServerPlayer player = this.omen.server.getPlayerList().getPlayer(id);
 
 			if (player != null) {
-				List.copyOf(this.inUse.get(id).keySet()).forEach(trait -> this.tickUse(player, trait));
+				List.copyOf(this.inUse.getOrDefault(id, Map.of()).keySet()).forEach(trait -> this.tickUse(player, trait));
 			}
 		}
 	}

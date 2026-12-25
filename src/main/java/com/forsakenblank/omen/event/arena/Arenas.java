@@ -340,6 +340,7 @@ public final class Arenas {
 		this.free.remove(player);
 		this.inside.remove(player);
 		this.boxes.left(player);
+		ArenaRules.left(player);
 	}
 
 	// Selecting
