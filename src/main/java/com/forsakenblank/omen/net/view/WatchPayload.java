@@ -86,7 +86,20 @@ public record WatchPayload(int request, Kind kind, String target, int page) impl
 		/** The values of a settings page for a role. The target is the page, a colon, and the role ID. */
 		ROLE_SETTINGS,
 		/** Every loadout, and the last times one was given. */
-		LOADOUTS;
+		LOADOUTS,
+		/** Every team with its members. */
+		TEAMS,
+		/** Every arena, and what the player who asks has selected. */
+		ARENAS,
+		/** The boss bars and countdowns that run. */
+		SHOWS,
+		/** The sidebar and the timer. */
+		SCOREBOARD,
+		/** The roles that can be drawn, and who got what. */
+		ROLE_DRAW,
+		SNAPSHOTS,
+		/** The polls for the player who asks, or all of them for whoever may start polls. */
+		POLLS;
 
 		public static final String ROLE = "role:";
 		public static final String PLAYER_PREFIX = "player:";

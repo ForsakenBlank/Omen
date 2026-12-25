@@ -120,7 +120,7 @@ final class SpokenNames {
 		boolean self = player.equals(reader.getUUID());
 
 		if (self && !own) {
-			return coloured(text, this.identity.colour(player, null));
+			return this.tagged(coloured(text, this.identity.colour(player, null)), player, null);
 		}
 
 		Face face = self ? this.identity.plainFace(player) : this.identity.face(reader, player);
@@ -134,7 +134,13 @@ final class SpokenNames {
 		}
 
 		Persona persona = face.persona();
-		return coloured(persona == null ? text : this.ofPersona(player, persona), this.identity.colour(player, persona));
+		return this.tagged(coloured(persona == null ? text : this.ofPersona(player, persona), this.identity.colour(player, persona)), player, persona);
+	}
+
+	/** With their team in front of it. Every message only comes through here once, so there is never more than one. */
+	private Component tagged(Component name, UUID player, @Nullable Persona persona) {
+		Component tag = this.identity.teamTag(player, persona);
+		return tag == null ? name : Component.empty().append(tag).append(name);
 	}
 
 	/** The name in the colour of the lives. Gives the same component when it has that colour already, or none is wanted. */

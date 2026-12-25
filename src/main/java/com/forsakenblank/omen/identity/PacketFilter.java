@@ -35,6 +35,7 @@ import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
@@ -89,13 +90,16 @@ final class PacketFilter {
 				// Only the player themselves gets this one.
 				return this.identity.hidesCoordinates(viewer) ? List.of() : null;
 			}
+			case ClientboundSetDisplayObjectivePacket display when this.identity.omen().board.replaces(viewer, display) -> {
+				return List.of();
+			}
 			default -> {
 			}
 		}
 
 		if (this.identity.isPlain(viewer)) {
-			// Names in messages and teams still get life colours.
-			return this.identity.omen().lives.coloursOn() ? this.coloured(viewer, packet) : null;
+			// Names in messages and teams still get life colours and their team.
+			return this.identity.changesNames() ? this.coloured(viewer, packet) : null;
 		}
 
 		return switch (packet) {

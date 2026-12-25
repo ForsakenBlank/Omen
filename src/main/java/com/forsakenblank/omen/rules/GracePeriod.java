@@ -6,6 +6,7 @@ import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.data.JsonFile;
 import com.forsakenblank.omen.data.Savable;
+import com.forsakenblank.omen.messages.Announcements;
 import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.setting.DurationType;
 
@@ -15,25 +16,14 @@ import java.util.Set;
 
 import com.google.gson.JsonObject;
 
-import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
-
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.BossEvent;
-import net.minecraft.world.effect.MobEffectCategory;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.AreaEffectCloud;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.OwnableEntity;
-import net.minecraft.world.entity.projectile.Projectile;
 
-import org.jspecify.annotations.Nullable;
-
-/** RUL-10: for a while, players cannot hurt each other. The time only runs while the server does. */
+/** RUL-10: for a while, players cannot hurt each other, see {@link com.forsakenblank.omen.combat.Attacks}. The time only runs while the server does. */
 public final class GracePeriod implements Savable {
 	private static final int TICKS_PER_SECOND = 20;
 	private static final int MILLISECONDS_PER_TICK = 50;
@@ -63,20 +53,6 @@ public final class GracePeriod implements Savable {
 		}
 	}
 
-	/** Call this while the game starts. */
-	public static void register() {
-		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> {
-			ServerPlayer attacker = playerBehind(source.getEntity());
-
-			if (attacker == null || !protects(attacker, victim)) {
-				return true;
-			}
-
-			attacker.displayClientMessage(Text.bad(Text.tr("grace.no_fighting", "Grace period: players cannot hurt each other yet.")), true);
-			return false;
-		});
-	}
-
 	public boolean isOn() {
 		return this.left > 0;
 	}
@@ -84,32 +60,6 @@ public final class GracePeriod implements Savable {
 	/** In milliseconds. */
 	public long left() {
 		return this.left * MILLISECONDS_PER_TICK;
-	}
-
-	/** Whose fault something is, also when a wolf or an arrow did it. */
-	private static @Nullable ServerPlayer playerBehind(@Nullable Entity entity) {
-		return switch (entity) {
-			case ServerPlayer player -> player;
-			case Projectile projectile -> projectile.getOwner() instanceof ServerPlayer player ? player : null;
-			case AreaEffectCloud cloud -> cloud.getOwner() instanceof ServerPlayer player ? player : null;
-			case OwnableEntity pet -> pet.getRootOwner() instanceof ServerPlayer player ? player : null;
-			case null, default -> null;
-		};
-	}
-
-	private static boolean protects(ServerPlayer attacker, LivingEntity victim) {
-		OmenServer omen = OmenServer.ifOnThread();
-		return omen != null && omen.grace.isOn() && victim instanceof ServerPlayer && victim != attacker;
-	}
-
-	/** Poison and other bad effects of a potion that another player threw are damage too. */
-	public static boolean stopsEffect(LivingEntity victim, MobEffectInstance effect, @Nullable Entity source) {
-		if (source == null || effect.getEffect().value().getCategory() != MobEffectCategory.HARMFUL) {
-			return false;
-		}
-
-		ServerPlayer attacker = playerBehind(source);
-		return attacker != null && protects(attacker, victim);
 	}
 
 	/** Also starts over when there is one already. */

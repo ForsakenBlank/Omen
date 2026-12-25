@@ -54,6 +54,13 @@ public sealed interface View {
 			case Flags view -> 20;
 			case AdminChat view -> 21;
 			case Loadouts view -> 22;
+			case Teams view -> 23;
+			case Arenas view -> 24;
+			case Shows view -> 25;
+			case Board view -> 26;
+			case Draw view -> 27;
+			case Snapshots view -> 28;
+			case Polls view -> 29;
 		};
 	}
 
@@ -82,6 +89,13 @@ public sealed interface View {
 			case 20 -> Flags.CODEC;
 			case 21 -> AdminChat.CODEC;
 			case 22 -> Loadouts.CODEC;
+			case 23 -> Teams.CODEC;
+			case 24 -> Arenas.CODEC;
+			case 25 -> Shows.CODEC;
+			case 26 -> Board.CODEC;
+			case 27 -> Draw.CODEC;
+			case 28 -> Snapshots.CODEC;
+			case 29 -> Polls.CODEC;
 			default -> throw new DecoderException("Unknown view " + number);
 		};
 	}
@@ -645,5 +659,215 @@ public sealed interface View {
 			ByteBufCodecs.STRING_UTF8, ChatLine::name,
 			ByteBufCodecs.STRING_UTF8, ChatLine::text,
 			ChatLine::new);
+	}
+
+	/**
+	 * Something that titles, polls and the like can be for.
+	 *
+	 * @param id as it is typed in commands
+	 */
+	record GroupInfo(String id, Component name) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, GroupInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, GroupInfo::id,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, GroupInfo::name,
+			GroupInfo::new);
+	}
+
+	record Teams(List<TeamInfo> teams) implements View {
+		private static final StreamCodec<ByteBuf, Teams> CODEC = StreamCodec.composite(
+			TeamInfo.CODEC.apply(ByteBufCodecs.list()), Teams::teams,
+			Teams::new);
+	}
+
+	/** @param colour the ID of a {@code LifeColour} */
+	record TeamInfo(String id, String name, String colour, boolean friendlyFire, List<Member> members) {
+		private static final StreamCodec<ByteBuf, TeamInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, TeamInfo::id,
+			ByteBufCodecs.STRING_UTF8, TeamInfo::name,
+			ByteBufCodecs.STRING_UTF8, TeamInfo::colour,
+			ByteBufCodecs.BOOL, TeamInfo::friendlyFire,
+			Member.CODEC.apply(ByteBufCodecs.list()), TeamInfo::members,
+			TeamInfo::new);
+	}
+
+	/**
+	 * @param selecting if the clicks of the player who looks at this choose corners
+	 * @param first     the first corner they selected, or empty
+	 * @param working   the ID of the arena that is being saved or reset, or empty
+	 * @param progress  how far that is, in percent
+	 */
+	record Arenas(List<ArenaInfo> arenas, boolean selecting, String first, String second, String working, int progress) implements View {
+		private static final StreamCodec<ByteBuf, Arenas> CODEC = StreamCodec.composite(
+			ArenaInfo.CODEC.apply(ByteBufCodecs.list()), Arenas::arenas,
+			ByteBufCodecs.BOOL, Arenas::selecting,
+			ByteBufCodecs.STRING_UTF8, Arenas::first,
+			ByteBufCodecs.STRING_UTF8, Arenas::second,
+			ByteBufCodecs.STRING_UTF8, Arenas::working,
+			ByteBufCodecs.VAR_INT, Arenas::progress,
+			Arenas::new);
+	}
+
+	/**
+	 * @param area    where it is, in words
+	 * @param allowed the IDs of the rules that allow something
+	 * @param blocked the IDs of features that do not work in it
+	 * @param colour  the ID of a {@code LifeColour}
+	 * @param savedAt in milliseconds, or 0 when it was never saved
+	 */
+	record ArenaInfo(String id, String name, String area, List<String> allowed, List<String> blocked, boolean box, String colour, long savedAt) {
+		private static final StreamCodec<ByteBuf, ArenaInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, ArenaInfo::id,
+			ByteBufCodecs.STRING_UTF8, ArenaInfo::name,
+			ByteBufCodecs.STRING_UTF8, ArenaInfo::area,
+			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), ArenaInfo::allowed,
+			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), ArenaInfo::blocked,
+			ByteBufCodecs.BOOL, ArenaInfo::box,
+			ByteBufCodecs.STRING_UTF8, ArenaInfo::colour,
+			ByteBufCodecs.VAR_LONG, ArenaInfo::savedAt,
+			ArenaInfo::new);
+	}
+
+	record Shows(List<ShowInfo> shows, List<GroupInfo> groups) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Shows> CODEC = StreamCodec.composite(
+			ShowInfo.CODEC.apply(ByteBufCodecs.list()), Shows::shows,
+			GroupInfo.CODEC.apply(ByteBufCodecs.list()), Shows::groups,
+			Shows::new);
+	}
+
+	/** @param left in milliseconds, or -1 when it stays until someone stops it */
+	record ShowInfo(int number, boolean countdown, String text, Component audience, long left) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, ShowInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, ShowInfo::number,
+			ByteBufCodecs.BOOL, ShowInfo::countdown,
+			ByteBufCodecs.STRING_UTF8, ShowInfo::text,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, ShowInfo::audience,
+			ByteBufCodecs.VAR_LONG, ShowInfo::left,
+			ShowInfo::new);
+	}
+
+	/**
+	 * @param timeLeft in milliseconds, or 0 without a timer
+	 * @param teams    if the places are of teams and not of players
+	 */
+	record Board(boolean on, long timeLeft, boolean paused, boolean teams, List<PlaceInfo> places) implements View {
+		private static final StreamCodec<ByteBuf, Board> CODEC = StreamCodec.composite(
+			ByteBufCodecs.BOOL, Board::on,
+			ByteBufCodecs.VAR_LONG, Board::timeLeft,
+			ByteBufCodecs.BOOL, Board::paused,
+			ByteBufCodecs.BOOL, Board::teams,
+			PlaceInfo.CODEC.apply(ByteBufCodecs.list()), Board::places,
+			Board::new);
+	}
+
+	/**
+	 * @param id    the UUID of the player or the ID of the team
+	 * @param lives -1 when lives are off
+	 */
+	record PlaceInfo(String id, String name, int points, int lives, boolean out) {
+		private static final StreamCodec<ByteBuf, PlaceInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, PlaceInfo::id,
+			ByteBufCodecs.STRING_UTF8, PlaceInfo::name,
+			ByteBufCodecs.VAR_INT, PlaceInfo::points,
+			ByteBufCodecs.VAR_INT, PlaceInfo::lives,
+			ByteBufCodecs.BOOL, PlaceInfo::out,
+			PlaceInfo::new);
+	}
+
+	/**
+	 * @param drawn    who got what
+	 * @param loadouts what can come with a role
+	 */
+	record Draw(List<DrawRoleInfo> roles, List<DrawnInfo> drawn, List<LoadoutTag> loadouts, List<GroupInfo> groups) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Draw> CODEC = StreamCodec.composite(
+			DrawRoleInfo.CODEC.apply(ByteBufCodecs.list()), Draw::roles,
+			DrawnInfo.CODEC.apply(ByteBufCodecs.list()), Draw::drawn,
+			LoadoutTag.CODEC.apply(ByteBufCodecs.list()), Draw::loadouts,
+			GroupInfo.CODEC.apply(ByteBufCodecs.list()), Draw::groups,
+			Draw::new);
+	}
+
+	/**
+	 * @param count   0 for everyone who gets nothing else
+	 * @param colour  the ID of a {@code LifeColour}
+	 * @param loadout the ID of a loadout, or empty
+	 */
+	record DrawRoleInfo(String id, String name, int count, String colour, String task, String loadout) {
+		private static final StreamCodec<ByteBuf, DrawRoleInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, DrawRoleInfo::id,
+			ByteBufCodecs.STRING_UTF8, DrawRoleInfo::name,
+			ByteBufCodecs.VAR_INT, DrawRoleInfo::count,
+			ByteBufCodecs.STRING_UTF8, DrawRoleInfo::colour,
+			ByteBufCodecs.STRING_UTF8, DrawRoleInfo::task,
+			ByteBufCodecs.STRING_UTF8, DrawRoleInfo::loadout,
+			DrawRoleInfo::new);
+	}
+
+	record DrawnInfo(UUID id, String player, Component role) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, DrawnInfo> CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, DrawnInfo::id,
+			ByteBufCodecs.STRING_UTF8, DrawnInfo::player,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, DrawnInfo::role,
+			DrawnInfo::new);
+	}
+
+	record LoadoutTag(String id, String name) {
+		private static final StreamCodec<ByteBuf, LoadoutTag> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, LoadoutTag::id,
+			ByteBufCodecs.STRING_UTF8, LoadoutTag::name,
+			LoadoutTag::new);
+	}
+
+	/** Newest first. */
+	record Snapshots(List<SnapshotInfo> snapshots, List<GroupInfo> groups) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Snapshots> CODEC = StreamCodec.composite(
+			SnapshotInfo.CODEC.apply(ByteBufCodecs.list()), Snapshots::snapshots,
+			GroupInfo.CODEC.apply(ByteBufCodecs.list()), Snapshots::groups,
+			Snapshots::new);
+	}
+
+	/**
+	 * @param time    in milliseconds
+	 * @param given   how many players got their things back
+	 * @param waiting how many get them as soon as they are here
+	 */
+	record SnapshotInfo(String id, String name, long time, String by, int players, int given, int waiting) {
+		private static final StreamCodec<ByteBuf, SnapshotInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, SnapshotInfo::id,
+			ByteBufCodecs.STRING_UTF8, SnapshotInfo::name,
+			ByteBufCodecs.VAR_LONG, SnapshotInfo::time,
+			ByteBufCodecs.STRING_UTF8, SnapshotInfo::by,
+			ByteBufCodecs.VAR_INT, SnapshotInfo::players,
+			ByteBufCodecs.VAR_INT, SnapshotInfo::given,
+			ByteBufCodecs.VAR_INT, SnapshotInfo::waiting,
+			SnapshotInfo::new);
+	}
+
+	/** @param groups who a new poll can be for. Empty for players who cannot start one */
+	record Polls(List<PollInfo> polls, List<GroupInfo> groups) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Polls> CODEC = StreamCodec.composite(
+			PollInfo.CODEC.apply(ByteBufCodecs.list()), Polls::polls,
+			GroupInfo.CODEC.apply(ByteBufCodecs.list()), Polls::groups,
+			Polls::new);
+	}
+
+	/**
+	 * @param votes how many each answer has, or empty while that is secret
+	 * @param total how many voted
+	 * @param own   the number of the answer that the player who looks at this picked, or 0
+	 * @param mine  if they can vote in it
+	 * @param left  in milliseconds, or -1 when it does not end by itself
+	 */
+	record PollInfo(int number, String question, List<String> answers, List<Integer> votes, int total, int own, boolean mine, boolean open, long left) {
+		private static final StreamCodec<ByteBuf, PollInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, PollInfo::number,
+			ByteBufCodecs.STRING_UTF8, PollInfo::question,
+			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), PollInfo::answers,
+			ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), PollInfo::votes,
+			ByteBufCodecs.VAR_INT, PollInfo::total,
+			ByteBufCodecs.VAR_INT, PollInfo::own,
+			ByteBufCodecs.BOOL, PollInfo::mine,
+			ByteBufCodecs.BOOL, PollInfo::open,
+			ByteBufCodecs.VAR_LONG, PollInfo::left,
+			PollInfo::new);
 	}
 }

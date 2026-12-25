@@ -33,6 +33,8 @@ public record MacePlace(Kind kind, @Nullable ResourceKey<Level> world, @Nullable
 		INVENTORY,
 		ENDER_CHEST,
 		VOID_CHEST,
+		/** The holder is the ID of the chest and not a player. */
+		TEAM_CHEST,
 		CONTAINER,
 		FRAME,
 		GROUND,
@@ -49,7 +51,7 @@ public record MacePlace(Kind kind, @Nullable ResourceKey<Level> world, @Nullable
 		}
 	}
 
-	/** @param page of a Void chest, or 0 */
+	/** @param page of a Void chest, or 0. Also for the chest of a team, which then takes the place of the player */
 	public static MacePlace ofPlayer(Kind kind, UUID player, int page) {
 		return new MacePlace(kind, null, null, player, page, "", "");
 	}
@@ -69,12 +71,13 @@ public record MacePlace(Kind kind, @Nullable ResourceKey<Level> world, @Nullable
 			&& (this.holder != null ? this.holder.equals(other.holder) : this.world == other.world && this.pos != null && this.pos.equals(other.pos));
 	}
 
-	/** @param player the name of the player, for what a player has */
+	/** @param player the name of the player, for what a player has, or of the team */
 	public Component describe(String player) {
 		MutableComponent text = switch (this.kind) {
 			case INVENTORY -> Text.tr("mace.inventory", "Inventory of %s", player);
 			case ENDER_CHEST -> Text.tr("mace.ender_chest", "Ender Chest of %s", player);
 			case VOID_CHEST -> Text.tr("mace.void_chest", "Void chest of %s, page %s", player, this.page);
+			case TEAM_CHEST -> Text.tr("mace.team_chest", "Chest of the team %s", player);
 			case FRAME -> Text.tr("mace.frame", "Item frame at %s", this.coordinates());
 			case GROUND -> Text.tr("mace.ground", "On the ground at %s", this.coordinates());
 			case CONTAINER, ENTITY -> Text.tr("mace.in_world", "%s at %s", Component.translatable(this.what), this.coordinates());

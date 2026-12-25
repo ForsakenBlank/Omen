@@ -6,6 +6,12 @@ import com.forsakenblank.omen.core.Actor;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.event.Audience;
+import com.forsakenblank.omen.event.BoardList;
+import com.forsakenblank.omen.event.EventSettings;
+import com.forsakenblank.omen.event.arena.Arena;
+import com.forsakenblank.omen.event.arena.ArenaRule;
+import com.forsakenblank.omen.event.arena.Arenas;
 import com.forsakenblank.omen.feature.Feature;
 import com.forsakenblank.omen.features.Features;
 import com.forsakenblank.omen.features.dummy.Dummy;
@@ -56,6 +62,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -79,6 +86,7 @@ import org.jspecify.annotations.Nullable;
 public final class ViewService {
 	public static final int AUDIT_PAGE = 50;
 	private static final int LIST_PAGE = 50;
+	private static final int LOADOUT_HISTORY = 20;
 	/** Some entries of the audit log hold a whole role or preset. The file has all of it. */
 	private static final int MAX_TEXT_LENGTH = 1500;
 	private static final char PAGE_END = ':';
@@ -291,6 +299,17 @@ public final class ViewService {
 			case FLAGS -> this.omen.permissions.require(actor, AdminTool.CHEAT_FLAGS);
 			case ADMIN_CHAT -> this.omen.permissions.require(actor, AdminTool.ADMIN_CHAT);
 			case LOADOUTS -> this.omen.permissions.require(actor, AdminTool.LOADOUTS);
+			case TEAMS -> this.omen.permissions.require(actor, AdminTool.TEAMS);
+			case ARENAS -> this.omen.permissions.require(actor, AdminTool.ARENAS);
+			case SHOWS -> this.omen.permissions.require(actor, AdminTool.TITLES);
+			case SCOREBOARD -> this.omen.permissions.require(actor, AdminTool.SCOREBOARD);
+			case ROLE_DRAW -> this.omen.permissions.require(actor, AdminTool.ROLE_DRAW);
+			case SNAPSHOTS -> this.omen.permissions.require(actor, AdminTool.SNAPSHOTS);
+			case POLLS -> {
+				if (!this.omen.permissions.allowed(actor, AdminTool.POLLS.node())) {
+					this.requireFeature(actor, Features.POLLS);
+				}
+			}
 			case RECIPES -> {
 				if (!this.omen.settings.canSee(actor, RuleSettings.ITEMS)) {
 					throw new RefusedException(Text.tr("setting.hidden_page", "You do not have access to the settings of %s.", RuleSettings.ITEMS.name()));
@@ -337,6 +356,18 @@ public final class ViewService {
 				yield this.settings(actor, page(watcher.asked), new SettingScope.OfRole(role));
 			}
 			case LOADOUTS -> this.loadouts();
+			case TEAMS -> new View.Teams(this.omen.teams.all().stream().map(team -> new View.TeamInfo(team.id(), team.name(), team.colour().id(), team.friendlyFire(),
+				team.members().entrySet().stream().map(member -> new View.Member(member.getKey(), member.getValue()))
+					.sorted(Comparator.comparing(View.Member::name, String.CASE_INSENSITIVE_ORDER)).toList())).toList());
+			case ARENAS -> this.arenas(Objects.requireNonNull(actor.player()));
+			case SHOWS -> new View.Shows(this.omen.announcer.shows().stream()
+				.map(show -> new View.ShowInfo(show.number(), show.isCountdown(), show.text(), show.audience().describe(), show.left())).toList(), this.groups());
+			case SCOREBOARD -> this.board(actor);
+			case ROLE_DRAW -> this.draw();
+			case SNAPSHOTS -> new View.Snapshots(this.omen.snapshots.all().stream()
+				.map(snapshot -> new View.SnapshotInfo(snapshot.id(), snapshot.name(), snapshot.time(), snapshot.by(), snapshot.players().size(), snapshot.given().size(), snapshot.due().size()))
+				.toList(), this.groups());
+			case POLLS -> this.polls(Objects.requireNonNull(actor.player()));
 			case PLAYERS -> this.players(actor, this.known(actor), true);
 			case PLAYER -> {
 				UUID id = Objects.requireNonNull(watcher.target).id();
@@ -434,9 +465,61 @@ public final class ViewService {
 				return new View.LoadoutInfo(loadout.id(), loadout.name(), levels);
 			}).toList(),
 			this.roleTags(),
-			this.omen.loadouts.history().stream()
+			// The rest can only be undone by its number.
+			this.omen.loadouts.history().stream().limit(LOADOUT_HISTORY)
 				.map(given -> new View.LoadoutGiven(given.number(), given.time(), given.by(), given.describe()))
 				.toList());
+	}
+
+	// Events
+
+	private List<View.GroupInfo> groups() {
+		return Audience.groups(this.omen).map(group -> new View.GroupInfo(group.text(), group.describe())).toList();
+	}
+
+	private View arenas(ServerPlayer player) {
+		Arenas.Selection selection = this.omen.arenas.selection(player);
+		Arena working = this.omen.arenas.working();
+		return new View.Arenas(
+			this.omen.arenas.all().stream().map(arena -> new View.ArenaInfo(arena.id(), arena.name(), arena.describeArea(), arena.allowed().stream().map(ArenaRule::id).toList(),
+				List.copyOf(arena.blocked()), arena.box(), arena.colour().id(), arena.savedAt())).toList(),
+			this.omen.arenas.isSelecting(player),
+			selection == null || selection.first() == null ? "" : corner(selection.first()),
+			selection == null || selection.second() == null ? "" : corner(selection.second()),
+			working == null ? "" : working.id(),
+			this.omen.arenas.progress());
+	}
+
+	private static String corner(BlockPos pos) {
+		return pos.getX() + " " + pos.getY() + " " + pos.getZ();
+	}
+
+	private View board(Actor actor) {
+		boolean real = this.omen.identity.seesThrough(actor);
+		return new View.Board(this.omen.board.isOn(), this.omen.board.timeLeft(), this.omen.board.isPaused(), this.omen.settings.get(EventSettings.BOARD_LISTS) == BoardList.TEAMS,
+			this.omen.board.places().stream().map(place -> new View.PlaceInfo(place.id(), real ? place.name() : place.shown(), place.points(), place.lives(), place.isOut())).toList());
+	}
+
+	private View draw() {
+		return new View.Draw(
+			this.omen.draw.roles().stream().map(role -> new View.DrawRoleInfo(role.id(), role.name(), role.count(), role.colour().id(), role.task(), role.loadout())).toList(),
+			this.omen.draw.drawn().entrySet().stream().map(one -> new View.DrawnInfo(one.getKey(), one.getValue().player(), one.getValue().role().displayName())).toList(),
+			this.omen.loadouts.all().stream().map(loadout -> new View.LoadoutTag(loadout.id(), loadout.name())).toList(),
+			this.groups());
+	}
+
+	private View polls(ServerPlayer player) {
+		Actor actor = Actor.of(player);
+		boolean admin = this.omen.permissions.allowed(actor, AdminTool.POLLS.node());
+		long now = System.currentTimeMillis();
+		return new View.Polls(this.omen.polls.all().stream().filter(poll -> admin || this.omen.polls.isFor(poll, player)).map(poll -> {
+			Integer own = poll.votes().get(player.getUUID());
+			// Whole seconds, so that it only counts as different once per second.
+			long left = !poll.isOpen() ? 0 : poll.until() == 0 ? -1 : Math.ceilDiv(Math.max(0, poll.until() - now), 1000L) * 1000;
+			return new View.PollInfo(poll.number(), poll.question(), poll.answers(),
+				this.omen.polls.showsVotes(poll, actor) ? IntStream.range(0, poll.answers().size()).map(poll::votesFor).boxed().toList() : List.of(),
+				poll.votes().size(), own == null ? 0 : own + 1, this.omen.polls.isFor(poll, player), poll.isOpen(), left);
+		}).toList(), admin ? this.groups() : List.of());
 	}
 
 	/** Someone who is hidden from whoever looks at this is shown as offline. */

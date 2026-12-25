@@ -34,6 +34,13 @@ public enum AdminTool {
 	CHEAT_FLAGS("cheat_flags", "Cheat flags", "Get a message when a player does something that is not possible, and read older ones.", Items.REDSTONE_TORCH),
 	ADMIN_CHAT("admin_chat", "Admin chat", "Read and write in a chat that only people with this permission see.", Items.WRITABLE_BOOK),
 	LOADOUTS("loadouts", "Loadouts", "Save sets of abilities and traits, and give them to players and roles at once.", Items.ARMOR_STAND),
+	TEAMS("teams", "Teams", "Make teams, choose who is in them, and switch friendly fire on or off.", Items.WHITE_BANNER),
+	ARENAS("arenas", "Arenas", "Mark areas with their own rules, save them, and put them back how they were.", Items.IRON_SWORD),
+	TITLES("titles", "Titles and countdowns", "Show big titles, boss bars and countdowns, and play sounds, for everyone or a group.", Items.BELL),
+	SCOREBOARD("scoreboard", "Scoreboard and timer", "Show a sidebar with points, lives and the time that is left, and give points.", Items.OAK_SIGN),
+	ROLE_DRAW("role_draw", "Role draw", "Give secret roles such as hunter or traitor to random players, and see who got what.", Items.FILLED_MAP),
+	SNAPSHOTS("snapshots", "Snapshots", "Save the inventory, health and place of players, and give everything back once.", Items.ENDER_CHEST),
+	POLLS("polls", "Polls", "Ask players something, and see the votes while they come in.", Items.PAPER),
 	PREVIEW("preview", "Preview as player", "See the Omen screen the way a player or role sees it, without changing anything.", Items.ENDER_PEARL);
 
 	private final String id;

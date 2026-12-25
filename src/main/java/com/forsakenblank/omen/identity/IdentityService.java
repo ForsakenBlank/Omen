@@ -3,6 +3,7 @@ package com.forsakenblank.omen.identity;
 import com.forsakenblank.omen.core.Actor;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.event.team.EventTeam;
 import com.forsakenblank.omen.data.PlayerData;
 import com.forsakenblank.omen.log.LifeEntry;
 import com.forsakenblank.omen.mixin.identity.AbstractArrowInvoker;
@@ -232,6 +233,15 @@ public final class IdentityService {
 	public String nameFor(ServerPlayer viewer, ServerPlayer target) {
 		Persona persona = this.face(viewer, target).persona();
 		return persona == null ? target.getGameProfile().name() : persona.name();
+	}
+
+	/**
+	 * The name that an admin gave this player, or their real one. A disguise as someone else does not count, because then
+	 * both would have the same name in a list.
+	 */
+	public String ownShownName(ServerPlayer player) {
+		Persona persona = this.givenPersona(player);
+		return persona == null ? player.getGameProfile().name() : persona.name();
 	}
 
 	/** An ID for who a player looks like to everyone who cannot see through things. */
@@ -474,9 +484,25 @@ public final class IdentityService {
 		return new LifeEntry.Person(player.getUUID().toString(), real, shown, look == null ? "" : look.getString());
 	}
 
-	/** The colour that the name of someone has by their lives, as they are shown. Null when it has none. */
+	/** The colour that the name of someone has by their lives or team, as they are shown. Null when it has none. */
 	@Nullable ChatFormatting colour(UUID target, @Nullable Persona persona) {
-		return persona != null && persona.borrowed() ? this.omen.lives.colourByName(persona.name()) : this.omen.lives.colour(target);
+		ChatFormatting life = persona != null && persona.borrowed() ? this.omen.lives.colourByName(persona.name()) : this.omen.lives.colour(target);
+		return this.omen.teams.colour(this.team(target, persona), life);
+	}
+
+	/** The team that someone is in, as they are shown. */
+	@Nullable EventTeam team(UUID target, @Nullable Persona persona) {
+		return this.omen.teams.shown(target, persona != null && persona.borrowed() ? persona.name() : null);
+	}
+
+	/** What goes before a name for the team of someone, as they are shown. Null for nothing. */
+	@Nullable Component teamTag(UUID target, @Nullable Persona persona) {
+		return this.omen.teams.tag(this.team(target, persona));
+	}
+
+	/** If names in messages and above heads look different from how Minecraft shows them. */
+	boolean changesNames() {
+		return this.omen.lives.coloursOn() || this.omen.teams.changeNames();
 	}
 
 	/** The note behind a name in the list keeps its own copy of the colour, so it is sent again when lives change. */
@@ -492,7 +518,7 @@ public final class IdentityService {
 				ServerPlayer target = face.note() != null && face.hasRealEntry() ? this.online(id) : null;
 
 				if (target != null) {
-					this.send(viewer, TabEntries.note(target, face.note(), this.omen.lives.colour(id)));
+					this.send(viewer, TabEntries.note(target, face.note(), this.colour(id, null), this.teamTag(id, null)));
 				}
 			});
 		}
@@ -661,7 +687,7 @@ public final class IdentityService {
 		}
 
 		if (next.hasRealEntry() && (newEntry ? next.note() != null : !Objects.equals(now.note(), next.note()))) {
-			this.send(viewer, TabEntries.note(target, next.note(), this.omen.lives.colour(id)));
+			this.send(viewer, TabEntries.note(target, next.note(), this.colour(id, null), this.teamTag(id, null)));
 		}
 
 		if (body != null) {

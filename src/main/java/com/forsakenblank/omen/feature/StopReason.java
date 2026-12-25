@@ -21,6 +21,8 @@ public enum StopReason {
 	/** An admin froze the player. */
 	FROZEN(false),
 	PERMISSION_LOST(false),
+	/** The player went into an arena where it does not work. */
+	ARENA(false),
 	/** The feature had a bug. */
 	ERROR(false);
 

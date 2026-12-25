@@ -5,6 +5,15 @@ import com.forsakenblank.omen.data.IoThread;
 import com.forsakenblank.omen.data.PlayerStore;
 import com.forsakenblank.omen.data.Problems;
 import com.forsakenblank.omen.data.SaveQueue;
+import com.forsakenblank.omen.event.Announcer;
+import com.forsakenblank.omen.event.EventBoard;
+import com.forsakenblank.omen.event.Polls;
+import com.forsakenblank.omen.event.RoleDraw;
+import com.forsakenblank.omen.event.arena.Arenas;
+import com.forsakenblank.omen.event.snapshot.Snapshots;
+import com.forsakenblank.omen.event.team.TeamChat;
+import com.forsakenblank.omen.event.team.TeamChests;
+import com.forsakenblank.omen.event.team.Teams;
 import com.forsakenblank.omen.feature.FeatureService;
 import com.forsakenblank.omen.features.Features;
 import com.forsakenblank.omen.features.decoy.DecoyService;
@@ -122,6 +131,15 @@ public final class OmenServer {
 	public final Inspector inspector;
 	public final Rollbacks rollbacks;
 	public final CheatFlags flags;
+	public final Teams teams;
+	public final TeamChat teamChat;
+	public final TeamChests teamChests;
+	public final Arenas arenas;
+	public final Announcer announcer;
+	public final EventBoard board;
+	public final RoleDraw draw;
+	public final Snapshots snapshots;
+	public final Polls polls;
 
 	private OmenServer(MinecraftServer server) {
 		this.server = server;
@@ -175,6 +193,15 @@ public final class OmenServer {
 		this.inspector = new Inspector(this);
 		this.rollbacks = new Rollbacks(this);
 		this.flags = new CheatFlags(this);
+		this.teams = new Teams(this);
+		this.teamChat = new TeamChat(this);
+		this.teamChests = new TeamChests(this);
+		this.arenas = new Arenas(this);
+		this.announcer = new Announcer(this);
+		this.board = new EventBoard(this);
+		this.draw = new RoleDraw(this);
+		this.snapshots = new Snapshots(this);
+		this.polls = new Polls(this);
 		this.scheduler.every(SAVE_INTERVAL, this.saves::flush);
 		this.scheduler.every(TICKS_PER_SECOND, () -> this.server.getPlayerList().getPlayers().forEach(this.enchantments::check));
 	}
@@ -216,6 +243,11 @@ public final class OmenServer {
 		this.clock.tick();
 		this.rollbacks.tick();
 		this.temporary.tick();
+		// After everything of players that moves them.
+		this.arenas.tick();
+		this.announcer.tick();
+		this.board.tick();
+		this.polls.tick();
 
 		if (this.permissions.takeChanged()) {
 			for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
@@ -256,6 +288,11 @@ public final class OmenServer {
 		this.lives.joined(player);
 		Features.HEALTH.joined(player);
 		this.maces.joined(player);
+		this.teams.joined(player);
+		// After everything that belongs to how they left, because this replaces it.
+		this.snapshots.appeared(player);
+		this.draw.joined(player);
+		this.polls.joined(player);
 		// Last, because this stops what the others gave back.
 		this.freeze.appeared(player);
 		this.punishments.joined(player);
@@ -289,6 +326,8 @@ public final class OmenServer {
 			this.replays.respawned(player);
 		}
 
+		this.snapshots.appeared(player);
+
 		this.freeze.appeared(player);
 	}
 
@@ -305,6 +344,11 @@ public final class OmenServer {
 		this.inspector.left(player.getUUID());
 		this.rollbacks.left(player.getUUID());
 		this.flags.left(player.getUUID());
+		this.teamChat.left(player.getUUID());
+		this.arenas.left(player.getUUID());
+		this.announcer.left(player);
+		this.board.left(player.getUUID());
+		this.polls.left(player);
 		this.temporary.left(player);
 		this.movement.forget(player.getUUID());
 		this.homes.left(player.getUUID());
@@ -330,11 +374,13 @@ public final class OmenServer {
 		this.maces.stopping();
 		this.grace.stopping();
 		this.border.stopping();
+		this.board.stopping();
 		this.decoys.close();
 		this.dummies.close();
 		this.bots.close();
 		this.saves.flush();
 		this.voidChests.flush();
+		this.teamChests.flush();
 		this.offlineItems.flush();
 	}
 
@@ -344,6 +390,7 @@ public final class OmenServer {
 		this.blocks.flush();
 		this.blockLog.close();
 		this.voidChests.close();
+		this.teamChests.close();
 		this.io.close();
 
 		if (current == this) {

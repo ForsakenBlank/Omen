@@ -1,5 +1,8 @@
 package com.forsakenblank.omen.features;
 
+import com.forsakenblank.omen.event.PollsTool;
+import com.forsakenblank.omen.event.team.TeamChatTool;
+import com.forsakenblank.omen.event.team.TeamChestTool;
 import com.forsakenblank.omen.feature.FeatureRegistry;
 import com.forsakenblank.omen.feature.Trait;
 import com.forsakenblank.omen.features.berserk.Berserk;
@@ -71,6 +74,9 @@ public final class Features {
 	public static final InventoryView INVENTORY_VIEW = FeatureRegistry.register(new InventoryView());
 	public static final Spectate SPECTATE = FeatureRegistry.register(new Spectate());
 	public static final DeathReplay DEATH_REPLAY = FeatureRegistry.register(new DeathReplay());
+	public static final TeamChatTool TEAM_CHAT = FeatureRegistry.register(new TeamChatTool());
+	public static final TeamChestTool TEAM_CHEST = FeatureRegistry.register(new TeamChestTool());
+	public static final PollsTool POLLS = FeatureRegistry.register(new PollsTool());
 
 	/** The traits that move a player. */
 	public static final List<Trait> MOVEMENT = List.of(DOUBLE_JUMP, DASH, WALL_CLIMB, WATER_WALKER);

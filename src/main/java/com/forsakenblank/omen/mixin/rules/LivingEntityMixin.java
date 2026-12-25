@@ -1,6 +1,6 @@
 package com.forsakenblank.omen.mixin.rules;
 
-import com.forsakenblank.omen.rules.GracePeriod;
+import com.forsakenblank.omen.combat.Attacks;
 import com.forsakenblank.omen.rules.ItemLimits;
 import com.forsakenblank.omen.rules.Mechanics;
 import com.forsakenblank.omen.rules.RuleSettings;
@@ -36,8 +36,8 @@ abstract class LivingEntityMixin {
 	}
 
 	@Inject(method = "addEffect(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)Z", at = @At("HEAD"), cancellable = true)
-	private void omen$gracePeriod(MobEffectInstance effect, @Nullable Entity source, CallbackInfoReturnable<Boolean> callback) {
-		if (GracePeriod.stopsEffect((LivingEntity) (Object) this, effect, source)) {
+	private void omen$stopAttackEffects(MobEffectInstance effect, @Nullable Entity source, CallbackInfoReturnable<Boolean> callback) {
+		if (Attacks.stopsEffect((LivingEntity) (Object) this, effect, source)) {
 			callback.setReturnValue(false);
 		}
 	}

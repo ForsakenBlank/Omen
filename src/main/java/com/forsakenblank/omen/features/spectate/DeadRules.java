@@ -58,6 +58,7 @@ public final class DeadRules {
 
 		return switch (this.omen.settings.get(DeadSettings.WATCH_RULE, viewer.getUUID())) {
 			case ANYONE -> true;
+			case TEAM -> this.omen.teams.areTogether(viewer.getUUID(), target.getUUID());
 			case ROLES -> this.hasChosenRole(viewer, target);
 			case NOBODY -> false;
 		};

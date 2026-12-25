@@ -66,6 +66,16 @@ public final class OmenCommands {
 				new HelpLine(BlockLogCommands.rollback(), "rollback <count, confirm, cancel or undo>", Text.tr("help.rollback", "Undo what one player changed in an area")),
 				new HelpLine(ModerationCommands.flags(), "flags [player <player>]", Text.tr("help.flags", "See who did something that is not possible")),
 				new HelpLine(ModerationCommands.adminChat("adminchat"), "adminchat [message]", Text.tr("help.adminchat", "Write to the other admins, or switch your chat over to them")),
+				new HelpLine(TeamCommands.build(), "team <list, create, delete, rename, colour, friendlyfire, add, remove, clear or chest>", Text.tr("help.team", "Make teams for events, and choose who is in them")),
+				new HelpLine(ArenaCommands.build(), "arena <list, info, select, corner, create, area, rename, delete, rule, block, unblock, box, colour, save or reset>", Text.tr("help.arena", "Areas with their own rules that can be put back how they were")),
+				new HelpLine(EventCommands.show(), "show <title, bar, countdown, sound or stop>", Text.tr("help.show", "Titles, boss bars, countdowns and sounds for everyone or a group")),
+				new HelpLine(EventCommands.score(), "score <on, off, add, take, set, out, in, remove or reset>", Text.tr("help.score", "The sidebar with points and lives")),
+				new HelpLine(EventCommands.timer(), "timer <start, add, take, pause, resume or stop>", Text.tr("help.timer", "The time that is left in the sidebar")),
+				new HelpLine(EventCommands.draw(), "draw <add, remove, count, colour, text, loadout, start, who or clear>", Text.tr("help.draw", "Give secret roles to random players")),
+				new HelpLine(EventCommands.snapshot(), "snapshot <list, save, restore, cancel or delete>", Text.tr("help.snapshot", "Save what players have, and give it back once")),
+				new HelpLine(EventCommands.poll(), "poll <start, results or end>", Text.tr("help.poll", "Ask players something")),
+				new HelpLine(EventCommands.vote(), "vote <poll> <answer>", Text.tr("help.vote", "Vote in a poll")),
+				new HelpLine(EventCommands.myRole(), "myrole", Text.tr("help.myrole", "See your secret role again")),
 				new HelpLine(SafetyCommands.panic(), "panic [hold or release]", Text.tr("help.panic", "Turn off every ability for everyone")),
 				new HelpLine(SafetyCommands.audit(), "audit [page], or audit player <player> [page]", Text.tr("help.audit", "See what admins did")));
 

@@ -15,7 +15,8 @@ public final class FeaturePages {
 		Features.VOID_CHEST, VoidChestPage::new,
 		Features.HOMES, HomesPage::new,
 		Features.SPECTATE, SpectatePage::new,
-		Features.DEATH_REPLAY, ReplaysPage::new);
+		Features.DEATH_REPLAY, ReplaysPage::new,
+		Features.POLLS, PollsPage::new);
 
 	private FeaturePages() {
 	}

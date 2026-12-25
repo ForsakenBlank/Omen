@@ -15,7 +15,7 @@ Tick a phase when it is finished and pushed.
 - [x] Phase 11: World rules
 - [x] Phase 12: Moderation
 - [x] Phase 13: Role extras
-- [ ] Phase 14: Event tools
+- [x] Phase 14: Event tools
 - [ ] Phase 15: Interface extras
 - [ ] Phase 16: Final pass and 1.0.0
 
@@ -461,3 +461,46 @@ Known limits:
 - The time left on a player's page only counts down on the screen, so it can be off by a second.
 - `/omen temp list` without a name only knows players who were looked at since the server started.
 
+### Phase 14: Event tools
+
+Branch: `claude/bold-darwin-52z0z1`. It compiles locally (without Carpet, whose download is blocked there) and builds on GitHub Actions. Nothing was tried in game yet. **Make a backup of the world before trying snapshots, arena resets and the team chest, because they change items and blocks.**
+
+What to know:
+
+- Server and players need this same build, because the network protocol number went up to 13.
+- Seven new admin tools, each with its own permission: Teams (`admin.teams`), Arenas (`admin.arenas`), Titles and countdowns (`admin.titles`), Scoreboard and timer (`admin.scoreboard`), Role draw (`admin.role_draw`), Snapshots (`admin.snapshots`) and Polls (`admin.polls`). One new settings page: Server settings, Events.
+- Three new tools for players, which everyone has unless denied: Team chat (`/teamchat [message]`), Team chest (`/teamchest`) and Polls (`/polls`, with a page in the UI).
+- Everything works for players without Omen. Only the lines around arenas are particles for them, and polls are voted for in chat.
+- "For whom" is always one of: `all`, `team.<id>`, `role.<id>`, `arena.<id>` (whoever is inside), or a player.
+- Commands: `/omen team`, `/omen arena`, `/omen show` (title, bar, countdown, sound), `/omen score`, `/omen timer`, `/omen draw`, `/omen snapshot`, `/omen poll`, and for everyone `/omen vote <poll> <answer>` and `/omen myrole`.
+- **Arena rules count for the owner and admins too**, so that they can be tested alone. A host who has to build or walk through gets "Free from arena rules" on the page Events, for their role or for themselves: `/omen settings events arena_free me set on`.
+- Friendly fire and no fighting in an arena: hits on a test dummy only follow the arena rule, because dummies are never in a team. Friendly fire needs a second player.
+
+How the parts work:
+
+- Teams have nothing to do with the teams of Minecraft, and leave those alone. The name of the team is before the names of its players, in its colour. The name itself keeps the colour for lives, unless "Team colour instead of life colour" is on.
+- Arenas: select two corners with clicks (`/omen arena select`) or where you stand, then create it. Save keeps every block with what is in it, up to 10 million blocks. Reset puts back only what is different, takes a few milliseconds per tick, and looks up to three times, because water can flow meanwhile. A reset that was cut off by a stop or crash goes on when the server is back.
+- Reset clears items, XP, arrows, lit TNT, falling blocks and mobs. Mobs that were there when it was saved, pets, and mobs with a name stay.
+- Snapshots: which ones a player got back is in their own player file, together with their inventory, and both are written in the same moment. So after a crash either both are there or neither, and nobody gets the same things twice or loses them. Someone who is not online gets everything when they join, and someone who is dead after they respawn.
+- Sidebar: it is only sent to players and is never in the scoreboard of the world. While it is on, it takes the place of a sidebar of Minecraft.
+
+Different from the plan, or decided here:
+
+- Admins choose who is in a team. Players cannot join one by themselves, because the plan does not say that they can.
+- A team cannot be deleted while there are items in its chest, unless `confirm` is added.
+- "Building" covers placing, breaking, buckets, flint and steel, bone meal, spawn eggs, item frames, paintings, armour stands and explosions. Doors, buttons and chests always work. Pistons and water from outside are not stopped.
+- "Entering" and "Leaving" put someone back where they were. `/tp` may always move people in and out, and so do dying and giving back a snapshot. Blink, Swap and Homes are refused before they cost anything.
+- What does not work in an arena can be any ability, trait or tool. Abilities that are on end when their player goes in. Traits stop inside and come back outside, so extra hearts from Health are empty after leaving.
+- The sidebar sorts by points. With the same points, whoever is still in it comes first, and then whoever was out last. So with no points at all it shows 1st, 2nd and 3rd of who stayed in the longest. "Out" comes from having no lives, or from `/omen score out` when lives are off.
+- Points for a team are its own points and those of its players together.
+- Roles in the draw are only names with a title, and not the roles that decide what people may do. One of them can come with a loadout, which is taken back when the draw is cleared.
+- The page of the role draw only shows who got what after pressing Show, so that nobody sees it over the shoulder of the host.
+- A snapshot has no game mode and no lives in it, because the plan does not list them.
+- Polls show the votes while they are open. That can be switched off until the end.
+
+Known limits:
+
+- A snapshot does not take anything away. Someone who puts their things in a chest after it and then gets the snapshot back has them twice. Empty their inventory after saving, such as with `/clear`, when that matters.
+- A loadout from the role draw is in the audit log with the name of the player, like every loadout. Admins who play along and can read that log could look.
+- Ores that an arena reset puts back count as placed by players, so Scavenger never doubles them.
+- Boss bars and countdowns end when the server stops. Polls, points, the timer and drawn roles go on.

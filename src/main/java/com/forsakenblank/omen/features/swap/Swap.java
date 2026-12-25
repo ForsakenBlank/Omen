@@ -73,8 +73,25 @@ public final class Swap extends Ability {
 			throw new RefusedException(Text.tr("move.not_now", "You cannot do that right now."));
 		}
 
-		if (this.target(activation) == null) {
+		ServerPlayer target = this.target(activation);
+
+		if (target == null) {
 			throw new RefusedException(Text.tr("swap.nobody", "You are not looking at a player within %s blocks.", this.range(activation)));
+		}
+
+		if (!mayPass(activation.omen(), player, target)) {
+			throw new RefusedException(Text.tr("swap.arena", "You cannot swap over the edge of an arena here."));
+		}
+	}
+
+	/** If the arenas between them let both of them through. */
+	private static boolean mayPass(OmenServer omen, ServerPlayer player, ServerPlayer target) {
+		try {
+			omen.arenas.requireMove(player, target.level(), target.position());
+			omen.arenas.requireMove(target, player.level(), player.position());
+			return true;
+		} catch (RefusedException e) {
+			return false;
 		}
 	}
 
@@ -140,7 +157,7 @@ public final class Swap extends Ability {
 		double range = this.range(activation) * 2.0;
 
 		if (target == null || target.level() != player.level() || !isPossible(omen, player, target)
-			|| !target.closerThan(player, range) || !omen.features.isStillAllowed(activation)) {
+			|| !target.closerThan(player, range) || !omen.features.isStillAllowed(activation) || !mayPass(omen, player, target)) {
 			player.displayClientMessage(Text.bad(Text.tr("swap.too_late", "The swap did not work, because the other player is gone.")), true);
 			return;
 		}

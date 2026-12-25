@@ -83,6 +83,7 @@ public final class HomeService {
 		}
 
 		this.omen.dimensions.requireOpen(level.dimension(), player);
+		this.omen.arenas.requireMove(player, level, home.place());
 
 		// Blocks in places that are not loaded would not count.
 		level.getChunkAt(BlockPos.containing(home.place()));

@@ -343,3 +343,27 @@ For later phases:
 - A loadout is a map of feature ID to `Grant`. Phase 14 role draw can hand one out with `omen.loadouts.applyToPlayer`.
 - `SettingsPage.ofRole` and `ofPlayer` open a page for one role or player.
 
+## Event tools (phase 14)
+
+- `BlockItem#place` calls `placeBlock`, which beds and doors override. Stop placing at that call and not in the method. `ItemStack#useOn` comes after the block had its turn, so chests still open. `Player#mayUseItemAt` is asked for buckets, spawn eggs on water, item frames and paintings.
+- `ServerExplosion#calculateExplodedPositions` gives the blocks that an explosion breaks.
+- `BlockAttachedEntity`, `ItemFrame` and `ArmorStand` each have their own `hurtServer`.
+- `TeleportCommand#performTeleport` is where `/tp` ends for every entity.
+- `areEntitiesLoaded` can still be false when `getChunkNow` gives a chunk. Entities are read later.
+- An `Objective` with a scoreboard of its own, `ClientboundSetScorePacket` with a display text and a `FixedFormat`, makes a sidebar that is only in the game of one player. The number of the score only decides the order.
+- While mods load, `Holder#value()` fails for vanilla sounds and everything else in a registry, because Fabric freezes the registries later. So no `SoundEvents.X.value()` in a static field or enum that settings use.
+- `ClickEvent.RunCommand` runs without a question when no part of the command has a requirement, such as `/omen vote`.
+- `AttachmentRegistry` works for players too. With `copyOnDeath` it stays after a respawn. It is in the same file as the inventory, so both are always written together.
+- The game of a player only hears about new experience when `setExperienceLevels` changes the level.
+- `FoodData#addAdditionalSaveData` and `readAdditionalSaveData` with `TagValueOutput` and `TagValueInput` copy everything about hunger.
+
+For later phases:
+
+- `combat/Attacks` is the one place that decides if a player may hurt another one, also for potions. Grace period, arenas and friendly fire are asked there.
+- `omen.arenas.blocks(player, feature)` tells if something does not work where they are. `requireMove` refuses a teleport over the edge of an arena, and `Arenas.letPass(player)` allows the next one.
+- `Audience` is who something is for. `Audience.groups` has all that can be picked, and `EventFields.Who` is the field for it in the UI.
+- `FormPopup` asks for several things at once.
+- `messages/Announcements` has titles and sounds, for everyone or for some players.
+- `storage/BlockData` copies what is stored in a block.
+- `omen.teams.areTogether(one, two)` tells if two players are in the same team.
+- `IdentityService#colour` and `teamTag` have the colour and team of a name. Every message gets them in `SpokenNames`, once.

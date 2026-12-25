@@ -25,6 +25,7 @@ Under `com.forsakenblank.omen` in `src/main/java`:
 | `net` | Payload records, handshake, rate limits |
 | `rules` | World rules that belong to no feature: mechanics, maces, item limits, enchantment caps, recipes, dimension locks, grace period, border, time and weather, commands |
 | `moderation` | Freeze, punishments, admin chat and cheat flags. `moderation.blocks` has the block and chest logs: noticing changes, inspect mode and rollback |
+| `event` | Titles, sidebar and timer, role draw and polls. `event.team` has teams with their chat and chest, `event.arena` arenas and their reset, `event.snapshot` what players had before an event |
 | `storage` | Container screens of Omen, and saving players together with what they trade items with |
 | `log` | Audit, life, block, punishment and cheat flag logs |
 | `bot` | `BotService` and the Carpet part behind it |
@@ -42,7 +43,7 @@ One activation always goes through the same path:
 1. Panic hold, lockdown and freeze check.
 2. Permission check for that feature and level.
 3. `needsClient` check.
-4. Arena rule check (added in phase 14).
+4. Arena rule check.
 5. Cooldown, charges and cost check.
 6. Feature's own `canActivate`.
 7. Take the cost, run it, apply "on use" debuffs, start duration and cooldown, sync to the client.
@@ -89,7 +90,9 @@ Everything is under `<world>/omen/`, so each singleplayer world has its own. The
 | `maces.json` | JSON. Every known mace with its hidden ID and where it was last seen |
 | `grace.json`, `border.json`, `clock.json` | JSON. How far a grace period and the border stages are, and the time of day that was stopped |
 | `players/<uuid>.json` | Grants, own settings, lives, homes, cooldowns, mute, warnings that were not seen yet |
-| `voidchest/<uuid>/<page>.nbt`, `snapshots/*.nbt`, arena blocks | Compressed NBT with registry aware item codecs |
+| `voidchest/<uuid>/<page>.nbt`, `teamchest/<uuid>.nbt`, `snapshots/<id>.nbt`, `arenas/<id>.nbt` | Compressed NBT with registry aware item codecs |
+| `snapshots.json` | JSON. Who is in each snapshot and who got their things back. The player's own file knows that too, and counts |
+| `scoreboard.json`, `draw.json`, `polls.json` | JSON. Points and the timer, the roles that can be drawn with who got what, and the last 20 polls |
 | `frozen.json` | JSON. Who is frozen |
 | `rollbacks.json`, `rollbacks/<id>.nbt` | The last 20 rollbacks, and what is needed to undo each one |
 | `logs/audit/`, `logs/lives/`, `logs/punishments/`, `logs/flags/` | One JSON entry per line, one file per month |

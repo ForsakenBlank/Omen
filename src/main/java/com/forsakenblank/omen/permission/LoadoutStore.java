@@ -38,7 +38,8 @@ import org.jspecify.annotations.Nullable;
 /** The loadouts of this world, and the last times one was given to someone, so that it can be taken back. */
 public final class LoadoutStore implements Savable {
 	private static final int MAX_LOADOUTS = 100;
-	private static final int MAX_HISTORY = 20;
+	/** Enough for everyone in a role draw, so that all of it can be taken back. */
+	private static final int MAX_HISTORY = 100;
 
 	private final OmenServer omen;
 	private final JsonFile file;

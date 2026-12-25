@@ -51,9 +51,13 @@ public final class Blink extends Ability {
 			throw new RefusedException(Text.tr("move.not_now", "You cannot do that right now."));
 		}
 
-		if (this.target(activation) == null) {
+		Vec3 target = this.target(activation);
+
+		if (target == null) {
 			throw new RefusedException(Text.tr("blink.no_room", "There is no room to blink that way."));
 		}
+
+		activation.omen().arenas.requireMove(player, player.level(), target);
 	}
 
 	private @Nullable Vec3 target(Activation activation) {

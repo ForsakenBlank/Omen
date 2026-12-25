@@ -1,5 +1,6 @@
 package com.forsakenblank.omen.core;
 
+import com.forsakenblank.omen.event.EventSettings;
 import com.forsakenblank.omen.features.enderchest.EnderChestSize;
 import com.forsakenblank.omen.features.hearts.MaxHearts;
 import com.forsakenblank.omen.features.spectate.DeadSettings;
@@ -55,6 +56,7 @@ public final class ServerSettings {
 		NameSettings.register();
 		SettingRegistry.register(STORAGE_PAGE);
 		ModerationSettings.register();
+		EventSettings.register();
 		TemporarySettings.register();
 		RuleSettings.registerCommands();
 		SettingRegistry.register(CLIENT_MODE_PAGE);

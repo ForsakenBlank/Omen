@@ -7,6 +7,8 @@ import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.data.JsonFile;
 import com.forsakenblank.omen.data.Savable;
+import com.forsakenblank.omen.event.team.EventTeam;
+import com.forsakenblank.omen.event.team.TeamChest;
 import com.forsakenblank.omen.features.decoy.DecoyBody;
 import com.forsakenblank.omen.features.voidchest.VoidPage;
 import com.forsakenblank.omen.permission.AdminTool;
@@ -192,7 +194,18 @@ public final class Maces implements Savable {
 
 	public Component describe(Mace mace) {
 		MacePlace place = mace.place;
+
+		if (place.kind() == MacePlace.Kind.TEAM_CHEST) {
+			EventTeam team = this.teamOf(place);
+			return place.describe(team == null ? "?" : team.name());
+		}
+
 		return place.describe(place.kind().ofPlayer() && place.holder() != null ? this.omen.players.name(place.holder()) : "");
+	}
+
+	/** Null when the team was deleted. */
+	private @Nullable EventTeam teamOf(MacePlace place) {
+		return this.omen.teams.all().stream().filter(team -> team.chest().equals(place.holder())).findFirst().orElse(null);
 	}
 
 	// Seeing maces
@@ -554,6 +567,15 @@ public final class Maces implements Savable {
 				}
 
 				eachItem(page, look);
+			}
+			case TEAM_CHEST -> {
+				TeamChest chest = this.omen.teamChests.loaded(place.holder());
+
+				if (chest != null) {
+					eachItem(chest, look);
+				} else if (this.teamOf(place) != null) {
+					return Search.UNKNOWN;
+				}
 			}
 			case CONTAINER -> {
 				ServerLevel level = this.omen.server.getLevel(place.world());

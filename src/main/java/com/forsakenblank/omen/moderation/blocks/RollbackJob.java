@@ -4,6 +4,7 @@ import com.forsakenblank.omen.Omen;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.log.BlockEntry;
 import com.forsakenblank.omen.log.LifeEntry;
+import com.forsakenblank.omen.storage.BlockData;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -16,7 +17,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
@@ -24,7 +24,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.storage.TagValueInput;
 
 import org.jspecify.annotations.Nullable;
 
@@ -177,17 +176,11 @@ final class RollbackJob {
 		}
 
 		BlockEntity old = this.level.getBlockEntity(pos);
-		CompoundTag lost = old == null ? null : BlockWatcher.dataOf(old, this.omen);
+		CompoundTag lost = old == null ? null : BlockData.of(old);
 		this.level.setBlock(pos, step.goal, QUIETLY);
-		BlockEntity made = step.data == null ? null : this.level.getBlockEntity(pos);
 
-		if (made != null) {
-			try (ProblemReporter.ScopedCollector problems = new ProblemReporter.ScopedCollector(made.problemPath(), Omen.LOGGER)) {
-				made.loadWithComponents(TagValueInput.create(problems, this.level.registryAccess(), step.data.copy()));
-			}
-
-			made.setChanged();
-			this.level.sendBlockUpdated(pos, step.goal, step.goal, Block.UPDATE_CLIENTS);
+		if (step.data != null) {
+			BlockData.put(this.level, pos, step.data);
 		}
 
 		this.result.blocks().add(new RollbackResult.Block(pos, now, lost, step.goal));

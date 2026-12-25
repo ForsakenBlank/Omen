@@ -8,6 +8,7 @@ import com.forsakenblank.omen.log.BlockEntry;
 import com.forsakenblank.omen.log.LifeEntry;
 import com.forsakenblank.omen.mixin.moderation.CompoundContainerAccessor;
 import com.forsakenblank.omen.moderation.ModerationSettings;
+import com.forsakenblank.omen.storage.BlockData;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -197,7 +198,7 @@ public final class BlockWatcher {
 		}
 
 		BlockEntity block = before.hasBlockEntity() && !before.is(after.getBlock()) ? chunk.getBlockEntity(pos) : null;
-		return new Pending(who, before, block == null ? null : dataOf(block, omen));
+		return new Pending(who, before, block == null ? null : BlockData.of(block));
 	}
 
 	/** Doors that open and lamps that go on are still the same block. A second slab or candle is not. */
@@ -208,18 +209,6 @@ public final class BlockWatcher {
 
 		return before != after && (pos.equals(placing) || before.hasProperty(BlockStateProperties.WATERLOGGED)
 			&& before.getValue(BlockStateProperties.WATERLOGGED) != after.getValue(BlockStateProperties.WATERLOGGED));
-	}
-
-	/** Everything that is stored in a block, or null when that is nothing. */
-	static @Nullable CompoundTag dataOf(BlockEntity block, OmenServer omen) {
-		CompoundTag data = block.saveWithoutMetadata(omen.server.registryAccess());
-
-		if (data.getCompoundOrEmpty("components").isEmpty()) {
-			data.remove("components");
-		}
-
-		// Its own copy, because it can share parts with the block.
-		return data.isEmpty() ? null : data.copy();
 	}
 
 	public static void changed(ServerLevel level, BlockPos pos, Pending pending, BlockState after) {

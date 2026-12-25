@@ -1,10 +1,14 @@
 package com.forsakenblank.omen;
 
 import com.forsakenblank.omen.bot.BotService;
+import com.forsakenblank.omen.combat.Attacks;
 import com.forsakenblank.omen.command.OmenCommands;
 import com.forsakenblank.omen.core.OmenLifecycle;
 import com.forsakenblank.omen.core.OwnerIds;
 import com.forsakenblank.omen.core.ServerSettings;
+import com.forsakenblank.omen.event.arena.ArenaRules;
+import com.forsakenblank.omen.event.snapshot.Snapshots;
+import com.forsakenblank.omen.event.team.TeamChat;
 import com.forsakenblank.omen.features.Features;
 import com.forsakenblank.omen.features.spectate.DeadRules;
 import com.forsakenblank.omen.features.spectate.SpectateService;
@@ -15,7 +19,6 @@ import com.forsakenblank.omen.moderation.Punishments;
 import com.forsakenblank.omen.moderation.blocks.BlockWatcher;
 import com.forsakenblank.omen.moderation.blocks.Inspector;
 import com.forsakenblank.omen.net.OmenNetworking;
-import com.forsakenblank.omen.rules.GracePeriod;
 import com.forsakenblank.omen.rules.Mechanics;
 import com.forsakenblank.omen.rules.maces.Maces;
 
@@ -37,6 +40,7 @@ public class Omen implements ModInitializer {
 		ServerSettings.register();
 		// First, so that looking something up never changes a block.
 		Inspector.register();
+		ArenaRules.register();
 		FreezeRules.register();
 		Features.register();
 		BotService.register();
@@ -44,10 +48,12 @@ public class Omen implements ModInitializer {
 		DeadRules.register();
 		SpectateService.register();
 		Mechanics.register();
-		GracePeriod.register();
+		Attacks.register();
 		Maces.register();
 		Punishments.register();
 		AdminChat.register();
+		TeamChat.register();
+		Snapshots.register();
 		BlockWatcher.register();
 		OmenNetworking.register();
 		OmenLifecycle.register();

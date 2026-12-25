@@ -1,6 +1,7 @@
 package com.forsakenblank.omen.identity;
 
 import com.forsakenblank.omen.core.OmenServer;
+import com.forsakenblank.omen.event.team.EventTeam;
 import com.forsakenblank.omen.mixin.identity.SetPlayerTeamInvoker;
 
 import java.util.Collection;
@@ -128,10 +129,13 @@ final class NameTeams {
 		}
 
 		Persona persona = face.persona();
-		ChatFormatting life = this.identity.colour(target.getUUID(), persona);
+		// By their lives or their Omen team.
+		ChatFormatting colour = this.identity.colour(target.getUUID(), persona);
+		Component tag = this.identity.teamTag(target.getUUID(), persona);
+		boolean plain = colour == null && tag == null;
 
-		// Without a life colour, only other people need a made up team, and only for names that differ.
-		if (life == null && (viewer == target || face.mob() != null && persona == null)) {
+		// Without a colour, only other people need a made up team, and only for names that differ.
+		if (plain && (viewer == target || face.mob() != null && persona == null)) {
 			return null;
 		}
 
@@ -140,14 +144,16 @@ final class NameTeams {
 		PlayerTeam real = persona != null && persona.borrowed() ? this.omen.server.getScoreboard().getPlayersTeam(name) : target.getTeam();
 		boolean lostTeam = persona != null && !persona.borrowed() && real != null;
 
-		if (face.nameTag() && !lostTeam && life == null) {
+		if (face.nameTag() && !lostTeam && plain) {
 			return null;
 		}
 
 		PlayerTeam base = real == null ? new PlayerTeam(NOWHERE, "") : real;
-		// The list is sorted by team first, so this keeps everyone where they were.
-		String team = base.getName() + " omen " + name.toLowerCase(Locale.ROOT) + " " + target.getId();
-		return new Look(team, name, base.getPlayerPrefix(), base.getPlayerSuffix(), life == null ? base.getColor() : life,
+		EventTeam side = this.identity.team(target.getUUID(), persona);
+		// The list is sorted by team first, so this keeps everyone where they were, and members of an Omen team next to each other.
+		String team = base.getName() + " omen " + (side == null ? "" : side.id()) + " " + name.toLowerCase(Locale.ROOT) + " " + target.getId();
+		Component prefix = tag == null ? base.getPlayerPrefix() : Component.empty().append(tag).append(base.getPlayerPrefix());
+		return new Look(team, name, prefix, base.getPlayerSuffix(), colour == null ? base.getColor() : colour,
 			face.nameTag() ? nameTag(base, viewer) : Team.Visibility.NEVER, base.getCollisionRule());
 	}
 

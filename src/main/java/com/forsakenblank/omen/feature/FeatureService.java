@@ -152,7 +152,8 @@ public final class FeatureService {
 			return false;
 		}
 
-		return Levels.has(this.omen.permissions.levels(player.getUUID(), activation.feature()), activation.level());
+		return !this.omen.arenas.blocks(player, activation.feature())
+			&& Levels.has(this.omen.permissions.levels(player.getUUID(), activation.feature()), activation.level());
 	}
 
 	/** Step 1: the panic button, lockdown and freeze. */
@@ -197,9 +198,10 @@ public final class FeatureService {
 		return new RefusedException(Text.tr("feature.denied", "You do not have access to %s.", feature.name()));
 	}
 
-	/** Steps 3 to 6: the client part, cooldown, charges and cost, and the feature's own check. */
+	/** Steps 3 to 6: the client part, the rules of arenas, cooldown, charges and cost, and the feature's own check. */
 	private void requireReady(Activation activation) throws RefusedException {
 		this.requireClient(activation.player(), activation.feature());
+		this.omen.arenas.requireWorks(activation.player(), activation.feature());
 
 		if (!activation.feature().isFree(activation)) {
 			this.limits.check(activation);
@@ -303,6 +305,7 @@ public final class FeatureService {
 			case TURNED_OFF, BROKEN, PERMISSION_LOST, ERROR -> Text.tr("feature.off", "%s is off.", activation.feature().name());
 			case TIME_LIMIT -> Text.tr("feature.ran_out", "%s ran out.", activation.feature().name());
 			case USED_UP -> Text.tr("feature.used_up", "%s is used up.", activation.feature().name());
+			case ARENA -> Text.tr("feature.arena", "%s does not work in here, so it is off.", activation.feature().name());
 			// Panic, lockdown and freeze send one message for everything together.
 			case REPLACED, RESPAWNED, DEATH, LOGOUT, SERVER_STOP, PANIC, LOCKDOWN, FROZEN -> null;
 		};
@@ -344,16 +347,38 @@ public final class FeatureService {
 		int count = 0;
 
 		for (Feature feature : FeatureRegistry.all()) {
-			try {
-				if (feature instanceof Ability ability && ability.takeBack(this.omen, player, reason)) {
-					count++;
-				}
-			} catch (RuntimeException e) {
-				Omen.LOGGER.error("{} failed to end for {}", feature.id(), player.getGameProfile().name(), e);
+			if (feature instanceof Ability ability && this.takeBack(player, ability, reason)) {
+				count++;
 			}
 		}
 
 		return count;
+	}
+
+	private boolean takeBack(ServerPlayer player, Ability ability, StopReason reason) {
+		try {
+			return ability.takeBack(this.omen, player, reason);
+		} catch (RuntimeException e) {
+			Omen.LOGGER.error("{} failed to end for {}", ability.id(), player.getGameProfile().name(), e);
+			return false;
+		}
+	}
+
+	/** The player went into or out of an arena, or its rules changed. Ends what does not work there, and brings back traits that work again. */
+	public void arenaChanged(ServerPlayer player) {
+		for (Activation activation : List.copyOf(this.active(player.getUUID()))) {
+			if (this.omen.arenas.blocks(player, activation.feature())) {
+				this.stop(activation, StopReason.ARENA);
+			}
+		}
+
+		for (Feature feature : FeatureRegistry.all()) {
+			if (feature instanceof Ability ability && this.omen.arenas.blocks(player, ability)) {
+				this.takeBack(player, ability, StopReason.ARENA);
+			}
+		}
+
+		this.refreshTraits(player, false);
 	}
 
 	private boolean isRunning(Activation activation) {
@@ -396,6 +421,7 @@ public final class FeatureService {
 		}
 
 		this.requireClient(player, trait);
+		this.omen.arenas.requireWorks(player, trait);
 		int before = this.traitLevel(player, trait);
 		boolean turnOff = !picks && requested == 0 && before > 0;
 		boolean ends = !trait.used() || this.isInUse(player, trait);
@@ -446,7 +472,7 @@ public final class FeatureService {
 
 		int allowed = this.omen.permissions.levels(player.getUUID(), trait);
 
-		if (allowed == Levels.NONE || trait.needsClient() && !this.omen.handshake.hasOmen(player.getUUID())) {
+		if (allowed == Levels.NONE || trait.needsClient() && !this.omen.handshake.hasOmen(player.getUUID()) || this.omen.arenas.blocks(player, trait)) {
 			return 0;
 		}
 
@@ -671,6 +697,7 @@ public final class FeatureService {
 		int level = this.chooseLevel(player, ability, saved.level());
 		Activation activation = new Activation(this.omen, player, ability, level, FeatureOptions.parse(ability, saved.options()));
 		this.requireClient(player, ability);
+		this.omen.arenas.requireWorks(player, ability);
 		ability.canActivate(activation);
 		return activation;
 	}
