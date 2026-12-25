@@ -456,3 +456,30 @@ For later phases:
 - `AdminTool` needs a `Section`, and the order in the enum is the order in the tab.
 - `SettingService#change` is for tools that change a setting with a permission of their own.
 - `LinesType` is text with several lines, `EnchantmentLevelType.LIST` enchantments on an item, and `ListPopup` can be used outside of settings.
+
+## Phase 2: Super weapons
+
+Minecraft:
+
+- `Level#getBlockState` and `clip` on the server load missing chunks and wait for them. `getChunkSource().getChunkNow` does not, on both sides. `BlockGetter.traverseBlocks` walks along a line block by block.
+- `TicketType.ENDER_PEARL` loads and ticks chunks, ends by itself after 40 ticks and is never saved. With `addTicketWithRadius`, a radius of 2 makes only the middle chunk tick entities, and every one more adds a ring. `isPositionEntityTicking` tells when it is there.
+- An entity with `shouldBeSaved()` false is not removed when its chunk unloads. It stays there without ticking, so something else has to remove it.
+- The game of a player removes TNT by itself when the fuse that it was told is over. Every change of the fuse is sent, so do not count it down on the server.
+- `accelerationPower` of skulls and fireballs is only sent together with a changed speed, and with `needsSync`. A blue wither skull keeps 0.73 of its speed in each tick.
+- `ServerExplosion` only has `explode` in public. `ServerExplosionInvoker` has the single steps, already without blocks that an arena protects.
+- `Block.UPDATE_KNOWN_SHAPE` without `UPDATE_NEIGHBORS` changes a block without telling the ones next to it. `UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS` keeps what is in a chest from dropping.
+- Normal TNT only breaks one block deep into stone.
+- `cdn.modrinth.com` was blocked again.
+
+For later phases:
+
+- **A new super weapon** extends `WeaponKind`: its own settings go on `this.what` in the constructor, `size` says how large the area is, and `load` gives a `Salvo`. Register it in `ItemKinds`, add the ready made ones to `Arsenal`, and add its texts to `en_us.json`. Aiming, warning, circle, limits, rules, log, UI, commands and ceasefire come by themselves. `Arsenal` also adds new ones to worlds that have weapons already.
+- A weapon that is not aimed by looking, such as the Null horn, overrides `WeaponKind#aim`. The circle in the UI still shows where the player looks, see `Sights`.
+- A `Salvo` makes as much as `strike.hasRoom()` allows in each tick and hands it to `strike.add(entity, life)`. The entity has to implement `Explosive` and give false in `shouldBeSaved`. `strike.isReady(x, z)` tells if a place ticks, and `strike.above(x, z, height)` where something has to start, also in caves.
+- Every explosion goes through `Strike#explode`. Ask `strike.mayExplode()` first, and try again in the next tick when it gives false.
+- Bubbles (ABL-15) belong in `Strike#mayHurt` for players and mobs, and in `Weapons#mayChange` for blocks.
+- `omen.weapons.stopAll()` stops everything, and `stop(uuid)` what one player fired.
+- `Attacks.allows(attacker, victim)` asks the rules without telling anyone. `BlockWatcher.explodeFor(person, action)` logs blocks for someone who can be offline.
+- `SavedKind#matters` hides settings on the page that do nothing with the values of now. `ItemShelf` in the UI is one file of saved items.
+- `AdminTool#hasPage` is false for a permission without a page.
+- A key of a `SettingGroup` is shared by all pages, so two groups with different names need different keys.

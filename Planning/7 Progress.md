@@ -3,7 +3,7 @@
 Update 1.1.0. Tick a phase when it is finished and pushed. The notes of 1.0.0 are in `Archive/1.0.0/7 Progress.md`.
 
 - [x] Phase 1: Items, ability items and recipes
-- [ ] Phase 2: Super weapons
+- [x] Phase 2: Super weapons
 - [ ] Phase 3: Null members and how they fight
 - [ ] Phase 4: The Null army
 - [ ] Phase 5: New abilities and traits
@@ -51,11 +51,41 @@ Branch: `claude/peaceful-heisenberg-d015q3`. Build: confirmed by GitHub Actions.
 - The recipe book cannot fill in a recipe that asks for an Omen item. It takes normal items, and then nothing comes out.
 - The list of a stonecutter only knows types of items. An Omen item made of stone shows everything that stone can become, and all of it makes nothing.
 - When a custom recipe is deleted while a player is offline, Minecraft writes a line about an unknown recipe in the log when they join. That is harmless.
-- No UUID was given in the prompt, so `core/OwnerIds.java` is still empty.
+- No UUID was given in the prompt, so `core/OwnerIds.java` stayed empty. It was filled in during phase 2.
+
+### Phase 2: Super weapons
+
+Branch: `claude/brave-mayer-86cjkm`. Build: confirmed by GitHub Actions.
+
+The UUID of the owner is in `core/OwnerIds.java` now.
+
+**What differs from the plan, or was decided:**
+
+- "Not loaded" is about the server. With a view distance of 10 chunks, nothing further away than about 160 blocks is loaded, so the range of 200 is only reached with a higher view distance.
+- Aiming stops at water and lava, unless the shooter is under water. Players and mobs do not stop it.
+- The fuse only starts when the TNT landed. Otherwise the order from the middle outwards would depend on the ground.
+- A line shot ends at the target when there is enough room, and goes on behind it when the target is close. It never starts closer than 6 blocks to the shooter.
+- A stab shot always digs its shaft down to bedrock, also with little TNT, because normal TNT only breaks one block of stone. Obsidian and everything harder stops it.
+- When the target is under a roof or in a cave, everything starts under the ceiling. Leaves do not count as a roof.
+- "Broken blocks drop items" off means that what was in chests is gone too. A rollback brings it back. On: everything is added up and lies at the target when the shot is over, in at most 100 stacks. More than that is lost.
+- TNT blocks that are hit just break. They do not go off, because that would be normal TNT that a ceasefire does not find.
+- Explosions take at most 20 ms in each tick, and at most 80 explosives are made in each tick. The rest waits.
+- Only 12 explosions in each tick have a sound and particles, but they can be seen from 256 blocks away and not only from 64.
+- "Hurts their team" also needs friendly fire of that team, because the rule of the team counts more.
+- Straight from the shooter: the skulls follow where the shooter looks while it fires. It stops when they die, leave, are frozen or go to another dimension. Aiming at the sky is refused like for every weapon.
+- The permission that a weapon can need is "Use super weapons", one for all of them, in the list of admin tools on the access page. It has no page of its own.
+- Locking down a player also stops what they fired.
+- Changing the shape of a cannon puts its numbers to what fits to that shape.
+- Ready made weapons that were deleted do not come back. New makes one again.
+
+**Known limits:**
+
+- Minecraft only shows TNT from about 60 blocks away and skulls from 64. From further away, only the warning and the explosions can be seen.
+- What falls down by itself afterwards, such as sand, and water that flows into the crater, is not in the block log. So a rollback does not know about it.
+- The list of arenas without super weapons is typed, because the UI does not know the IDs there.
 
 ## Still open from 1.0.0
 
-- The UUID of the owner was never given, so `core/OwnerIds.java` is empty. The prompt of phase 1 has a line for it.
 - Nothing of 1.0.0 was tried in game while it was made. If something turns out to be broken, fix it before building on top of it, and write it here.
 
 ## Decided while planning
