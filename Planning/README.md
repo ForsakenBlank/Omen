@@ -2,7 +2,7 @@
 
 Omen is a server management, ability and event tool mod for Minecraft 1.21.11 on Fabric. One jar, used on the server, on players' games and in singleplayer.
 
-Version 1.0.0 is finished. Update 1.1.0 is planned in 15 phases: super weapons, the Null army, new abilities, shops, sessions, an event builder and more.
+Version 1.0.0 is finished. Update 1.1.0 is planned in 17 phases: super weapons, the Null army, new abilities, shops, sessions, an event builder, a skill tree with its own creator, and more.
 
 ## Files
 
@@ -11,7 +11,7 @@ Version 1.0.0 is finished. Update 1.1.0 is planned in 15 phases: super weapons, 
 | `ServerManagement MC mod.md` | The original notes. Never edit it. |
 | `1 Features.md` | Every feature in the mod, each with an ID and full behaviour. New ones are at the bottom with their phase. This is the source of truth. |
 | `2 Architecture.md` | How the code is built: packages, permissions, settings, saving, networking, UI. |
-| `3 Roadmap.md` | The 15 phases of 1.1.0, what each one delivers, and what to try in game afterwards. |
+| `3 Roadmap.md` | The 17 phases of 1.1.0, what each one delivers, and what to try in game afterwards. |
 | `4 Rules for every chat.md` | Rules every coding chat follows, including how to finish and hand over. |
 | `5 Prompts.md` | One ready to paste prompt per phase, with model and effort level. |
 | `6 API notes.md` | Things learned about the 1.21.11 code. Every chat adds to it. |
@@ -27,7 +27,7 @@ Version 1.0.0 is finished. Update 1.1.0 is planned in 15 phases: super weapons, 
 3. Download the jar from the Actions tab on GitHub (open the newest run, then Artifacts) and test it yourself.
 4. If something is broken, tell that same chat before moving on.
 5. Before phase 8, tick what you want in `9 Super weapon checklist.md`.
-6. After phase 15, tick what you want in `8 Next update checklist.md` and paste the last prompt in `5 Prompts.md`. It plans the next update the same way.
+6. After phase 17, tick what you want in `8 Next update checklist.md` and paste the last prompt in `5 Prompts.md`. It plans the next update the same way.
 
 **Ticking on GitHub:** always do it on the branch that is named in the next prompt, after the last chat is done and before you send that prompt. Ticks on any other branch are not seen.
 

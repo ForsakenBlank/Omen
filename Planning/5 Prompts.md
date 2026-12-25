@@ -367,14 +367,70 @@ Do not test the mod or write tests, I will test it myself. Only make sure it com
 When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 14 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
 ```
 
-## Phase 14: Maintenance and first time guide
+## Phase 14: Skill tree
 
 ```text
 Model: Claude Opus 5.6
 Effort: high
 Previous branch: PREVIOUS_BRANCH
 
-Code Phase 14 of update 1.1.0 of the Omen mod: Maintenance and first time guide.
+Code Phase 14 of update 1.1.0 of the Omen mod: Skill tree.
+
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+
+Build all of these fully, as described in "1 Features.md":
+- SKL-01 Skill tree screen
+- SKL-02 Unlock tokens
+- SKL-03 Prices
+- SKL-04 Goals
+- SKL-05 Losing levels
+
+Focus:
+- Build the server side first: trees, tokens, prices, goals, losing levels and commands. Then the map widget and the player screen. Phase 15 uses the same widget for the creator.
+- There is no creator yet, so add the ready made tree of SKL-06 now, and publish it, to have something to try.
+- Taking tokens and giving a skill happen in the same moment and are saved together. Two quick clicks must never buy something twice or for too little.
+- What is unlocked is a permission source of its own. It must work with roles, temporary access, loadouts, arenas, the preview and Mimic.
+- Add tokens as a reward to secret tasks, the points shop and the event builder.
+
+Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
+
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 15 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+```
+
+## Phase 15: Skill tree creator
+
+```text
+Model: Claude Opus 5.6
+Effort: xhigh
+Previous branch: PREVIOUS_BRANCH
+
+Code Phase 15 of update 1.1.0 of the Omen mod: Skill tree creator.
+
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+
+Build all of these fully, as described in "1 Features.md":
+- SKL-06 Skill tree creator
+- SKL-07 Icons
+
+Focus:
+- The creator has to be easy for someone who has never seen it: right click, drag, pull a line, and a side panel for the skill that is picked.
+- Everything happens in a draft on the server. Each change is checked there, and publishing replaces the whole tree at once.
+- Think through what publishing does to players who own a skill that was removed, moved, changed or made more expensive.
+- Icons are only names of textures. Check them on the server, and show the normal icon on every game that does not have one.
+
+Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
+
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 16 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+```
+
+## Phase 16: Maintenance and first time guide
+
+```text
+Model: Claude Opus 5.6
+Effort: high
+Previous branch: PREVIOUS_BRANCH
+
+Code Phase 16 of update 1.1.0 of the Omen mod: Maintenance and first time guide.
 
 First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
 
@@ -389,17 +445,17 @@ Focus:
 
 Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
 
-When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 15 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 17 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
 ```
 
-## Phase 15: Final pass and 1.1.0
+## Phase 17: Final pass and 1.1.0
 
 ```text
 Model: Claude Opus 5.6
 Effort: xhigh
 Previous branch: PREVIOUS_BRANCH
 
-Code Phase 15 of update 1.1.0 of the Omen mod: Final pass and 1.1.0.
+Code Phase 17 of update 1.1.0 of the Omen mod: Final pass and 1.1.0.
 
 First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
 

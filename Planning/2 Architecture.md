@@ -37,6 +37,7 @@ Under `com.forsakenblank.omen` in `src/main/java`:
 | `npc` | NPCs (1.1.0) |
 | `world` | Loot editor and mob tuning (1.1.0) |
 | `session` | Sessions and the boogeyman. `session.task` has the secret tasks (1.1.0) |
+| `skill` | Skill trees, tokens, prices, goals, and what each player has unlocked. `skill.draft` has the work of the creator (1.1.0) |
 | `event.builder` | Saved events, their steps, and the one that runs (1.1.0) |
 | `log` | Audit, life, block, punishment and cheat flag logs. From 1.1.0 also weapons, trades and sales |
 | `bot` | `BotService` and the Carpet part behind it. `bot.brain` has path finding and fighting (1.1.0) |
@@ -75,7 +76,7 @@ A grant for a feature holds: `inherit`, `allow` or `deny`, the set of allowed le
 1. Owner: always allowed.
 2. Lockdown: always denied.
 3. The player's own grants.
-4. Temporary grants.
+4. Temporary grants, and what was unlocked in the skill tree (1.1.0). Both only ever add.
 5. Roles from highest to lowest priority, each including what it inherits. First one that says allow or deny wins.
 6. The Default role.
 7. Denied.
@@ -114,6 +115,7 @@ Everything is under `<world>/omen/`, so each singleplayer world has its own. The
 | `stats/<uuid>.json`, `leaderboards.json` | JSON. Numbers of each player, and where floating leaderboards are (1.1.0) |
 | `shops.json`, `bounties.json`, `bounties/<id>.nbt` | Shops with their stock, who has a bounty, and the items in it (1.1.0) |
 | `session.json`, `boogeyman.json`, `tasks.json` | JSON. The session that runs with its time left and older ones, who was chosen, and the list of tasks. How far a player is goes in their own file (1.1.0) |
+| `skills/<id>.json`, `skills/<id>.draft.json`, `skills/old/` | JSON. Published trees, the draft of each one, and the last 10 versions. What a player unlocked, their tokens and goals go in their own file (1.1.0) |
 | `events/<id>.json`, `running-event.json` | JSON. Saved events, and everything that the running one has to give back (1.1.0) |
 | `logs/audit/`, `logs/lives/`, `logs/punishments/`, `logs/flags/`, `logs/weapons/`, `logs/trades/`, `logs/sales/` | One JSON entry per line, one file per month |
 | `logs/blocks/<dimension>/<region>/` | One JSON entry per line, split by 512x512 region with one file per day, kept 30 days by default |
@@ -192,6 +194,15 @@ New in 1.1.0, for null members:
 - Server settings groups: Lives and health, Combat, Items and recipes, Enchantments, World and dimensions, Chat and messages, Names and tab list, Storage, Events, Commands, Client mode.
 - Admin pages are in sections with headings: Players and access, Moderation and logs, World and mobs, Items and weapons, Null, Events, and Server. `AdminTool` says in which section each tool is.
 - UI text goes in `assets/omen/lang/en_us.json`. Messages from the server to players without Omen must include plain fallback text.
+
+- The skill tree has one map widget for the player screen, the creator and Try, with moving and zooming. It only draws what is on screen. The server sends each player their own state of each skill with the price and the reason why it is locked, and never the draft or skills they may not see.
+
+## Skill tree
+
+- A skill has an ID that never changes, so moving, renaming and publishing never touch what players own. Levels are saved by that ID and not by its place.
+- `skill` gives permissions through one source in `PermissionService` next to temporary grants. It cannot be passed on, like temporary access.
+- Buying is one method on the server thread: check needs, goals and price, take the price, add the level, save the player.
+- Goals read numbers from `stats`. A goal that counts from a later moment remembers the number at that moment.
 
 ## Speed
 

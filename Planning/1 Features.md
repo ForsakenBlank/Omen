@@ -394,9 +394,49 @@ They get all the shared extras from the top of this file.
   - Settings: stay anonymous (allowed), announce new and claimed bounties (on), the shortest and longest time (default 7 days, then the items go back), a wait of 10 minutes between two on the same player, and taking it back early (off).
   - A bounty never tells where someone is or if a hidden player is online. If the kill was done with Cloak 3, the announcement uses the random name. Saved like the Void chest, so a crash loses and doubles nothing. Null members and other bots cannot claim or have one.
 
+## SKL: Skill tree
+
+Players unlock abilities and traits and make them stronger in a tree that admins design. Nothing about it is fixed: which skills there are, how they look, how they are connected and what they cost.
+
+- **SKL-01 Skill tree screen (1.1.0, phase 14) (Client).** A large map of skills that can be moved and zoomed, opened from the Abilities and Traits tabs, with `/skills`, a pin or a key. Abilities and traits are in it together.
+  - A skill is an ability, a trait or a tool with one step for each level that can be reached, an amount of extra hearts, or only a point that connects others. Lines show what has to be unlocked first.
+  - Each one shows its icon, name, level, and if it is unlocked, can be bought, or is locked, and why. Clicking it shows what it does at every level, the price, and the goals with how far the player is. Unlocking asks first.
+  - The skill tree is off until an admin switches it on, because new players have no abilities by default. While it is off, nothing that was unlocked works, and nothing is lost.
+  - The top shows the unlock tokens the player has. Unlocking has a vanilla sound and a short animation along the line.
+  - What someone has unlocked is a permission of its own kind, next to roles. It never takes anything away that a role gives, and a "deny" set on the player still wins. Lockdown stops it like everything else.
+  - Without Omen, `/skills list`, `/skills info <skill>` and `/skills unlock <skill>` do the same in chat.
+- **SKL-02 Unlock tokens (1.1.0, phase 14).** What skills are paid with. Each player has a number of them, and there is an Omen item for it: an emerald with an enchantment glint by default, and any other item can be picked.
+  - Using the item adds one token. A setting lets players take tokens out as items again to trade them. Off by default.
+  - Players start with some (default 2), and pick their first skills with them. Changing this later does not give more to players who were here already, with a button that does.
+  - More tokens come from goals (SKL-04), secret tasks, the points shop, the event builder, loot, custom recipes, and `/omen skills tokens` with `give`, `take`, `set` and `get` for a player or a group.
+- **SKL-03 Prices (1.1.0, phase 14).** Every step of every skill has its own price. Default 1 token to unlock level 1, 2 for level 2 and 3 for level 3.
+  - Optional: XP levels, points or items on top of the tokens.
+  - A price can change with how many skills the player has already: the same (default), a fixed amount more for each one, a percentage more for each one, or a list of prices that is typed in. Can also count only skills in the same branch. There is a highest price, and tokens are always whole numbers, rounded up.
+  - The screen shows the price for that player right now. The server works it out again at the moment of buying, takes the price and gives the skill in one step, and refuses when the price has changed since the screen showed it.
+- **SKL-04 Goals (1.1.0, phase 14).** Goals can be needed before a step can be bought, can unlock it by themselves without a price, or can give tokens.
+  - Kinds: player kills, mob kills, time alive without dying, playtime, event wins, sessions survived, points, secret tasks passed, bounties claimed, blocks mined, and times that an ability was used.
+  - A goal counts from the beginning, or only from when the step before it was unlocked. Several goals can be needed together, or one of them can be enough.
+  - A goal that gives tokens can count once, or again and again, such as 1 token for every 3 kills. A setting stops kills on the same player from counting more than once in 10 minutes. Kills on teammates and bots never count.
+- **SKL-05 Losing levels (1.1.0, phase 14).** Off by default. On death, a player can lose one level of a random skill, of the skill they bought last, of the most expensive one, or some tokens.
+  - Settings: chance, only when killed by a player, whether the killer gets a token, and skills that can never be lost. A level that others in the tree need takes no other skill away, it only has to be bought again before going on.
+  - Nobody loses anything from a death during an event that gives everything back, unless a setting says so.
+  - Respec: players can give back all of their skills for a part of the tokens (default 50%), if it is switched on. Admins can always reset one player or everyone, with or without giving the tokens back. Every reset can be undone.
+- **SKL-06 Skill tree creator (1.1.0, phase 15) (Client).** Admins build the tree on the same map that players see.
+  - Add a skill by right clicking a free place, drag it, and connect it by pulling a line from one to another. Snap to a grid, select several at once, copy, delete, and undo and redo with `Ctrl + Z` and `Ctrl + Y`.
+  - For each skill: what it gives and up to which level, name, text, icon, size, shape and colour, prices, goals, which skills are needed first (all of them, or one of them), skills that lock each other out, and for which roles or teams it is.
+  - Skills marked as a start need nothing before them. A setting has how many of those a player can pick in total.
+  - For the whole tree: name, background (any block texture), colours of the lines, and branches with a name of their own. More than one tree is possible, such as one for each event, with who can use which.
+  - Work goes on in a draft that only admins see. A **Try** button shows it as a new player with as many tokens as wanted, without changing anything. **Publish** checks it first and shows problems, such as a skill that nobody can reach or a circle, and makes it the real one.
+  - When a published change removes a skill or makes it cost something else, players keep what they have (default), or get their tokens back. The last 10 published versions are kept and can be brought back.
+  - Comes with a ready made tree of all abilities and traits, sorted into Stealth, Movement, Combat, Senses and Survival. New ones can be added to it with one button. Export and import as a file, like presets.
+  - Two admins can not change the same draft at the same time. The second one is told who is working on it, and can look.
+- **SKL-07 Icons (1.1.0, phase 15) (Client).** The icon of a skill is chosen from a searchable list with tabs: any item or block, a player head by typing a username, a potion effect, or another texture that is in the game, such as mobs, paintings and particles.
+  - Textures come from the game of each player, so resource packs change them too. One that somebody does not have shows the normal icon of the skill.
+  - Heads are looked up once by the server and kept with the tree, so they also work when the lookup is down later.
+
 ## New server setting
 
-- **RUL-18 Maintenance mode (1.1.0, phase 14).** Only chosen roles can join. Admin page and `/omen maintenance`.
+- **RUL-18 Maintenance mode (1.1.0, phase 16).** Only chosen roles can join. Admin page and `/omen maintenance`.
   - Settings: which roles (default Admin), the message for everyone who is refused, the text in the server list, and a time after which it ends by itself (off). The owner can always join.
   - Switching it on does not kick anyone. A **Kick** button kicks every player who is online and has none of the chosen roles, with the message. It asks first and shows who and how many. Another switch does this by itself 30 seconds after a warning (off).
   - Stays on after a restart, and admins see a reminder when they join. A temporary role counts while it lasts.
@@ -404,9 +444,9 @@ They get all the shared extras from the top of this file.
 
 ## New in the interface
 
-- **UI-17 First time guide (1.1.0, phase 14) (Client).** A short tour that starts the first time someone opens Omen, and small tutorials for each part.
+- **UI-17 First time guide (1.1.0, phase 16) (Client).** A short tour that starts the first time someone opens Omen, and small tutorials for each part.
   - Each step darkens the screen, lights up one part, and explains it in a small box with Back, Next and Skip, and "3 of 8". Arrow keys and Escape work too. It opens the right tab or page by itself and scrolls to the part.
-  - Contextual tutorials: the first time a page is opened, such as Roles, Settings, Arenas, Super weapons or the Event builder, a short one offers itself in the corner. It never starts by itself in the middle of something.
+  - Contextual tutorials: the first time a page is opened, such as Roles, Settings, Arenas, Super weapons, the Event builder or the skill tree, a short one offers itself in the corner. It never starts by itself in the middle of something.
   - A `?` button on every page plays its tutorial again. The Interface page has: hints on or off, start the tour again, and forget what was seen.
   - It only shows what that player has access to, so a normal player gets a short one and the owner the whole one. During a tour nothing is really changed on the server.
   - Hints also show once in the game for things that are easy to miss, such as the dash key after getting Dash. Saved in `client.json`.

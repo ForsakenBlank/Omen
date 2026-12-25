@@ -1,6 +1,6 @@
 # Roadmap
 
-Update 1.1.0. Fifteen phases, one chat each, in this order. Later phases use the systems from earlier ones. The phases of 1.0.0 are in `Archive/1.0.0/3 Roadmap.md`, and CORE-13 (vanilla sounds) and CORE-14 (singleplayer) still apply to everything.
+Update 1.1.0. Seventeen phases, one chat each, in this order. Later phases use the systems from earlier ones. The phases of 1.0.0 are in `Archive/1.0.0/3 Roadmap.md`, and CORE-13 (vanilla sounds) and CORE-14 (singleplayer) still apply to everything.
 
 | Phase | Name | Model | Effort |
 | --- | --- | --- | --- |
@@ -17,8 +17,10 @@ Update 1.1.0. Fifteen phases, one chat each, in this order. Later phases use the
 | 11 | Shops, bounties and NPCs | Claude Opus 5.6 | high |
 | 12 | Sessions, boogeyman and secret tasks | Claude Opus 5.6 | high |
 | 13 | Event builder | Claude Opus 5.6 | xhigh |
-| 14 | Maintenance and first time guide | Claude Opus 5.6 | high |
-| 15 | Final pass and 1.1.0 | Claude Opus 5.6 | xhigh |
+| 14 | Skill tree | Claude Opus 5.6 | high |
+| 15 | Skill tree creator | Claude Opus 5.6 | xhigh |
+| 16 | Maintenance and first time guide | Claude Opus 5.6 | high |
+| 17 | Final pass and 1.1.0 | Claude Opus 5.6 | xhigh |
 
 The model and effort levels are suggestions. Use the higher one if a phase goes badly.
 
@@ -263,7 +265,47 @@ Tick what you want in `9 Super weapon checklist.md` before phase 8 starts.
 - Try each way to find a winner with a friend or alone.
 - Look at the event win on the profile.
 
-## Phase 14: Maintenance and first time guide
+## Phase 14: Skill tree
+
+**Features:** SKL-01 Skill tree screen, SKL-02 Unlock tokens, SKL-03 Prices, SKL-04 Goals, SKL-05 Losing levels.
+
+**What to do:**
+
+- Build the server side first: trees, tokens, prices, goals, losing levels and commands. Then the map widget and the player screen. Phase 15 uses the same widget for the creator.
+- There is no creator yet, so add the ready made tree of SKL-06 now, and publish it, to have something to try.
+- Taking tokens and giving a skill happen in the same moment and are saved together. Two quick clicks must never buy something twice or for too little.
+- What is unlocked is a permission source of its own. It must work with roles, temporary access, loadouts, arenas, the preview and Mimic.
+- Add tokens as a reward to secret tasks, the points shop and the event builder.
+
+**Try in game:**
+
+- Switch the skill tree on. Test with a player who has no role, because the owner has everything already.
+- Open the tree with 2 tokens, unlock two skills, and use them. Relog.
+- Make the price go up with every skill, and watch it change.
+- Set a goal of 1 mob kill for a level, and reach it.
+- Switch on losing a level on death and die. Then reset the player and undo it.
+- Unlock something with the commands, without Omen.
+
+## Phase 15: Skill tree creator
+
+**Features:** SKL-06 Skill tree creator, SKL-07 Icons.
+
+**What to do:**
+
+- The creator has to be easy for someone who has never seen it: right click, drag, pull a line, and a side panel for the skill that is picked.
+- Everything happens in a draft on the server. Each change is checked there, and publishing replaces the whole tree at once.
+- Think through what publishing does to players who own a skill that was removed, moved, changed or made more expensive.
+- Icons are only names of textures. Check them on the server, and show the normal icon on every game that does not have one.
+
+**Try in game:**
+
+- Build a small tree from nothing, with lines, a start skill, and two skills that lock each other out.
+- Use an item, a player head, a potion effect and a mob texture as icons.
+- Use undo and redo, copy a part, then press Try.
+- Publish it, remove a skill that someone owns, and publish again. Then go back to the older version.
+- Export the tree and import it in another world.
+
+## Phase 16: Maintenance and first time guide
 
 **Features:** RUL-18 Maintenance mode, UI-17 First time guide.
 
@@ -280,7 +322,7 @@ Tick what you want in `9 Super weapon checklist.md` before phase 8 starts.
 - Look at the guide as a normal player.
 - Switch on maintenance, let a friend join, then use the Kick button.
 
-## Phase 15: Final pass and 1.1.0
+## Phase 17: Final pass and 1.1.0
 
 **Features:** none new, checks all of them.
 
