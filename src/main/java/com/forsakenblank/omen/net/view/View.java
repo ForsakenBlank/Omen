@@ -53,6 +53,7 @@ public sealed interface View {
 			case Rollbacks view -> 19;
 			case Flags view -> 20;
 			case AdminChat view -> 21;
+			case Loadouts view -> 22;
 		};
 	}
 
@@ -80,6 +81,7 @@ public sealed interface View {
 			case 19 -> Rollbacks.CODEC;
 			case 20 -> Flags.CODEC;
 			case 21 -> AdminChat.CODEC;
+			case 22 -> Loadouts.CODEC;
 			default -> throw new DecoderException("Unknown view " + number);
 		};
 	}
@@ -94,21 +96,75 @@ public sealed interface View {
 	/**
 	 * @param values  by setting key and written as text
 	 * @param changed the keys of the settings that have a value of their own here
+	 * @param roles   the roles that values can be set for, or empty when the player may not
 	 */
-	record Settings(boolean canEdit, Map<String, String> values, List<String> changed) implements View {
+	record Settings(boolean canEdit, Map<String, String> values, List<String> changed, List<RoleTag> roles) implements View {
 		private static final StreamCodec<ByteBuf, Settings> CODEC = StreamCodec.composite(
 			ByteBufCodecs.BOOL, Settings::canEdit,
 			ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.stringUtf8(SettingType.MAX_TEXT)), Settings::values,
 			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), Settings::changed,
+			RoleTag.CODEC.apply(ByteBufCodecs.list()), Settings::roles,
 			Settings::new);
 	}
 
-	/** @param roles every role, from the highest priority to the lowest */
-	record Players(List<PlayerInfo> players, List<RoleTag> roles) implements View {
+	/**
+	 * @param roles     every role, from the highest priority to the lowest
+	 * @param temporary what the player has for a time. Only filled when this is about one player
+	 */
+	record Players(List<PlayerInfo> players, List<RoleTag> roles, List<TempInfo> temporary) implements View {
 		private static final StreamCodec<RegistryFriendlyByteBuf, Players> CODEC = StreamCodec.composite(
 			PlayerInfo.CODEC.apply(ByteBufCodecs.list()), Players::players,
 			RoleTag.CODEC.apply(ByteBufCodecs.list()), Players::roles,
+			TempInfo.CODEC.apply(ByteBufCodecs.list()), Players::temporary,
 			Players::new);
+	}
+
+	/**
+	 * A role or ability for a time.
+	 *
+	 * @param role   if it is a role
+	 * @param target the ID of the role or feature
+	 * @param left   milliseconds still to go when this was sent
+	 */
+	record TempInfo(boolean role, String target, Component name, long left, boolean paused) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, TempInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.BOOL, TempInfo::role,
+			ByteBufCodecs.STRING_UTF8, TempInfo::target,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, TempInfo::name,
+			ByteBufCodecs.VAR_LONG, TempInfo::left,
+			ByteBufCodecs.BOOL, TempInfo::paused,
+			TempInfo::new);
+	}
+
+	/**
+	 * @param roles    every role, for giving a loadout to one
+	 * @param history  the last times one was given, newest first
+	 */
+	record Loadouts(List<LoadoutInfo> loadouts, List<RoleTag> roles, List<LoadoutGiven> history) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Loadouts> CODEC = StreamCodec.composite(
+			LoadoutInfo.CODEC.apply(ByteBufCodecs.list()), Loadouts::loadouts,
+			RoleTag.CODEC.apply(ByteBufCodecs.list()), Loadouts::roles,
+			LoadoutGiven.CODEC.apply(ByteBufCodecs.list()), Loadouts::history,
+			Loadouts::new);
+	}
+
+	/** @param levels the levels of each ability and trait in it, as bits, by feature ID */
+	record LoadoutInfo(String id, String name, Map<String, Integer> levels) {
+		private static final StreamCodec<ByteBuf, LoadoutInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, LoadoutInfo::id,
+			ByteBufCodecs.STRING_UTF8, LoadoutInfo::name,
+			ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT), LoadoutInfo::levels,
+			LoadoutInfo::new);
+	}
+
+	/** @param time in milliseconds */
+	record LoadoutGiven(int number, long time, String by, Component what) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, LoadoutGiven> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, LoadoutGiven::number,
+			ByteBufCodecs.VAR_LONG, LoadoutGiven::time,
+			ByteBufCodecs.STRING_UTF8, LoadoutGiven::by,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, LoadoutGiven::what,
+			LoadoutGiven::new);
 	}
 
 	/**

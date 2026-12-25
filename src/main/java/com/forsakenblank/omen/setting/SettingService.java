@@ -90,6 +90,26 @@ public final class SettingService implements Savable {
 		return this.get(setting);
 	}
 
+	/** The value for someone who only has this role and Default. For the preview. */
+	public <T> T ofOnlyRole(Setting<T> setting, Role role) {
+		if (setting.gameWide()) {
+			return this.get(setting);
+		}
+
+		T value = this.ofRole(setting, role);
+		Role everyone = this.omen.roles.get(Role.DEFAULT);
+
+		if (value == null && everyone != null) {
+			value = this.ofRole(setting, everyone);
+		}
+
+		if (value == null && setting.adminValue() != null && this.omen.roles.withInherited(role).stream().anyMatch(source -> source.id().equals(Role.ADMIN))) {
+			return setting.adminValue();
+		}
+
+		return value == null ? this.get(setting) : value;
+	}
+
 	/** The value a role gives, from itself or from a role it inherits. Null when it gives none. */
 	private <T> @Nullable T ofRole(Setting<T> setting, Role role) {
 		for (Role source : this.omen.roles.withInherited(role)) {

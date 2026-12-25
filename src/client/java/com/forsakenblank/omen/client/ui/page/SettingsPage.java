@@ -7,6 +7,10 @@ import com.forsakenblank.omen.client.state.Watching;
 import com.forsakenblank.omen.client.ui.Actions;
 import com.forsakenblank.omen.client.ui.Area;
 import com.forsakenblank.omen.client.ui.Theme;
+import com.forsakenblank.omen.client.ui.layer.Menu;
+import com.forsakenblank.omen.client.ui.layer.MenuItem;
+import com.forsakenblank.omen.client.ui.layer.UiScreen;
+import com.forsakenblank.omen.client.ui.pick.PlayerPopup;
 import com.forsakenblank.omen.client.ui.setting.SettingRow;
 import com.forsakenblank.omen.client.ui.tab.ListTab;
 import com.forsakenblank.omen.client.ui.widget.Heading;
@@ -14,6 +18,8 @@ import com.forsakenblank.omen.client.ui.widget.Label;
 import com.forsakenblank.omen.client.ui.widget.RowList;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
 import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.net.AccessPayload;
+import com.forsakenblank.omen.net.PreviewPayload;
 import com.forsakenblank.omen.net.view.View;
 import com.forsakenblank.omen.net.view.WatchPayload;
 import com.forsakenblank.omen.permission.Nodes;
@@ -38,30 +44,40 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 	private final List<SettingRow<?>> settingRows = new ArrayList<>();
 	private final Map<SettingGroup, UiButton> groupButtons = new HashMap<>();
 	private final Label note = new Label(Component.empty()).colour(Theme.textMuted());
-	private final UiButton scopeButton = new UiButton(Component.empty(), this::switchScope)
-		.hint(Text.tr("ui.settings.scope", "Whose values you see and change here. Click to switch."));
+	private final UiButton scopeButton = new UiButton(Component.empty(), this::openScopes)
+		.hint(Text.tr("ui.settings.scope", "Whose values you see and change here. Click to choose."));
 	private final UiButton resetButton = new UiButton(Text.tr("ui.settings.reset_page", "Reset page"), this::resetPage);
 	private final UiButton pinButton;
-	/** Whose values this is about, or null for the server and the player who looks at it. */
-	private final @Nullable String player;
-	/** Shows the values of the player instead of those of the server. */
+	/** Whose values this is about, or null when it is about the server or about the player who looks at it. */
+	private @Nullable String player;
+	private @Nullable String role;
+	/** The name of that player or role. */
+	private Component whose = Component.empty();
+	/** Shows the values of the player who looks at it instead of those of the server. */
 	private boolean own;
 
 	public SettingsPage(SettingPage page) {
-		this(page, page.name(), null);
-	}
-
-	private SettingsPage(SettingPage page, Component name, @Nullable String player) {
-		super(name, PinTarget.OfPage.iconOf(page), View.Settings.class);
+		super(page.name(), PinTarget.OfPage.iconOf(page), View.Settings.class);
 		this.page = page;
-		this.player = player;
 		this.pinButton = ListTab.pinButton(new PinTarget.OfPage(page.id()));
-		this.own = player == null && !this.isAdmin();
+		this.own = !this.isAdmin();
 	}
 
 	/** @param player their name or UUID */
 	public static SettingsPage ofPlayer(SettingPage page, String player, Component name) {
-		return new SettingsPage(page, Text.tr("ui.settings.of_player", "%s: %s", name, page.name()), player);
+		SettingsPage found = new SettingsPage(page);
+		found.player = player;
+		found.own = false;
+		found.whose = name;
+		return found;
+	}
+
+	public static SettingsPage ofRole(SettingPage page, String role, Component name) {
+		SettingsPage found = new SettingsPage(page);
+		found.role = role;
+		found.own = false;
+		found.whose = name;
+		return found;
 	}
 
 	private boolean isAdmin() {
@@ -72,6 +88,15 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 		return this.page.ofFeature() && ClientState.access(this.page.id()) != null;
 	}
 
+	private boolean isAboutOthers() {
+		return this.player != null || this.role != null;
+	}
+
+	@Override
+	public Component name() {
+		return this.isAboutOthers() ? Text.tr("ui.settings.of_player", "%s: %s", this.whose, this.page.name()) : super.name();
+	}
+
 	@Override
 	public boolean visible() {
 		return PinTarget.OfPage.canOpen(this.page);
@@ -79,26 +104,55 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 
 	@Override
 	public List<UiButton> buttons() {
-		return this.player == null ? List.of(this.scopeButton, this.resetButton, this.pinButton) : List.of(this.resetButton);
+		return List.of(this.scopeButton, this.resetButton, this.pinButton);
 	}
 
 	@Override
 	public void refresh() {
-		if (this.player != null) {
-			return;
+		boolean admin = this.isAdmin();
+
+		// Losing access leaves only what can still be used.
+		if (this.isAboutOthers() && !admin) {
+			this.choose(null, null, this.canHaveOwn(), Component.empty());
+		} else if (!this.isAboutOthers() && (this.own ? !this.canHaveOwn() && admin : !admin)) {
+			this.choose(null, null, !this.own, Component.empty());
 		}
 
-		// Losing access to one of the two leaves only the other.
-		if (this.own ? !this.canHaveOwn() : !this.isAdmin()) {
-			this.switchScope();
-		}
-
-		this.scopeButton.visible = this.isAdmin() && this.canHaveOwn();
-		this.scopeButton.setMessage(this.own ? Text.tr("ui.settings.own", "Only for me") : Text.tr("ui.settings.everyone", "For everyone"));
+		this.scopeButton.visible = !ClientState.previewing() && admin && this.page.settings().stream().anyMatch(setting -> !setting.gameWide());
+		this.pinButton.visible = !this.isAboutOthers();
+		this.resetButton.visible = !ClientState.previewing();
+		this.scopeButton.setMessage(this.role != null ? Text.tr("ui.settings.for_role", "Role: %s", this.whose)
+			: this.player != null ? Text.tr("ui.settings.for_one", "Player: %s", this.whose)
+			: this.own ? Text.tr("ui.settings.own", "Only for me")
+			: Text.tr("ui.settings.everyone", "For everyone"));
 	}
 
-	private void switchScope() {
-		this.own = !this.own;
+	private void openScopes() {
+		List<MenuItem> items = new ArrayList<>();
+		items.add(MenuItem.choice(Text.tr("ui.settings.everyone", "For everyone"), !this.own && !this.isAboutOthers(), () -> this.choose(null, null, false, Component.empty())));
+
+		if (this.canHaveOwn()) {
+			items.add(MenuItem.choice(Text.tr("ui.settings.own", "Only for me"), this.own, () -> this.choose(null, null, true, Component.empty())));
+		}
+
+		View.Settings shown = this.view();
+
+		if (shown != null && !shown.roles().isEmpty()) {
+			items.add(MenuItem.more(Text.tr("ui.settings.a_role", "A role"), shown.roles().stream()
+				.map(tag -> MenuItem.choice(tag.displayName(), tag.id().equals(this.role), () -> this.choose(null, tag.id(), false, tag.displayName())))
+				.toList()));
+		}
+
+		items.add(MenuItem.of(Text.tr("ui.settings.a_player", "A player..."), () ->
+			UiScreen.show(new PlayerPopup(Text.tr("ui.settings.pick_player", "Whose values?"), name -> this.choose(name, null, false, Text.plain(name))))));
+		Menu.openUnder(items, new Area(this.scopeButton.getX(), this.scopeButton.getY(), this.scopeButton.getWidth(), this.scopeButton.getHeight()));
+	}
+
+	private void choose(@Nullable String player, @Nullable String role, boolean own, Component whose) {
+		this.player = player;
+		this.role = role;
+		this.own = own;
+		this.whose = whose;
 		this.opened();
 		this.refresh();
 		Actions.rearrange();
@@ -108,21 +162,37 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 	public void opened() {
 		super.opened();
 		this.rebuild();
+
+		// The rows are new, so what the preview shows has to go in them again.
+		View.Settings shown = ClientState.previewing() ? this.view() : null;
+
+		if (shown != null) {
+			this.show(shown);
+		}
+	}
+
+	@Override
+	protected View.@Nullable Settings previewView() {
+		AccessPayload.FeatureAccess access = this.page.ofFeature() ? ClientState.access(this.page.id()) : null;
+		PreviewPayload preview = ClientState.preview();
+		Map<String, String> values = access != null ? access.settings() : preview == null ? null : preview.pages().get(this.page.id());
+		return values == null ? null : new View.Settings(false, values, List.of(), List.of());
 	}
 
 	@Override
 	protected void watch() {
-		if (this.player != null) {
+		if (this.role != null) {
+			Watching.watch(WatchPayload.Kind.ROLE_SETTINGS, this.page.id() + ":" + this.role, 1);
+		} else if (this.player != null) {
 			Watching.watch(WatchPayload.Kind.PLAYER_SETTINGS, this.page.id() + ":" + this.player, 1);
-			return;
+		} else {
+			Watching.watch(this.own ? WatchPayload.Kind.OWN_SETTINGS : WatchPayload.Kind.SETTINGS, this.page.id(), 1);
 		}
-
-		Watching.watch(this.own ? WatchPayload.Kind.OWN_SETTINGS : WatchPayload.Kind.SETTINGS, this.page.id(), 1);
 	}
 
-	/** Goes at the end of what a command is about, when it is about the values of one player. */
+	/** Goes at the end of what a command is about, when it is not about the server. */
 	private String scope() {
-		return this.player != null ? " player " + this.player : this.own ? " me" : "";
+		return this.role != null ? " role " + this.role : this.player != null ? " player " + this.player : this.own ? " me" : "";
 	}
 
 	private void rebuild() {
@@ -132,8 +202,8 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 		all.add(this.note);
 
 		for (SettingGroup group : this.page.groups()) {
-			// What is the same for everyone cannot be changed for one player.
-			List<Setting<?>> settings = group.settings().stream().filter(setting -> !this.own && this.player == null || !setting.gameWide()).toList();
+			// What is the same for everyone cannot be changed for one player or role.
+			List<Setting<?>> settings = group.settings().stream().filter(setting -> !this.own && !this.isAboutOthers() || !setting.gameWide()).toList();
 
 			if (settings.isEmpty()) {
 				continue;
@@ -180,12 +250,20 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 	}
 
 	private Component note(View.Settings view) {
+		if (ClientState.previewing()) {
+			return Text.tr("ui.settings.note_preview", "The values that count for them.");
+		}
+
 		if (!view.canEdit()) {
 			return Text.tr("ui.settings.only_use", "You can use this, but not change its settings.");
 		}
 
 		if (this.page.settings().stream().allMatch(Setting::gameWide)) {
 			return Text.tr("setting.info_game_wide", "Changes the game for everyone.");
+		}
+
+		if (this.role != null) {
+			return Text.tr("ui.settings.note_role", "These values count for everyone with this role, unless a higher role or their own value says otherwise.");
 		}
 
 		if (this.player != null) {

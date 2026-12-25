@@ -23,6 +23,11 @@ public final class Watching {
 		view = null;
 		request++;
 
+		// A preview never asks the server, which would answer with what this player may see.
+		if (ClientState.previewing() && kind != WatchPayload.Kind.NOTHING) {
+			return;
+		}
+
 		if (ClientState.connected() && Minecraft.getInstance().getConnection() != null) {
 			ClientPlayNetworking.send(new WatchPayload(request, kind, target, page));
 		}

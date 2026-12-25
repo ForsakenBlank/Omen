@@ -333,3 +333,13 @@ For later phases:
 - `omen.flags` ignores everything for which `omen.movement.cause` gives a reason, and everyone who was teleported or pushed. New movement of Omen only has to set a cause.
 - `ViewService#sendLater` sends a page of something that has to be read first. `LogPage` and `LogList` show it in the UI.
 - An `IoThread` has a name now. Use a new one for work that can take long, so that saving does not wait for it.
+
+## Role extras (phase 13)
+
+- `omen.roles.of(player)` includes temporary roles, `permanentOf` does not. `omen.temporary` has what is given for a time, changes go through `omen.access`.
+- `PermissionService.holds` leaves temporary access out, so it cannot be passed on. Use it for giving anything.
+- `ClientState.access`, `has`, `status` and `activity` are what the interface shows, which is someone else's during a preview. What the player's own game does must use `ownAccess`, `ownStatus` and `ownActivity`.
+- `ViewPage#previewView` is what a page shows in a preview, or null for a placeholder. `Console.run` and `Watching.watch` do nothing in a preview. A new client payload that changes something has to check `ClientState.previewing()`.
+- A loadout is a map of feature ID to `Grant`. Phase 14 role draw can hand one out with `omen.loadouts.applyToPlayer`.
+- `SettingsPage.ofRole` and `ofPlayer` open a page for one role or player.
+

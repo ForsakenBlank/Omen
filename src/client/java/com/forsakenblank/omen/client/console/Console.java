@@ -68,6 +68,16 @@ public final class Console {
 			return;
 		}
 
+		if (ClientState.previewing()) {
+			UiScreen screen = UiScreen.current();
+
+			if (screen != null) {
+				screen.notice(Text.bad(Text.tr("ui.preview.view_only", "This is a preview. Nothing can be changed here.")));
+			}
+
+			return;
+		}
+
 		ConsoleLog.add(ConsoleLog.Kind.COMMAND, Text.plain(command));
 		firstOfAnswer = true;
 		Component problem = CommandLine.problem(connection, command);

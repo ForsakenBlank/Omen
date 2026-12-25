@@ -2,6 +2,7 @@ package com.forsakenblank.omen.client.ui.home;
 
 import com.forsakenblank.omen.client.state.Cell;
 import com.forsakenblank.omen.client.state.ClientData;
+import com.forsakenblank.omen.client.state.ClientState;
 import com.forsakenblank.omen.client.state.Pin;
 import com.forsakenblank.omen.client.state.PinTarget;
 import com.forsakenblank.omen.client.ui.Actions;
@@ -217,6 +218,11 @@ final class PinBoard extends ScrollPanel {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		// Nothing on Home can be changed or run in a preview.
+		if (ClientState.previewing()) {
+			return true;
+		}
+
 		if (event.button() != 1) {
 			return super.mouseClicked(event, doubleClick);
 		}

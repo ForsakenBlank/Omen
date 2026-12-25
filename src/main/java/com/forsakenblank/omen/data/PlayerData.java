@@ -8,6 +8,7 @@ import com.forsakenblank.omen.features.voidchest.PageLabel;
 import com.forsakenblank.omen.lives.OutState;
 import com.forsakenblank.omen.moderation.Mute;
 import com.forsakenblank.omen.permission.Grants;
+import com.forsakenblank.omen.permission.TempGrant;
 import com.forsakenblank.omen.setting.SettingLayer;
 
 import java.util.ArrayList;
@@ -29,6 +30,8 @@ public final class PlayerData implements Savable {
 	/** The last name this player joined with. Empty if they never joined. */
 	public String name = "";
 	public final Grants grants = new Grants();
+	/** Roles and features they have for a set time. */
+	public final List<TempGrant> temporary = new ArrayList<>();
 	public final SettingLayer settings = new SettingLayer();
 	/** The level a player picked for a trait. 0 is off. Not in here means the highest level they have. */
 	public final Map<String, Integer> traits = new LinkedHashMap<>();
@@ -75,6 +78,11 @@ public final class PlayerData implements Savable {
 			this.settings.read(json.getAsJsonObject("settings"), "player " + this.name, problems);
 			json.getAsJsonObject("traits").entrySet().forEach(entry -> this.traits.put(entry.getKey(), entry.getValue().getAsInt()));
 			json.getAsJsonObject("limits").entrySet().forEach(entry -> this.limits.put(entry.getKey(), LimitState.read(entry.getValue().getAsJsonObject())));
+			// Not in files from before phase 13.
+			if (json.has("temporary")) {
+				json.getAsJsonArray("temporary").forEach(entry -> this.temporary.add(TempGrant.read(entry.getAsJsonObject())));
+			}
+
 			// Not in files from before phase 4.
 			this.seesHidden = !json.has("seesHidden") || json.get("seesHidden").getAsBoolean();
 			// Not in files from before phase 7.
@@ -115,6 +123,7 @@ public final class PlayerData implements Savable {
 			json.getAsJsonObject("restore").entrySet().forEach(entry -> this.restore.put(entry.getKey(), SavedAbility.read(entry.getValue().getAsJsonObject())));
 		} catch (RuntimeException e) {
 			this.grants.clear();
+			this.temporary.clear();
 			this.settings.clear();
 			this.traits.clear();
 			this.limits.clear();
@@ -143,6 +152,12 @@ public final class PlayerData implements Savable {
 		json.addProperty("name", this.name);
 		json.add("permissions", this.grants.write());
 		json.add("settings", this.settings.write());
+
+		if (!this.temporary.isEmpty()) {
+			JsonArray temporaryJson = new JsonArray();
+			this.temporary.forEach(grant -> temporaryJson.add(grant.write()));
+			json.add("temporary", temporaryJson);
+		}
 
 		JsonObject traitJson = new JsonObject();
 		this.traits.forEach(traitJson::addProperty);

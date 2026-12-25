@@ -14,7 +14,7 @@ Tick a phase when it is finished and pushed.
 - [x] Phase 10: Spectating and replay
 - [x] Phase 11: World rules
 - [x] Phase 12: Moderation
-- [ ] Phase 13: Role extras
+- [x] Phase 13: Role extras
 - [ ] Phase 14: Event tools
 - [ ] Phase 15: Interface extras
 - [ ] Phase 16: Final pass and 1.0.0
@@ -428,3 +428,36 @@ Known limits:
 - When the server stops while a rollback is running, only a part of it is done. That part can be undone. When it stops while one is being undone, the rest of it stays rolled back.
 - A cheat flag can still be wrong, for example with other mods that move players.
 - Searching a radius of several hundred blocks over many days can take a while. The game goes on meanwhile.
+
+### Phase 13: Role extras
+
+Branch: `claude/zen-clarke-93lqqa`. It compiles locally (without Carpet, whose download is blocked there) and builds on GitHub Actions. Nothing was tried in game yet.
+
+What to know:
+
+- Server and players need this same build, because the network protocol number went up to 12.
+- Two new admin tools with their own permissions: Loadouts (`admin.loadouts`) and Preview as player (`admin.preview`). One new settings page: Server settings, Temporary access.
+- Cooldowns, charges and costs per role or player: every settings page now has a button at the top that says whose values are shown (For everyone, Only for me, a role, a player). The Access page has a Settings button for roles too, and `/omen reset` can end with `role <role>`.
+- Priority and inheritance: arrows in Admin, Manage roles. A role's page has its place, Top, Bottom, and the list of roles it copies.
+- Temporary access: Admin, Players, the player, For a time, Give. A role's page has Add for a time. Commands: `/omen temp role <player> <role> <time>`, `/omen temp give <player> <feature> <time> [levels] [edit]`, `/omen temp remove <player> role or feature <id>`, `/omen temp list [player]`. Giving needs Manage roles for a role and Manage access for an ability.
+- Preview: Admin, Preview as player, or the Preview row on a player or role page, or `/omen preview player <name>` and `/omen preview role <role>`. It needs Omen on the admin's game.
+- Loadouts: Admin, Loadouts. Commands: `/omen loadout create, save, set, unset, rename, delete, apply <id> me, player <p> or role <r>, undo [number], list, info`.
+- **The owner and admins already have everything.** Try temporary access and loadouts on a second player who has no access.
+
+Different from the plan, or decided here:
+
+- Something given for a time adds to what someone has and never takes anything away, so levels 1 and 3 from a role stay while level 2 is given. A "deny" set on the player still wins. A temporary role counts like any other role, at its priority.
+- What someone only has for a time cannot be passed on. A temporary admin can use the tools, but can only give what they have for good. Without this, they could make their own access permanent.
+- "Pause while offline" is off by default and can differ per role and player. It is looked at when the player leaves.
+- Giving the same role or the same levels again starts the time over. The longest is 365 days.
+- Temporary access is for roles, abilities, traits and tools, not for settings pages or admin tools.
+- A loadout only holds abilities and traits, not tools or settings. Giving it sets those on the player or role and leaves everything else as it was. Traits in it are also switched on at the highest level in the loadout.
+- "Save from" a player takes what they have right now. For the owner that is everything.
+- The last 20 times a loadout was given can be undone, also after a restart. What someone changed since then is left alone.
+- A preview shows the tabs, the lists and the settings values as that player or role has them. What is on admin pages, the Void chest, homes and spectating is not shown, because that would need their data. Home shows your own pins, with those they cannot use greyed out, because their pins are saved on their own computer. Server settings values are only shown for pages you may see yourself.
+
+Known limits:
+
+- The time left on a player's page only counts down on the screen, so it can be off by a second.
+- `/omen temp list` without a name only knows players who were looked at since the server started.
+

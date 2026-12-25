@@ -38,7 +38,9 @@ import com.forsakenblank.omen.net.view.ViewService;
 import com.forsakenblank.omen.permission.AccessEditor;
 import com.forsakenblank.omen.permission.LockdownService;
 import com.forsakenblank.omen.permission.PermissionService;
+import com.forsakenblank.omen.permission.LoadoutStore;
 import com.forsakenblank.omen.permission.RoleStore;
+import com.forsakenblank.omen.permission.TemporaryService;
 import com.forsakenblank.omen.rules.Border;
 import com.forsakenblank.omen.rules.CommandRules;
 import com.forsakenblank.omen.rules.DimensionLocks;
@@ -78,6 +80,8 @@ public final class OmenServer {
 	public final LockdownService lockdown;
 	public final PermissionService permissions;
 	public final AccessEditor access;
+	public final TemporaryService temporary;
+	public final LoadoutStore loadouts;
 	public final SettingService settings;
 	public final PresetStore presets;
 	public final IdentityService identity;
@@ -124,12 +128,15 @@ public final class OmenServer {
 		this.folder = server.getWorldPath(LevelResource.ROOT).resolve("omen").toAbsolutePath().normalize();
 		this.audit = new AuditLog(this);
 		this.players = new PlayerStore(this);
+		// Before the roles, which ask for temporary ones.
+		this.temporary = new TemporaryService(this);
 		this.roles = new RoleStore(this);
 		this.lockdown = new LockdownService(this);
 		this.permissions = new PermissionService(this);
 		this.access = new AccessEditor(this);
 		this.settings = new SettingService(this);
 		this.presets = new PresetStore(this);
+		this.loadouts = new LoadoutStore(this);
 		this.identity = new IdentityService(this);
 		this.features = new FeatureService(this);
 		this.movement = new MovementService(this);
@@ -208,6 +215,7 @@ public final class OmenServer {
 		this.border.tick();
 		this.clock.tick();
 		this.rollbacks.tick();
+		this.temporary.tick();
 
 		if (this.permissions.takeChanged()) {
 			for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
@@ -234,6 +242,7 @@ public final class OmenServer {
 
 	/** Comes before anyone is told that this player joins. */
 	public void joining(ServerPlayer player) {
+		this.temporary.joining(player);
 		this.features.joining(player);
 		this.identity.joining(player);
 	}
@@ -296,6 +305,7 @@ public final class OmenServer {
 		this.inspector.left(player.getUUID());
 		this.rollbacks.left(player.getUUID());
 		this.flags.left(player.getUUID());
+		this.temporary.left(player);
 		this.movement.forget(player.getUUID());
 		this.homes.left(player.getUUID());
 		this.identity.changed();
@@ -313,6 +323,7 @@ public final class OmenServer {
 			StorageService.close(player);
 			this.spectate.left(player);
 			this.features.left(player, true);
+			this.temporary.left(player);
 		}
 
 		this.rollbacks.stopping();

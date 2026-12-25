@@ -15,10 +15,12 @@ import com.forsakenblank.omen.client.ui.widget.Group;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.net.AccessPayload;
+import com.forsakenblank.omen.net.PreviewPayload;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
@@ -85,6 +87,7 @@ public final class OmenScreen extends UiScreen {
 	@Override
 	public void removed() {
 		this.frame.leave();
+		ClientState.endPreview();
 		super.removed();
 	}
 
@@ -115,6 +118,8 @@ public final class OmenScreen extends UiScreen {
 		private static final int NARROW_TABS = 22;
 		/** From this width on, the tabs have their name next to the icon. */
 		private static final int WIDE_FROM = 420;
+		/** The height of the line over the window that says it is a preview. */
+		private static final int BANNER_HEIGHT = 20;
 
 		private final HomeTab home = new HomeTab();
 		private final ConsoleTab console = new ConsoleTab();
@@ -123,6 +128,8 @@ public final class OmenScreen extends UiScreen {
 		/** Where the open page was opened from, with the tab first. Empty while a tab itself is shown. */
 		private final List<Tab> trail = new ArrayList<>();
 		private final UiButton backButton = new UiButton(Text.plain("<"), this::back).hint(Text.tr("ui.back", "Back"));
+		private final UiButton exitPreview = new UiButton(Text.tr("ui.preview.exit", "Exit preview"), Frame::endPreview).look(UiButton.Look.PRIMARY);
+		private Area banner = Area.NOTHING;
 		private Tab current = this.home;
 		private Area window = Area.NOTHING;
 		private boolean wide;
@@ -131,6 +138,15 @@ public final class OmenScreen extends UiScreen {
 		private Frame() {
 			this.add(this.current);
 			this.current.buttons().forEach(this::add);
+			this.add(this.exitPreview);
+		}
+
+		/** Back to the player's own screen. */
+		private static void endPreview() {
+			Minecraft minecraft = Minecraft.getInstance();
+			// Closing ends the preview.
+			minecraft.setScreen(null);
+			minecraft.setScreen(new OmenScreen());
 		}
 
 		private void show(Tab tab) {
@@ -236,7 +252,18 @@ public final class OmenScreen extends UiScreen {
 
 		@Override
 		protected void arrange(int width, int height) {
-			this.window = Area.centred(width, height, MAX_WIDTH, MAX_HEIGHT, MARGIN);
+			boolean preview = ClientState.previewing();
+			this.window = Area.centred(width, preview ? height - BANNER_HEIGHT : height, MAX_WIDTH, MAX_HEIGHT, MARGIN);
+			this.exitPreview.visible = preview;
+			this.banner = Area.NOTHING;
+
+			if (preview) {
+				this.window = new Area(this.window.x(), this.window.y() + BANNER_HEIGHT, this.window.width(), this.window.height());
+				this.banner = new Area(this.window.x(), this.window.y() - BANNER_HEIGHT, this.window.width(), BANNER_HEIGHT - 2);
+				int buttonWidth = this.exitPreview.preferredWidth();
+				Group.put(this.exitPreview, this.banner.right() - buttonWidth - 2, this.banner.y() + 1, buttonWidth, UiButton.HEIGHT);
+			}
+
 			this.wide = this.window.width() >= WIDE_FROM;
 			int tabsWidth = this.wide ? WIDE_TABS : NARROW_TABS;
 			int y = this.window.y() + HEADER_HEIGHT + 4;
@@ -275,6 +302,14 @@ public final class OmenScreen extends UiScreen {
 		protected void drawBack(GuiGraphics graphics, int mouseX, int mouseY) {
 			int tabsWidth = this.wide ? WIDE_TABS : NARROW_TABS;
 			int headerBottom = this.window.y() + HEADER_HEIGHT;
+			PreviewPayload preview = ClientState.preview();
+
+			if (preview != null) {
+				Draw.box(graphics, this.banner, Theme.popup(), Theme.accent());
+				Draw.text(graphics, Text.tr("ui.preview.banner", "Preview as %s. View only.", preview.name()), this.banner.x() + 6, this.banner.y() + 5,
+					this.banner.width() - this.exitPreview.getWidth() - 14, Theme.accent());
+			}
+
 			Draw.box(graphics, this.window, Theme.window(), Theme.line());
 			graphics.fill(this.window.x() + 1, this.window.y() + 1, this.window.right() - 1, headerBottom - 1, Theme.bar());
 			graphics.fill(this.window.x() + 1, headerBottom, this.window.x() + tabsWidth, this.window.bottom() - 1, Theme.bar());

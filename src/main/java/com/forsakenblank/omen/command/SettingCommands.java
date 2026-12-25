@@ -299,10 +299,12 @@ final class SettingCommands {
 		return found;
 	}
 
-	/** Resetting more than one setting asks first. With {@code me} or {@code player}, it is about the values of one player. */
+	/** Resetting more than one setting asks first. With {@code me}, {@code player} or {@code role}, it is about their own values. */
 	private static <T extends ArgumentBuilder<CommandSourceStack, T>> T withConfirm(T parent, Settings settings) {
 		return withConfirm(parent, settings, call -> SettingScope.SERVER)
 			.then(withConfirm(Commands.literal("me"), call -> perPlayer(settings.find(call)), SettingCommands::self))
+			.then(Commands.literal("role").then(withConfirm(CommandTools.role(ROLE), call -> perPlayer(settings.find(call)),
+				call -> new SettingScope.OfRole(call.role(ROLE)))))
 			.then(Commands.literal("player").then(withConfirm(CommandTools.player(PLAYER), call -> perPlayer(settings.find(call)), SettingCommands::otherPlayer)));
 	}
 

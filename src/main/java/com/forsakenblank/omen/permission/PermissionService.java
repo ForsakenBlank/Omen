@@ -8,6 +8,7 @@ import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.feature.Feature;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -72,17 +73,40 @@ public final class PermissionService {
 
 	/** The answer without looking at lockdown. */
 	Access decide(UUID player, String node) {
+		return this.decide(player, node, true);
+	}
+
+	/** @param temporary if temporary roles and features count */
+	private Access decide(UUID player, String node, boolean temporary) {
 		if (this.isOwner(player)) {
 			return owner();
 		}
 
 		Grant own = this.omen.players.get(player).grants.decide(node);
 
-		if (own != null) {
+		if (own != null && !own.allow()) {
 			return Access.from(own, Text.tr("access.own", "their own access"));
 		}
 
-		for (Role role : this.omen.roles.of(player)) {
+		Access lasting = own != null
+			? Access.from(own, Text.tr("access.own", "their own access"))
+			: this.fromRoles(player, node, temporary ? this.omen.roles.of(player) : this.omen.roles.permanentOf(player));
+
+		Feature feature = temporary ? Nodes.featureOf(node) : null;
+		Grant extra = feature == null ? null : this.omen.temporary.feature(player, feature.id());
+
+		if (extra == null) {
+			return lasting;
+		}
+
+		// Something given for a time adds to what they have, and never takes anything away.
+		return lasting.allowed()
+			? new Access(true, lasting.levels() | extra.levels(), lasting.edit() || extra.edit(), Text.tr("access.temporary", "a temporary permission"))
+			: Access.from(extra, Text.tr("access.temporary", "a temporary permission"));
+	}
+
+	private Access fromRoles(UUID player, String node, List<Role> roles) {
+		for (Role role : roles) {
 			Access access = this.ofRole(role, node);
 
 			if (access != null) {
@@ -91,6 +115,39 @@ public final class PermissionService {
 		}
 
 		return this.normally(player, node);
+	}
+
+	/** What someone has who only has this role and Default. For the preview. */
+	public Access ofOnlyRole(Role role, String node) {
+		Access access = this.ofRole(role, node);
+
+		if (access == null) {
+			Role everyone = this.omen.roles.get(Role.DEFAULT);
+			access = everyone == null ? null : this.ofRole(everyone, node);
+		}
+
+		if (access != null) {
+			return access;
+		}
+
+		Feature feature = Nodes.featureOf(node);
+		return feature != null && feature.isForEveryone()
+			? Access.from(Grant.allow(Levels.ALL, false), Text.tr("access.everyone", "everyone having it"))
+			: nothing();
+	}
+
+	/**
+	 * What someone has without anything temporary. Only this can be passed on, so that nobody keeps for good, or gives to
+	 * others, what they only have for a while.
+	 */
+	private Access lasting(Actor actor, String node) {
+		Access now = this.check(actor, node);
+
+		if (actor.isConsole() || !now.allowed() || !this.omen.temporary.hasAny(actor.requireId())) {
+			return now;
+		}
+
+		return this.decide(actor.requireId(), node, false);
 	}
 
 	/** What someone has when nothing says anything about it. */
@@ -167,7 +224,7 @@ public final class PermissionService {
 		}
 
 		// Someone who has every permission one by one does not have the ones that are added later.
-		if (Nodes.isWildcard(node) && !covers(this.check(actor, node), Levels.ALL, node, grant)) {
+		if (Nodes.isWildcard(node) && !covers(this.lasting(actor, node), Levels.ALL, node, grant)) {
 			return false;
 		}
 
@@ -175,7 +232,7 @@ public final class PermissionService {
 			Feature feature = Nodes.featureOf(single);
 			int existing = feature == null ? Levels.ALL : Levels.upTo(feature.levels());
 
-			if (!covers(this.check(actor, single), existing, single, grant)) {
+			if (!covers(this.lasting(actor, single), existing, single, grant)) {
 				return false;
 			}
 		}

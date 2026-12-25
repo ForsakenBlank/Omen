@@ -26,7 +26,7 @@ public class OmenClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		ClientData.load();
 		OnlineNames.setClient(() -> OnlinePlayers.all().stream().map(GameProfile::name));
-		OwnLook.setClient(() -> ClientState.status(Features.CLOAK).level(), () -> ClientState.status(Features.SILENT_STEP).level());
+		OwnLook.setClient(() -> ClientState.ownStatus(Features.CLOAK).level(), () -> ClientState.ownStatus(Features.SILENT_STEP).level());
 		WaterWalker.setClient(ClientMovement::waterLevel);
 		OmenKeys.register();
 		ClientNetworking.register();

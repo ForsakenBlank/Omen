@@ -1,5 +1,6 @@
 package com.forsakenblank.omen.client.ui.tab;
 
+import com.forsakenblank.omen.client.state.ClientState;
 import com.forsakenblank.omen.client.state.PinTarget;
 import com.forsakenblank.omen.client.ui.Actions;
 import com.forsakenblank.omen.client.ui.home.Pins;
@@ -37,6 +38,11 @@ public abstract class ListTab extends Tab {
 	/** A button that puts this on Home. */
 	public static UiButton pinButton(PinTarget target) {
 		return new UiButton(Text.tr("ui.pin", "Pin"), () -> {
+			if (ClientState.previewing()) {
+				Actions.notice(Text.bad(Text.tr("ui.preview.view_only", "This is a preview. Nothing can be changed here.")));
+				return;
+			}
+
 			Pins.add(target);
 			Actions.notice(Text.tr("ui.pinned", "%s is now on Home. Right click it there to change it.", target.name()));
 		}).hint(Text.tr("ui.pin.hint", "Put this on Home"));

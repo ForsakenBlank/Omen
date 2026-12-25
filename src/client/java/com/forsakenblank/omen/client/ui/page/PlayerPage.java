@@ -7,6 +7,7 @@ import com.forsakenblank.omen.client.ui.Actions;
 import com.forsakenblank.omen.client.ui.Area;
 import com.forsakenblank.omen.client.ui.Picture;
 import com.forsakenblank.omen.client.ui.Theme;
+import com.forsakenblank.omen.client.ui.Times;
 import com.forsakenblank.omen.client.ui.layer.UiScreen;
 import com.forsakenblank.omen.client.ui.pick.TextPopup;
 import com.forsakenblank.omen.client.ui.widget.EntryRow;
@@ -31,12 +32,17 @@ import java.util.List;
 
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.Items;
+
+import org.jspecify.annotations.Nullable;
 
 /** One player: their roles, their access, and the lockdown switch. */
 public final class PlayerPage extends ViewPage<View.Players> {
 	private final String target;
 	private final RowList rows = this.add(new RowList(Component.empty()));
+	private View.@Nullable Players timed;
+	private long received;
 
 	/** @param target a name or UUID */
 	public PlayerPage(String target) {
@@ -148,6 +154,13 @@ public final class PlayerPage extends ViewPage<View.Players> {
 			all.add(row);
 		}
 
+		if (ClientState.has(AdminTool.PREVIEW.node())) {
+			all.add(new EntryRow(AdminTool.PREVIEW.icon(), AdminTool.PREVIEW.displayName(), AdminTool.PREVIEW.description())
+				.button(new UiButton(Text.tr("ui.open", "Open"), () -> Console.run("/omen preview player " + argument))));
+		}
+
+		this.addTemporary(all, view, player, argument);
+
 		if (ClientState.has(AdminTool.ROLES.node())) {
 			all.add(new Heading(Text.tr("ui.player.roles", "Roles")));
 			view.roles().stream().filter(role -> !role.id().equals(Role.DEFAULT)).forEach(role -> {
@@ -159,6 +172,38 @@ public final class PlayerPage extends ViewPage<View.Players> {
 		}
 
 		this.rows.setRows(all);
+	}
+
+	/** What this player has for a time, with how long is left. */
+	private void addTemporary(List<AbstractWidget> all, View.Players view, View.PlayerInfo player, String argument) {
+		if (!ClientState.has(AdminTool.ACCESS.node()) && !ClientState.has(AdminTool.ROLES.node()) || player.owner()) {
+			return;
+		}
+
+		all.add(new Heading(Text.tr("ui.player.temporary", "For a time"), new UiButton(Text.tr("ui.temp.give", "Give..."), () -> TempPopups.give(argument, view.roles()))));
+		// The same view can be shown again, and then the time it came in stays.
+		if (view != this.timed) {
+			this.timed = view;
+			this.received = Util.getMillis();
+		}
+
+		long received = this.received;
+
+		for (View.TempInfo temp : view.temporary()) {
+			String kind = temp.role() ? "role" : "feature";
+			all.add(new EntryRow(Items.CLOCK, temp.name(), Text.tr("ui.temp.running", "For a time"))
+				.state(() -> {
+					long left = temp.paused() ? temp.left() : Math.max(0, temp.left() - (Util.getMillis() - received));
+					return temp.paused()
+						? Text.tr("ui.temp.paused", "%s left, paused while offline", Times.brief(left))
+						: Text.tr("ui.time_left", "%s left", Times.brief(left));
+				})
+				.button(new UiButton(Text.tr("ui.remove", "Remove"), () -> Console.run("/omen temp remove " + argument + " " + kind + " " + temp.target()))));
+		}
+
+		if (view.temporary().isEmpty()) {
+			all.add(new Label(Text.tr("ui.temp.none", "Nothing for a time.")).colour(Theme.textMuted()));
+		}
 	}
 
 	@Override

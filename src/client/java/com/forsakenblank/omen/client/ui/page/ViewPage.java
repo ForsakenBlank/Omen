@@ -1,5 +1,6 @@
 package com.forsakenblank.omen.client.ui.page;
 
+import com.forsakenblank.omen.client.state.ClientState;
 import com.forsakenblank.omen.client.state.Watching;
 import com.forsakenblank.omen.client.ui.Area;
 import com.forsakenblank.omen.client.ui.Theme;
@@ -39,10 +40,33 @@ abstract class ViewPage<V extends View> extends Tab {
 		return this.view;
 	}
 
+	/** What is shown instead during a preview, or null when this page shows nothing then. */
+	protected @Nullable V previewView() {
+		return null;
+	}
+
 	@Override
 	public void opened() {
 		this.received = null;
 		this.view = null;
+
+		// The server would send what this player may see, and not what the previewed one may.
+		if (ClientState.previewing()) {
+			Watching.stop();
+			V shown = this.previewView();
+
+			if (shown == null) {
+				this.say(Text.tr("ui.preview.hidden", "They can open this page. A preview does not show what is on it."), Theme.textMuted());
+			} else {
+				this.view = shown;
+				this.setBody(true);
+				this.show(shown);
+				this.arrange();
+			}
+
+			return;
+		}
+
 		this.say(Text.tr("ui.loading", "Asking the server..."), Theme.textMuted());
 		this.watch();
 	}
@@ -55,6 +79,11 @@ abstract class ViewPage<V extends View> extends Tab {
 	@Override
 	public void tick() {
 		super.tick();
+
+		if (ClientState.previewing()) {
+			return;
+		}
+
 		View now = Watching.view();
 
 		// While waiting for the next page of something, the old one stays.

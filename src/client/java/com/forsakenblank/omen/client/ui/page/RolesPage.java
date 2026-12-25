@@ -56,9 +56,25 @@ public final class RolesPage extends ViewPage<View.Roles> {
 		List<AbstractWidget> all = new ArrayList<>();
 		all.add(new Label(Text.tr("ui.role.order", "The highest one counts first. Everyone always has the role at the bottom.")).colour(Theme.textMuted()));
 
-		for (View.RoleInfo role : view.roles()) {
+		int count = view.roles().size();
+
+		for (int place = 0; place < count; place++) {
+			View.RoleInfo role = view.roles().get(place);
 			String id = role.tag().id();
-			all.add(new EntryRow(Items.NAME_TAG, role.tag().displayName(), describe(role))
+			EntryRow row = new EntryRow(Items.NAME_TAG, role.tag().displayName(), describe(role));
+
+			// Default always stays at the bottom.
+			if (!id.equals(Role.DEFAULT)) {
+				UiButton up = new UiButton(Text.plain("▲"), () -> Console.run("/omen role move " + id + " up"))
+					.hint(Text.tr("ui.role.up", "Higher priority"));
+				up.active = place > 0;
+				UiButton down = new UiButton(Text.plain("▼"), () -> Console.run("/omen role move " + id + " down"))
+					.hint(Text.tr("ui.role.down", "Lower priority"));
+				down.active = place < count - 2;
+				row.button(up).button(down);
+			}
+
+			all.add(row
 				.button(new UiButton(Text.tr("ui.role.permissions", "Permissions"), () -> Actions.open(AccessPage.ofRole(id))))
 				.button(new UiButton(Text.tr("ui.open", "Open"), () -> Actions.open(new RolePage(id)))));
 		}

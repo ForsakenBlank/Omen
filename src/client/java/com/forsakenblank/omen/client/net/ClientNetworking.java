@@ -19,6 +19,7 @@ import com.forsakenblank.omen.net.InspectPayload;
 import com.forsakenblank.omen.net.LetGoPayload;
 import com.forsakenblank.omen.net.OpenPayload;
 import com.forsakenblank.omen.net.PresetFilePayload;
+import com.forsakenblank.omen.net.PreviewPayload;
 import com.forsakenblank.omen.net.SpectatePayload;
 import com.forsakenblank.omen.net.TrackerPayload;
 import com.forsakenblank.omen.net.XSensePayload;
@@ -49,6 +50,7 @@ public final class ClientNetworking {
 		ClientPlayNetworking.registerGlobalReceiver(ActivityPayload.TYPE, (payload, context) -> ClientState.setActivity(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ViewPayload.TYPE, (payload, context) -> Watching.received(payload));
 		ClientPlayNetworking.registerGlobalReceiver(PresetFilePayload.TYPE, (payload, context) -> PresetTransfer.received(payload));
+		ClientPlayNetworking.registerGlobalReceiver(PreviewPayload.TYPE, (payload, context) -> preview(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(OpenPayload.TYPE, (payload, context) -> open(context.client()));
 		ClientPlayNetworking.registerGlobalReceiver(GiftPayload.TYPE, (payload, context) -> askGift(context.client(), payload.name()));
 		ClientPlayNetworking.registerGlobalReceiver(InspectPayload.TYPE, (payload, context) -> HistoryScreen.open(context.client(), payload));
@@ -76,6 +78,14 @@ public final class ClientNetworking {
 				minecraft.player.connection.sendCommand("omen gift " + name + " confirm");
 			}
 		}, Text.tr("ui.gift.title", "Gift a life"), Text.tr("lives.gift_ask", "Give one of your lives to %s?", name)));
+	}
+
+	/** Shows the screen as someone else sees it. */
+	private static void preview(Minecraft minecraft, PreviewPayload payload) {
+		// Closing the old screen first, because that ends a preview that is still going.
+		minecraft.setScreen(null);
+		ClientState.startPreview(payload);
+		minecraft.setScreen(new OmenScreen());
 	}
 
 	/** The player typed {@code /omen}. That also works inside the Omen screen. */

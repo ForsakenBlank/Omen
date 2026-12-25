@@ -44,13 +44,13 @@ final class OwnTrait {
 
 	/** The level that is on, or 0. */
 	int level() {
-		return ClientState.activity().traits().getOrDefault(this.trait.id(), 0);
+		return ClientState.ownActivity().traits().getOrDefault(this.trait.id(), 0);
 	}
 
 	/** The value that counts for this player. Remembered, because it is needed every tick. */
 	@SuppressWarnings("unchecked")
 	<T> T setting(Setting<T> setting) {
-		AccessPayload now = ClientState.access();
+		AccessPayload now = ClientState.ownAccess();
 
 		if (now != this.valuesFrom) {
 			this.values.clear();
@@ -60,7 +60,7 @@ final class OwnTrait {
 		T value = (T) this.values.get(setting);
 
 		if (value == null) {
-			AccessPayload.FeatureAccess access = ClientState.access(this.trait.id());
+			AccessPayload.FeatureAccess access = ClientState.ownAccess(this.trait.id());
 			value = access == null ? setting.defaultValue() : ClientState.value(access, setting);
 			this.values.put(setting, value);
 		}
@@ -79,14 +79,14 @@ final class OwnTrait {
 
 	/** The same checks as on the server: the panic button, cooldown, charges and cost. */
 	void requireReady(LocalPlayer player) throws RefusedException {
-		if (ClientState.activity().held()) {
+		if (ClientState.ownActivity().held()) {
 			throw new RefusedException(Text.tr("feature.held", "An admin has turned off all abilities for now."));
 		}
 
-		int answered = ClientState.activity().lastMove();
+		int answered = ClientState.ownActivity().lastMove();
 		this.waiting.removeIf(use -> use.move <= answered);
 		FeatureLimits limits = Objects.requireNonNull(this.trait.limits());
-		ClientState.Status status = ClientState.status(this.trait);
+		ClientState.Status status = ClientState.ownStatus(this.trait);
 		long cooldown = this.setting(limits.cooldown(Math.max(1, status.level())));
 		long wait = status.cooldownLeft();
 

@@ -32,7 +32,9 @@ public enum AdminTool {
 	BLOCK_LOG("block_log", "Block and chest logs", "See who placed and broke blocks, and who took things out of chests.", Items.SPYGLASS),
 	ROLLBACK("rollback", "Rollback", "Undo what one player changed in an area.", Items.CLOCK),
 	CHEAT_FLAGS("cheat_flags", "Cheat flags", "Get a message when a player does something that is not possible, and read older ones.", Items.REDSTONE_TORCH),
-	ADMIN_CHAT("admin_chat", "Admin chat", "Read and write in a chat that only people with this permission see.", Items.WRITABLE_BOOK);
+	ADMIN_CHAT("admin_chat", "Admin chat", "Read and write in a chat that only people with this permission see.", Items.WRITABLE_BOOK),
+	LOADOUTS("loadouts", "Loadouts", "Save sets of abilities and traits, and give them to players and roles at once.", Items.ARMOR_STAND),
+	PREVIEW("preview", "Preview as player", "See the Omen screen the way a player or role sees it, without changing anything.", Items.ENDER_PEARL);
 
 	private final String id;
 	private final String name;

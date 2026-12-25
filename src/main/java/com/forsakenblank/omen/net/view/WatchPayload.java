@@ -82,7 +82,11 @@ public record WatchPayload(int request, Kind kind, String target, int page) impl
 		ROLLBACKS,
 		/** What the cheat flags found, in pages. The target is a name or UUID, or empty for everyone. */
 		FLAGS,
-		ADMIN_CHAT;
+		ADMIN_CHAT,
+		/** The values of a settings page for a role. The target is the page, a colon, and the role ID. */
+		ROLE_SETTINGS,
+		/** Every loadout, and the last times one was given. */
+		LOADOUTS;
 
 		public static final String ROLE = "role:";
 		public static final String PLAYER_PREFIX = "player:";

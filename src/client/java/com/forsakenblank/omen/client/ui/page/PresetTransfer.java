@@ -20,7 +20,7 @@ public final class PresetTransfer {
 
 	/** Asks the server for a preset. It is saved as a file when it comes in. */
 	static void export(String preset) {
-		if (ClientState.connected()) {
+		if (ClientState.connected() && !ClientState.previewing()) {
 			ClientPlayNetworking.send(new ExportPayload(preset));
 		}
 	}
@@ -45,7 +45,7 @@ public final class PresetTransfer {
 		ClientData.IO.supply(() -> PresetFiles.read(file)).whenCompleteAsync((text, error) -> {
 			if (error != null) {
 				failed(error);
-			} else if (ClientState.connected() && Minecraft.getInstance().getConnection() != null) {
+			} else if (ClientState.connected() && !ClientState.previewing() && Minecraft.getInstance().getConnection() != null) {
 				ClientPlayNetworking.send(new PresetFilePayload("", text));
 			}
 		}, Minecraft.getInstance());

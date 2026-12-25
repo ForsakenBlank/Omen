@@ -8,6 +8,7 @@ import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.data.PlayerData;
 import com.forsakenblank.omen.feature.Feature;
 import com.forsakenblank.omen.setting.ColourType;
+import com.forsakenblank.omen.setting.DurationType;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -17,6 +18,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.util.Util;
 
@@ -126,6 +129,99 @@ public final class AccessEditor {
 		this.guarded(actor, () -> role.inherits.remove(index), () -> role.inherits.add(index, parent.id()));
 
 		this.rolesChanged(actor, "role inherit", role.id(), before, inheritText(role));
+	}
+
+	/** Gives a role for a while, or starts it again with a new time. */
+	public void giveTemporaryRole(Actor actor, Role role, NameAndId target, long time) throws RefusedException {
+		this.requireMembershipChange(actor, role, target);
+
+		if (role.members.contains(target.id())) {
+			throw new RefusedException(Text.tr("role.member_already", "%s already has the role %s.", target.name(), role.displayName()));
+		}
+
+		this.giveTemporary(actor, target, TempGrant.Kind.ROLE, role.id(), Levels.ALL, false, time);
+	}
+
+	/** Gives levels of a feature for a while. */
+	public void giveTemporaryFeature(Actor actor, Feature feature, NameAndId target, int levels, boolean edit, long time) throws RefusedException {
+		this.omen.permissions.require(actor, AdminTool.ACCESS);
+		this.omen.permissions.requireNotOwner(actor, target.id());
+
+		if (levels != Levels.ALL && (levels == Levels.NONE || (levels & ~Levels.upTo(feature.levels())) != 0)) {
+			throw new RefusedException(Text.tr("access.no_level", "%s has %s levels.", feature.name(), feature.levels()));
+		}
+
+		if (!this.omen.permissions.holds(actor, Nodes.feature(feature.id()), Grant.allow(levels, edit))) {
+			throw new RefusedException(Text.tr("access.not_yours", "You can only give or take what you have yourself. You do not have all of this for %s.", Nodes.feature(feature.id())));
+		}
+
+		this.giveTemporary(actor, target, TempGrant.Kind.FEATURE, feature.id(), levels, edit, time);
+	}
+
+	private void giveTemporary(Actor actor, NameAndId target, TempGrant.Kind kind, String id, int levels, boolean edit, long time) throws RefusedException {
+		PlayerData data = this.omen.players.get(target.id());
+		ServerPlayer online = this.omen.server.getPlayerList().getPlayer(target.id());
+		boolean pause = online == null && this.omen.settings.get(TemporarySettings.PAUSE_OFFLINE, target.id());
+		TempGrant grant = new TempGrant(kind, id, levels, edit, pause ? 0 : System.currentTimeMillis() + time, pause ? time : 0);
+		data.temporary.removeIf(old -> old.isSame(kind, id, levels));
+		data.temporary.add(grant);
+		this.omen.players.changed(data);
+		this.omen.permissions.accessChanged();
+		Component what = this.omen.temporary.describe(grant);
+		this.omen.audit.record(actor, "temporary give", target.name(), "", what.getString() + " for " + DurationType.text(time));
+
+		if (online != null) {
+			online.sendSystemMessage(Text.tr("temp.given", "You now have %s for %s.", what, DurationType.text(time)));
+		}
+	}
+
+	/** Takes away everything temporary of one role or feature. */
+	public void removeTemporary(Actor actor, NameAndId target, TempGrant.Kind kind, String id) throws RefusedException {
+		this.omen.permissions.requireNotOwner(actor, target.id());
+		Role role = kind == TempGrant.Kind.ROLE ? this.omen.roles.get(id) : null;
+
+		if (role != null) {
+			this.requireWholeRole(actor, role);
+		} else {
+			this.omen.permissions.require(actor, kind == TempGrant.Kind.ROLE ? AdminTool.ROLES : AdminTool.ACCESS);
+		}
+
+		PlayerData data = this.omen.players.get(target.id());
+		List<TempGrant> removed = data.temporary.stream().filter(grant -> grant.kind() == kind && grant.target().equals(id)).toList();
+
+		if (removed.isEmpty()) {
+			throw new RefusedException(Text.tr("temp.nothing", "%s does not have that for a time.", target.name()));
+		}
+
+		List<TempGrant> before = List.copyOf(data.temporary);
+		this.guarded(actor, () -> data.temporary.removeAll(removed), () -> {
+			data.temporary.clear();
+			data.temporary.addAll(before);
+		});
+		this.omen.players.changed(data);
+		this.omen.permissions.accessChanged();
+		Component what = this.omen.temporary.describe(removed.getFirst());
+		this.omen.audit.record(actor, "temporary remove", target.name(), what.getString(), "");
+		ServerPlayer online = this.omen.server.getPlayerList().getPlayer(target.id());
+
+		if (online != null) {
+			online.sendSystemMessage(Text.tr("temp.ended", "Your time with %s is over.", what));
+		}
+	}
+
+	/**
+	 * Changes several grants of one role or player together. Changes nothing when one of them is not allowed. A null
+	 * value goes back to inherit. The caller checks who may, saves and logs.
+	 */
+	void changeGrants(Actor actor, Grants grants, Map<String, @Nullable Grant> changes) throws RefusedException {
+		Map<String, Grant> before = new HashMap<>();
+
+		for (Map.Entry<String, @Nullable Grant> entry : changes.entrySet()) {
+			before.put(entry.getKey(), grants.get(entry.getKey()));
+			this.requireHeld(actor, entry.getKey(), grants.decide(entry.getKey()), entry.getValue());
+		}
+
+		this.guarded(actor, () -> changes.forEach(grants::put), () -> before.forEach(grants::put));
 	}
 
 	private static String inheritText(Role role) {
@@ -281,7 +377,7 @@ public final class AccessEditor {
 	}
 
 	/** Refuses unless the actor may manage roles and has everything this role mentions. */
-	private void requireWholeRole(Actor actor, Role role) throws RefusedException {
+	void requireWholeRole(Actor actor, Role role) throws RefusedException {
 		this.omen.permissions.require(actor, AdminTool.ROLES);
 		List<Role> sources = this.omen.roles.withInherited(role);
 

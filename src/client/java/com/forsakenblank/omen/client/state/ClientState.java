@@ -6,6 +6,7 @@ import com.forsakenblank.omen.net.AccessPayload;
 import com.forsakenblank.omen.net.ActivityPayload;
 import com.forsakenblank.omen.net.Handshake;
 import com.forsakenblank.omen.net.HelloPayload;
+import com.forsakenblank.omen.net.PreviewPayload;
 import com.forsakenblank.omen.setting.Setting;
 
 import java.util.List;
@@ -27,6 +28,8 @@ public final class ClientState {
 	private static volatile ActivityPayload activity = NO_ACTIVITY;
 	private static volatile long activityReceived;
 	private static volatile int activityTicks;
+	/** While someone else's screen is shown, or null. */
+	private static volatile @Nullable PreviewPayload preview;
 
 	private ClientState() {
 	}
@@ -49,14 +52,31 @@ public final class ClientState {
 		return hello != null && hello.protocol() == Handshake.PROTOCOL;
 	}
 
-	/** A new object every time something in it changed. */
+	/**
+	 * What the interface shows. During a preview this is what the previewed player has, so what the player's own game
+	 * does must use {@link #ownAccess()}. A new object every time something in it changed.
+	 */
 	public static AccessPayload access() {
+		PreviewPayload shown = preview;
+		return shown == null ? access : shown.access();
+	}
+
+	/** What this player really has. */
+	public static AccessPayload ownAccess() {
 		return access;
 	}
 
-	/** What the player may do with a feature, or null when they do not have it. */
+	/** What the interface shows for a feature, or null when they do not have it. */
 	public static AccessPayload.@Nullable FeatureAccess access(String feature) {
-		for (AccessPayload.FeatureAccess found : access.features()) {
+		return find(access(), feature);
+	}
+
+	public static AccessPayload.@Nullable FeatureAccess ownAccess(String feature) {
+		return find(access, feature);
+	}
+
+	private static AccessPayload.@Nullable FeatureAccess find(AccessPayload from, String feature) {
+		for (AccessPayload.FeatureAccess found : from.features()) {
 			if (found.id().equals(feature)) {
 				return found;
 			}
@@ -65,17 +85,47 @@ public final class ClientState {
 		return null;
 	}
 
-	/** If the player has this permission for a settings page or admin tool. */
+	/** If the interface shows this settings page or admin tool. */
 	public static boolean has(String node) {
-		return access.nodes().contains(node);
+		return access().nodes().contains(node);
 	}
 
+	/** Nothing is on in a preview. */
 	public static ActivityPayload activity() {
+		return preview == null ? activity : NO_ACTIVITY;
+	}
+
+	public static ActivityPayload ownActivity() {
 		return activity;
 	}
 
 	public static Status status(Feature feature) {
-		return status(feature, activity, Util.getMillis() - activityReceived, activityTicks, access(feature.id()));
+		if (preview != null) {
+			return status(feature, NO_ACTIVITY, 0, 0, access(feature.id()));
+		}
+
+		return ownStatus(feature);
+	}
+
+	public static Status ownStatus(Feature feature) {
+		return status(feature, activity, Util.getMillis() - activityReceived, activityTicks, ownAccess(feature.id()));
+	}
+
+	/** The screen of someone else that is shown now, or null. */
+	public static @Nullable PreviewPayload preview() {
+		return preview;
+	}
+
+	public static boolean previewing() {
+		return preview != null;
+	}
+
+	public static void startPreview(PreviewPayload payload) {
+		preview = payload;
+	}
+
+	public static void endPreview() {
+		preview = null;
 	}
 
 	/**
@@ -159,5 +209,6 @@ public final class ClientState {
 		server = null;
 		access = NO_ACCESS;
 		activity = NO_ACTIVITY;
+		preview = null;
 	}
 }

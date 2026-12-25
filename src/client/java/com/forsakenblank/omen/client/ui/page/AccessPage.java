@@ -173,10 +173,12 @@ public final class AccessPage extends ViewPage<View.OfAccess> {
 			features.forEach(feature -> {
 				EntryRow row = this.row(Nodes.feature(feature.id()), feature.icon(), feature.name(), feature.levels());
 
-				// What belongs to one person, such as their extra hearts, is changed right here.
-				if (!this.isRole() && !feature.page().settings().isEmpty() && ClientState.has(Nodes.settings(feature.page()))) {
+				// Cooldowns, charges, costs and other values of this role or player are changed right here.
+				if (!feature.page().settings().isEmpty() && ClientState.has(Nodes.settings(feature.page()))) {
 					row.button(new UiButton(Text.tr("ui.settings", "Settings"), () -> this.openSettings(feature))
-						.hint(Text.tr("ui.access.settings", "The settings of this for this player only")));
+						.hint(this.isRole()
+							? Text.tr("ui.access.settings_role", "Cooldown, charges, cost and more for this role")
+							: Text.tr("ui.access.settings", "Cooldown, charges, cost and more for this player only")));
 				}
 
 				all.add(row);
@@ -186,7 +188,9 @@ public final class AccessPage extends ViewPage<View.OfAccess> {
 
 	private void openSettings(Feature feature) {
 		if (this.view() != null) {
-			Actions.open(SettingsPage.ofPlayer(feature.page(), this.target.substring(WatchPayload.Kind.PLAYER_PREFIX.length()), this.view().name()));
+			Actions.open(this.isRole()
+				? SettingsPage.ofRole(feature.page(), this.target.substring(WatchPayload.Kind.ROLE.length()), this.view().name())
+				: SettingsPage.ofPlayer(feature.page(), this.target.substring(WatchPayload.Kind.PLAYER_PREFIX.length()), this.view().name()));
 		}
 	}
 

@@ -31,6 +31,7 @@ import com.forsakenblank.omen.permission.LockdownService;
 import com.forsakenblank.omen.permission.Nodes;
 import com.forsakenblank.omen.permission.PermissionService;
 import com.forsakenblank.omen.permission.Role;
+import com.forsakenblank.omen.permission.TempGrant;
 import com.forsakenblank.omen.rules.Border;
 import com.forsakenblank.omen.rules.BorderStageType;
 import com.forsakenblank.omen.rules.RecipeRules;
@@ -257,7 +258,7 @@ public final class ViewService {
 					throw new RefusedException(Text.tr("setting.hidden_page", "You do not have access to the settings of %s.", page.name()));
 				}
 			}
-			case PLAYER_SETTINGS -> {
+			case PLAYER_SETTINGS, ROLE_SETTINGS -> {
 				SettingPage page = page(asked);
 
 				if (!this.omen.permissions.allowed(actor, Nodes.settings(page))) {
@@ -289,6 +290,7 @@ public final class ViewService {
 			case ROLLBACKS -> this.omen.permissions.require(actor, AdminTool.ROLLBACK);
 			case FLAGS -> this.omen.permissions.require(actor, AdminTool.CHEAT_FLAGS);
 			case ADMIN_CHAT -> this.omen.permissions.require(actor, AdminTool.ADMIN_CHAT);
+			case LOADOUTS -> this.omen.permissions.require(actor, AdminTool.LOADOUTS);
 			case RECIPES -> {
 				if (!this.omen.settings.canSee(actor, RuleSettings.ITEMS)) {
 					throw new RefusedException(Text.tr("setting.hidden_page", "You do not have access to the settings of %s.", RuleSettings.ITEMS.name()));
@@ -310,7 +312,8 @@ public final class ViewService {
 
 	private static SettingPage page(WatchPayload asked) throws RefusedException {
 		String target = asked.target();
-		String id = asked.kind() == WatchPayload.Kind.PLAYER_SETTINGS && target.indexOf(PAGE_END) >= 0 ? target.substring(0, target.indexOf(PAGE_END)) : target;
+		boolean suffixed = asked.kind() == WatchPayload.Kind.PLAYER_SETTINGS || asked.kind() == WatchPayload.Kind.ROLE_SETTINGS;
+		String id = suffixed && target.indexOf(PAGE_END) >= 0 ? target.substring(0, target.indexOf(PAGE_END)) : target;
 		SettingPage page = SettingRegistry.page(id);
 
 		if (page == null) {
@@ -328,8 +331,18 @@ public final class ViewService {
 				NameAndId target = Objects.requireNonNull(watcher.target);
 				yield this.settings(actor, page(watcher.asked), new SettingScope.OfPlayer(target.id(), target.name()));
 			}
+			case ROLE_SETTINGS -> {
+				String target = watcher.asked.target();
+				Role role = this.omen.roles.require(target.substring(target.indexOf(PAGE_END) + 1));
+				yield this.settings(actor, page(watcher.asked), new SettingScope.OfRole(role));
+			}
+			case LOADOUTS -> this.loadouts();
 			case PLAYERS -> this.players(actor, this.known(actor), true);
-			case PLAYER -> this.players(actor, List.of(Objects.requireNonNull(watcher.target).id()), true);
+			case PLAYER -> {
+				UUID id = Objects.requireNonNull(watcher.target).id();
+				View.Players found = this.players(actor, List.of(id), true);
+				yield new View.Players(found.players(), found.roles(), this.temporary(id));
+			}
 			case LOCKDOWN -> this.players(actor, this.onlineAndLocked(actor), false);
 			case ROLES -> this.roles();
 			case ACCESS -> this.access(watcher);
@@ -367,7 +380,8 @@ public final class ViewService {
 
 		// Nobody else changes anything about the owner.
 		boolean ownerOnly = scope instanceof SettingScope.OfPlayer of && this.omen.permissions.isOwner(of.id()) && !this.omen.permissions.isOwner(actor);
-		return new View.Settings(!ownerOnly && this.omen.settings.canEdit(actor, page, scope), values, changed);
+		return new View.Settings(!ownerOnly && this.omen.settings.canEdit(actor, page, scope), values, changed,
+			this.omen.permissions.allowed(actor, Nodes.settings(page)) ? this.roleTags() : List.of());
 	}
 
 	private <T> String valueText(Setting<T> setting, SettingScope scope) {
@@ -387,7 +401,7 @@ public final class ViewService {
 	private Set<UUID> known(Actor actor) {
 		Set<UUID> ids = this.onlineAndLocked(actor);
 		this.omen.roles.all().forEach(role -> ids.addAll(role.members()));
-		this.omen.players.loaded().stream().filter(player -> !player.grants.all().isEmpty()).forEach(player -> ids.add(player.id));
+		this.omen.players.loaded().stream().filter(player -> !player.grants.all().isEmpty() || !player.temporary.isEmpty()).forEach(player -> ids.add(player.id));
 		return ids;
 	}
 
@@ -397,12 +411,32 @@ public final class ViewService {
 		return ids;
 	}
 
-	private View players(Actor actor, Collection<UUID> ids, boolean withRoles) {
+	private View.Players players(Actor actor, Collection<UUID> ids, boolean withRoles) {
 		return new View.Players(
 			ids.stream().map(id -> this.player(actor, id, withRoles))
 				.sorted(Comparator.comparing((View.PlayerInfo player) -> !player.online()).thenComparing(View.PlayerInfo::name, String.CASE_INSENSITIVE_ORDER))
 				.toList(),
-			withRoles ? this.roleTags() : List.of());
+			withRoles ? this.roleTags() : List.of(), List.of());
+	}
+
+	private List<View.TempInfo> temporary(UUID player) {
+		long now = System.currentTimeMillis();
+		return this.omen.temporary.of(player).stream()
+			.map(grant -> new View.TempInfo(grant.kind() == TempGrant.Kind.ROLE, grant.target(), this.omen.temporary.describe(grant), grant.left(now), grant.isPaused()))
+			.toList();
+	}
+
+	private View loadouts() {
+		return new View.Loadouts(
+			this.omen.loadouts.all().stream().map(loadout -> {
+				Map<String, Integer> levels = new HashMap<>();
+				loadout.features().forEach((id, grant) -> levels.put(id, grant.levels()));
+				return new View.LoadoutInfo(loadout.id(), loadout.name(), levels);
+			}).toList(),
+			this.roleTags(),
+			this.omen.loadouts.history().stream()
+				.map(given -> new View.LoadoutGiven(given.number(), given.time(), given.by(), given.describe()))
+				.toList());
 	}
 
 	/** Someone who is hidden from whoever looks at this is shown as offline. */
@@ -424,7 +458,7 @@ public final class ViewService {
 			online,
 			this.omen.permissions.isOwner(id),
 			version == null ? "" : version,
-			withRoles ? this.omen.roles.of(id).stream().filter(role -> !role.isDefault()).map(Role::id).toList() : List.of(),
+			withRoles ? this.omen.roles.permanentOf(id).stream().filter(role -> !role.isDefault()).map(Role::id).toList() : List.of(),
 			Optional.ofNullable(lock).map(ViewService::lockInfo),
 			online && this.omen.identity.seesThrough(actor) ? Optional.ofNullable(this.omen.identity.describe(player)) : Optional.empty(),
 			this.omen.lives.enabled() ? this.omen.lives.lives(id) : -1,

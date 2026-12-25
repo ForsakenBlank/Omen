@@ -1,6 +1,7 @@
 package com.forsakenblank.omen.client.ui.home;
 
 import com.forsakenblank.omen.client.state.ClientData;
+import com.forsakenblank.omen.client.state.ClientState;
 import com.forsakenblank.omen.client.state.Side;
 import com.forsakenblank.omen.client.ui.Area;
 import com.forsakenblank.omen.client.ui.console.MiniConsole;
@@ -54,7 +55,7 @@ public final class HomeTab extends Tab {
 
 	@Override
 	public List<UiButton> buttons() {
-		return List.of(this.organiseButton, this.addButton);
+		return ClientState.previewing() ? List.of() : List.of(this.organiseButton, this.addButton);
 	}
 
 	@Override
@@ -75,10 +76,11 @@ public final class HomeTab extends Tab {
 	@Override
 	protected void arrange() {
 		Area area = this.area();
-		Side side = ClientData.consoleSide;
+		Side side = ClientState.previewing() ? Side.NONE : ClientData.consoleSide;
 		int width = Mth.clamp(area.width() * 2 / 5, MIN_CONSOLE_WIDTH, MAX_CONSOLE_WIDTH);
 		int height = Math.min(MiniConsole.wantedHeight(), area.height() * 3 / 5);
-		this.console.visible = side != Side.NONE;
+		// It is this player's own, so it is left out of a preview.
+		this.console.visible = side != Side.NONE && !ClientState.previewing();
 		Area board = area;
 		Area place = Area.NOTHING;
 

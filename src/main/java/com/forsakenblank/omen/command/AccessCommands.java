@@ -13,6 +13,7 @@ import com.forsakenblank.omen.permission.Levels;
 import com.forsakenblank.omen.permission.LockdownService;
 import com.forsakenblank.omen.permission.Nodes;
 import com.forsakenblank.omen.permission.Role;
+import com.forsakenblank.omen.setting.DurationType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -74,6 +75,15 @@ final class AccessCommands {
 		}
 
 		call.reply(CommandTools.line(Text.tr("access.info_roles", "Roles"), CommandTools.join(omen.roles.of(target.id()).stream().map(Role::displayName).toList())));
+		List<Component> temporary = new ArrayList<>();
+		long now = System.currentTimeMillis();
+		omen.temporary.of(target.id()).forEach(grant -> temporary.add(Text.tr("access.info_temporary_one", "%s, %s left",
+			omen.temporary.describe(grant), DurationType.secondsLeft(grant.left(now)))));
+
+		if (!temporary.isEmpty()) {
+			call.reply(CommandTools.line(Text.tr("access.info_temporary", "For a time"), CommandTools.join(temporary)));
+		}
+
 		call.reply(Text.muted(Text.tr("access.info_own", "Permissions of their own:")));
 		GrantCommands.show(call, data.grants);
 

@@ -7,6 +7,7 @@ import com.forsakenblank.omen.client.state.PinTarget;
 import com.forsakenblank.omen.client.ui.home.AskPopup;
 import com.forsakenblank.omen.client.ui.layer.ConfirmPopup;
 import com.forsakenblank.omen.client.ui.layer.UiScreen;
+import com.forsakenblank.omen.client.ui.pick.PlayerPopup;
 import com.forsakenblank.omen.client.ui.page.AccessPage;
 import com.forsakenblank.omen.client.ui.page.AdminChatPage;
 import com.forsakenblank.omen.client.ui.page.AdminConsolePage;
@@ -18,6 +19,7 @@ import com.forsakenblank.omen.client.ui.page.FlagsPage;
 import com.forsakenblank.omen.client.ui.page.FreezePage;
 import com.forsakenblank.omen.client.ui.page.GracePage;
 import com.forsakenblank.omen.client.ui.page.LivesPage;
+import com.forsakenblank.omen.client.ui.page.LoadoutsPage;
 import com.forsakenblank.omen.client.ui.page.LockdownPage;
 import com.forsakenblank.omen.client.ui.page.MacesPage;
 import com.forsakenblank.omen.client.ui.page.PlayersPage;
@@ -117,6 +119,8 @@ public final class Actions {
 			case ROLLBACK -> open(new RollbackPage());
 			case CHEAT_FLAGS -> open(new FlagsPage());
 			case ADMIN_CHAT -> open(new AdminChatPage());
+			case LOADOUTS -> open(new LoadoutsPage());
+			case PREVIEW -> UiScreen.show(new PlayerPopup(AdminTool.PREVIEW.displayName(), player -> Console.run("/omen preview player " + player)));
 			case CONSOLE -> open(new AdminConsolePage());
 			case SEE_HIDDEN -> Console.run("/omen seehidden");
 			case USE_FOR -> {

@@ -7,6 +7,7 @@ import com.forsakenblank.omen.identity.NameSettings;
 import com.forsakenblank.omen.lives.LivesSettings;
 import com.forsakenblank.omen.messages.MessageSettings;
 import com.forsakenblank.omen.moderation.ModerationSettings;
+import com.forsakenblank.omen.permission.TemporarySettings;
 import com.forsakenblank.omen.rules.RuleSettings;
 import com.forsakenblank.omen.setting.ChoiceType;
 import com.forsakenblank.omen.setting.Setting;
@@ -54,6 +55,7 @@ public final class ServerSettings {
 		NameSettings.register();
 		SettingRegistry.register(STORAGE_PAGE);
 		ModerationSettings.register();
+		TemporarySettings.register();
 		RuleSettings.registerCommands();
 		SettingRegistry.register(CLIENT_MODE_PAGE);
 	}

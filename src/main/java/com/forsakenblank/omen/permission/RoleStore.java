@@ -111,8 +111,13 @@ public final class RoleStore implements Savable {
 		return role;
 	}
 
-	/** The roles that count for a player, from high to low, ending with Default. */
+	/** The roles that count for a player, from high to low, ending with Default. Temporary ones too. */
 	public List<Role> of(UUID player) {
+		return this.roles.stream().filter(role -> role.isDefault() || role.members.contains(player) || this.omen.temporary.hasRole(player, role.id())).toList();
+	}
+
+	/** The roles of a player without the temporary ones. */
+	public List<Role> permanentOf(UUID player) {
 		return this.roles.stream().filter(role -> role.isDefault() || role.members.contains(player)).toList();
 	}
 
