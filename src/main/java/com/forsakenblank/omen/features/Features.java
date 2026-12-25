@@ -18,9 +18,11 @@ import com.forsakenblank.omen.features.homes.Homes;
 import com.forsakenblank.omen.features.inventoryview.InventoryView;
 import com.forsakenblank.omen.features.lifesteal.Lifesteal;
 import com.forsakenblank.omen.features.magnet.ItemMagnet;
+import com.forsakenblank.omen.features.replay.DeathReplay;
 import com.forsakenblank.omen.features.scavenger.Scavenger;
 import com.forsakenblank.omen.features.secondwind.SecondWind;
 import com.forsakenblank.omen.features.silentstep.SilentStep;
+import com.forsakenblank.omen.features.spectate.Spectate;
 import com.forsakenblank.omen.features.stations.EnchantingStation;
 import com.forsakenblank.omen.features.stations.Station;
 import com.forsakenblank.omen.features.swap.Swap;
@@ -67,6 +69,8 @@ public final class Features {
 	public static final Station SMITHING_TABLE = FeatureRegistry.register(Station.smithing());
 	public static final EnchantingStation ENCHANTING_TABLE = FeatureRegistry.register(new EnchantingStation());
 	public static final InventoryView INVENTORY_VIEW = FeatureRegistry.register(new InventoryView());
+	public static final Spectate SPECTATE = FeatureRegistry.register(new Spectate());
+	public static final DeathReplay DEATH_REPLAY = FeatureRegistry.register(new DeathReplay());
 
 	/** The traits that move a player. */
 	public static final List<Trait> MOVEMENT = List.of(DOUBLE_JUMP, DASH, WALL_CLIMB, WATER_WALKER);

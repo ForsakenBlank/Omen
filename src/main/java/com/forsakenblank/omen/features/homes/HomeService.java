@@ -106,6 +106,12 @@ public final class HomeService {
 		this.fights.put(victim.getUUID(), this.omen.scheduler.now());
 	}
 
+	/** If someone hit another player, or was hit by one, in the last ticks. */
+	public boolean foughtWithin(UUID player, int ticks) {
+		Long last = this.fights.get(player);
+		return last != null && this.omen.scheduler.now() - last < ticks;
+	}
+
 	public void hurt(ServerPlayer player) {
 		Trip trip = this.trips.get(player.getUUID());
 

@@ -266,3 +266,17 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - A player's name colour in name tags and the list comes from the team, so only `ChatFormatting` colours work. `NameTeams` now also makes a team for players themselves.
 - `cdn.modrinth.com` can be blocked in the cloud, so Carpet cannot be downloaded. For a local compile check, copy the project elsewhere, drop the Carpet lines from `build.gradle` and replace `bot/CarpetBots.java` with an empty `BotMaker`.
 
+## Spectating and replay (phase 10)
+
+- `omen.spectate.start(activation, scene)` shows a player anything through a camera and puts them back after it. A `Scene` is a player or a replay. The watch party can be another one. `SpectateService.isWatching(entity)` is quick and safe for mixins.
+- While someone watches, their game mode is spectator. Use `omen.spectate.modeOf(player)` for the real one, and `omen.spectate.stop(player, null)` before changing something about them that has to stay, such as a game mode or place.
+- `omen.dead` (`DeadRules`) has what players without lives may not do. Teammates only (EVT-01) is an entry in `WatchRule` and a line in `DeadRules#allows`. A new kind of chat, such as team chat, has to ask `omen.dead.mayRead(reader, writer)`.
+- `FeatureInfo.forEveryone()` is for features that everyone has unless denied, and `withoutLives()` for what players without lives can use too. Everything else is off for them.
+- `PlayerData.away` is how someone was before watching. `Away.of` and `restore` could be useful for snapshots (EVT-07), but have no items, health or effects.
+- `ServerPlayer#setCamera` also teleports, into other dimensions too, and `ServerPlayer#tick` moves the viewer along. When the camera's entity goes to another dimension, Minecraft takes viewers there and resets their camera.
+- A game ignores `ClientboundSetCameraPacket` for an entity that it does not have yet, and keeps looking through the old body when an entity is sent again. `Scene#appeared` tells when an entity was sent.
+- `setGameMode(SPECTATOR)` drops the parrots from the shoulders. A spectator who dies keeps their items, and the void hurts them.
+- Entities that are never added to the world can be shown to one player with packets by hand: `ClientboundAddEntityPacket`, the entity data from `getNonDefaultValues`, `ClientboundEntityPositionSyncPacket`, and `ClientboundRemoveEntitiesPacket`. An empty `Display.ItemDisplay` with `setPosRotInterpolationDuration` is a smooth camera.
+- Invisible entities are see-through figures for spectators.
+- `updateAwaitingTeleport` in `handleMovePlayer` is the place to ignore where a player's game says it is, such as for freeze (MOD-01). A flying speed of 0 in `ClientboundPlayerAbilitiesPacket` stops a flying player in their own game.
+- Private messages do not go through `PlayerList`, but call `ServerPlayer#sendChatMessage` in `MsgCommand` and `TeamMsgCommand`.

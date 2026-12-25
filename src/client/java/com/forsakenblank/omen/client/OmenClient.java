@@ -8,6 +8,7 @@ import com.forsakenblank.omen.client.net.ClientNetworking;
 import com.forsakenblank.omen.client.state.ClientData;
 import com.forsakenblank.omen.client.state.ClientState;
 import com.forsakenblank.omen.client.state.OnlinePlayers;
+import com.forsakenblank.omen.client.state.SpectateView;
 import com.forsakenblank.omen.client.state.XSenseView;
 import com.forsakenblank.omen.core.OnlineNames;
 import com.forsakenblank.omen.features.Features;
@@ -35,6 +36,7 @@ public class OmenClient implements ClientModInitializer {
 			OmenKeys.tick(minecraft);
 			ClientState.tick(minecraft);
 			XSenseView.tick(minecraft);
+			SpectateView.tick(minecraft);
 			TrackerArrow.tick();
 			ClientData.tick();
 		});

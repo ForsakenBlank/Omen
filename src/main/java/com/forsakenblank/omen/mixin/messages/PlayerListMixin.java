@@ -30,13 +30,17 @@ abstract class PlayerListMixin {
 		}
 	}
 
-	/** Chat and {@code /me} only reach as far as the message range. {@code /say} is for announcements. */
+	/**
+	 * Chat and {@code /me} only reach as far as the message range. {@code /say} is for announcements. Nothing from players
+	 * without lives reaches living ones when the server keeps them apart.
+	 */
 	@WrapWithCondition(
 		method = "broadcastChatMessage(Lnet/minecraft/network/chat/PlayerChatMessage;Ljava/util/function/Predicate;Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/chat/ChatType$Bound;)V",
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;sendChatMessage(Lnet/minecraft/network/chat/OutgoingChatMessage;ZLnet/minecraft/network/chat/ChatType$Bound;)V"))
 	private boolean omen$inRange(ServerPlayer reader, OutgoingChatMessage message, boolean filtered, ChatType.Bound bound,
 		@Local(argsOnly = true) @Nullable ServerPlayer writer) {
 		OmenServer omen = OmenServer.get();
-		return omen == null || writer == null || bound.chatType().is(ChatType.SAY_COMMAND) || omen.messages.chatReaches(reader, writer);
+		return omen == null || writer == null
+			|| omen.dead.mayRead(reader, writer) && (bound.chatType().is(ChatType.SAY_COMMAND) || omen.messages.chatReaches(reader, writer));
 	}
 }

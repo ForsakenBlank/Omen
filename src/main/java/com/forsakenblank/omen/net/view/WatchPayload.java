@@ -61,7 +61,11 @@ public record WatchPayload(int request, Kind kind, String target, int page) impl
 		/** Every test dummy. */
 		DUMMIES,
 		/** The life log in pages. The target is a player name, or empty for everyone. */
-		LIFE_LOG;
+		LIFE_LOG,
+		/** Everyone the player who asks can watch. */
+		WATCHABLE,
+		/** The deaths that the player who asks can watch. */
+		REPLAYS;
 
 		public static final String ROLE = "role:";
 		public static final String PLAYER_PREFIX = "player:";

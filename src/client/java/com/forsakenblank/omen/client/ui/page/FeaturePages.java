@@ -13,7 +13,9 @@ import org.jspecify.annotations.Nullable;
 public final class FeaturePages {
 	private static final Map<Feature, Supplier<Tab>> PAGES = Map.of(
 		Features.VOID_CHEST, VoidChestPage::new,
-		Features.HOMES, HomesPage::new);
+		Features.HOMES, HomesPage::new,
+		Features.SPECTATE, SpectatePage::new,
+		Features.DEATH_REPLAY, ReplaysPage::new);
 
 	private FeaturePages() {
 	}

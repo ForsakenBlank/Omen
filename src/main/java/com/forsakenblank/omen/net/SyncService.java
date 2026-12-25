@@ -103,7 +103,8 @@ public final class SyncService {
 		return setting.type().format(this.omen.settings.get(setting, player));
 	}
 
-	private ActivityPayload activityOf(ServerPlayer player) {
+	/** What a player has on and on cooldown. Also shown to whoever watches them. */
+	public ActivityPayload activityOf(ServerPlayer player) {
 		List<ActivityPayload.Active> active = new ArrayList<>();
 
 		for (Activation activation : this.omen.features.active(player.getUUID())) {

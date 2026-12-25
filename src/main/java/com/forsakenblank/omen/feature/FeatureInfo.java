@@ -20,6 +20,8 @@ public final class FeatureInfo {
 	int defaultLevel = 1;
 	boolean needsClient;
 	boolean used = true;
+	boolean forEveryone;
+	boolean withoutLives;
 	List<Long> cooldowns = List.of(0L);
 	@Nullable String command;
 
@@ -62,6 +64,18 @@ public final class FeatureInfo {
 	/** Leaves out the cooldown, charges, cost and debuffs, for things that are never activated. */
 	public FeatureInfo neverUsed() {
 		this.used = false;
+		return this;
+	}
+
+	/** Everyone has it, unless a role or player is denied it. */
+	public FeatureInfo forEveryone() {
+		this.forEveryone = true;
+		return this;
+	}
+
+	/** Players who are out of lives have it, unless they are denied it. They cannot use anything else. */
+	public FeatureInfo withoutLives() {
+		this.withoutLives = true;
 		return this;
 	}
 

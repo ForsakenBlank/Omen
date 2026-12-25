@@ -9,6 +9,7 @@ import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.feature.Feature;
 import com.forsakenblank.omen.features.Features;
 import com.forsakenblank.omen.features.dummy.Dummy;
+import com.forsakenblank.omen.features.spectate.SpectateService;
 import com.forsakenblank.omen.features.voidchest.VoidSearch;
 import com.forsakenblank.omen.lives.LifeTexts;
 import com.forsakenblank.omen.log.AuditEntry;
@@ -42,10 +43,12 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 import org.jspecify.annotations.Nullable;
 
@@ -213,6 +216,12 @@ public final class ViewService {
 			case VOID_CHEST -> this.requireFeature(actor, Features.VOID_CHEST);
 			case HOMES -> this.requireFeature(actor, Features.HOMES);
 			case DUMMIES -> this.omen.permissions.require(actor, AdminTool.BOTS);
+			case WATCHABLE -> this.requireFeature(actor, Features.SPECTATE);
+			case REPLAYS -> {
+				if (!this.omen.permissions.allowed(actor, AdminTool.REPLAY.node())) {
+					this.requireFeature(actor, Features.DEATH_REPLAY);
+				}
+			}
 			case LIFE_LOG -> {
 				if (!this.omen.permissions.allowed(actor, AdminTool.REVEAL.node())) {
 					this.omen.permissions.require(actor, AdminTool.LIVES);
@@ -257,6 +266,8 @@ public final class ViewService {
 			case VOID_CHEST -> this.voidChest(actor.requireId(), "", List.of());
 			case HOMES -> this.homes(actor.requireId());
 			case DUMMIES -> this.dummies();
+			case WATCHABLE -> this.watchable(Objects.requireNonNull(actor.player()));
+			case REPLAYS -> this.replays(Objects.requireNonNull(actor.player()));
 			case AUDIT, LIFE_LOG, NOTHING -> throw new IllegalStateException(watcher.asked.kind() + " has no view that follows along");
 		};
 	}
@@ -431,6 +442,28 @@ public final class ViewService {
 			dummy.hitsPerSecond(),
 			Dummy.SLOTS.stream().map(slot -> Optional.of(dummy.body().getItemBySlot(slot)).filter(item -> !item.isEmpty()).map(ItemStack::getItem)).toList(),
 			dummy.followedName())).toList());
+	}
+
+	// Spectating
+
+	private View watchable(ServerPlayer viewer) {
+		UUID watched = this.omen.spectate.watched(viewer);
+		return new View.Watchable(SpectateService.isWatching(viewer), this.omen.spectate.watchable(viewer).stream().map(player -> {
+			UUID look = this.omen.identity.look(viewer, player);
+			boolean showsLives = this.omen.lives.enabled() && look.equals(player.getUUID()) && !BotService.isBot(player);
+			return new View.WatchInfo(look, this.omen.identity.nameFor(viewer, player), worldName(player.level().dimension()),
+				showsLives ? this.omen.lives.lives(player.getUUID()) : -1, player.getUUID().equals(watched));
+		}).toList());
+	}
+
+	private View replays(ServerPlayer viewer) {
+		return new View.Replays(SpectateService.isWatching(viewer), this.omen.replays.visible(viewer).stream()
+			.map(replay -> new View.ReplayInfo(replay.player(), replay.name(), worldName(replay.world()), replay.time()))
+			.toList());
+	}
+
+	private static String worldName(ResourceKey<Level> world) {
+		return world.identifier().toShortString();
 	}
 
 	// Life log

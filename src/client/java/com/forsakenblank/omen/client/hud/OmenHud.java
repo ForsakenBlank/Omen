@@ -16,12 +16,14 @@ public final class OmenHud {
 	private static final Identifier STRIP = Omen.id("strip");
 	private static final Identifier CONSOLE = Omen.id("console");
 	private static final Identifier TRACKER = Omen.id("tracker");
+	private static final Identifier WATCHED = Omen.id("watched");
 
 	private OmenHud() {
 	}
 
 	public static void register() {
 		// Before chat, so that chat stays readable.
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, WATCHED, whenVisible((graphics, delta) -> WatchedHud.draw(graphics)));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, STRIP, whenVisible((graphics, delta) -> HudStrip.draw(graphics)));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, TRACKER, whenVisible(TrackerArrow::draw));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, CONSOLE, whenVisible((graphics, delta) -> {

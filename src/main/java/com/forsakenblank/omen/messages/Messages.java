@@ -155,7 +155,8 @@ public final class Messages {
 		return blocks <= this.omen.settings.get(MessageSettings.FAR_RANGE) * BLOCKS_PER_CHUNK ? Distance.FAR : Distance.GONE;
 	}
 
-	private boolean hearsAll(ServerPlayer reader) {
+	/** If someone gets every message, whoever it is kept from. */
+	public boolean hearsAll(ServerPlayer reader) {
 		List<String> roles = this.omen.settings.get(MessageSettings.HEAR_ALL);
 		return !roles.isEmpty() && this.omen.roles.of(reader.getUUID()).stream().map(Role::id).anyMatch(id -> roles.stream().anyMatch(id::equalsIgnoreCase));
 	}

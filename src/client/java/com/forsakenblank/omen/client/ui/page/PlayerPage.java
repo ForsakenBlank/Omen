@@ -100,6 +100,11 @@ public final class PlayerPage extends ViewPage<View.Players> {
 				.button(new UiButton(ViewPart.ENDER_CHEST.displayName(), () -> Actions.use(Features.INVENTORY_VIEW, 0, argument + " " + ViewPart.ENDER_CHEST.id()))));
 		}
 
+		if (ClientState.access(Features.SPECTATE.id()) != null && player.online()) {
+			all.add(new EntryRow(Features.SPECTATE.icon(), Features.SPECTATE.name(), Features.SPECTATE.description())
+				.button(new UiButton(Text.tr("ui.spectate.watch", "Watch"), () -> Actions.open(SpectatePage.of(player.name())))));
+		}
+
 		if (ClientState.has(AdminTool.LIVES.node()) && player.lives() >= 0) {
 			all.add(new EntryRow(AdminTool.LIVES.icon(), AdminTool.LIVES.displayName(), Text.tr("ui.player.lives", "Lives left: %s", player.lives()))
 				.button(new UiButton(Text.plain("-1"), () -> Console.run("/omen lives take " + argument + " 1")))

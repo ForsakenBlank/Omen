@@ -746,6 +746,12 @@ public final class IdentityService {
 		}
 	}
 
+	/** If a player's game has this entity right now. */
+	public boolean isShown(ServerPlayer viewer, Entity entity) {
+		TrackedEntry tracked = tracked(entity);
+		return tracked != null && tracked.omen$isShownTo(viewer);
+	}
+
 	private static @Nullable TrackedEntry tracked(Entity entity) {
 		return entity.level() instanceof ServerLevel level
 			? (TrackedEntry) ((ChunkMapAccessor) level.getChunkSource().chunkMap).omen$getEntityMap().get(entity.getId())

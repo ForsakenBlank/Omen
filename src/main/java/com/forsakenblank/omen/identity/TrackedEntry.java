@@ -9,4 +9,7 @@ public interface TrackedEntry {
 
 	/** Shows the entity in a game when it should be there, and takes it out when not. */
 	void omen$update(ServerPlayer viewer);
+
+	/** If this game has the entity right now. */
+	boolean omen$isShownTo(ServerPlayer viewer);
 }

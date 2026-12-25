@@ -1,6 +1,7 @@
 package com.forsakenblank.omen.client.hud;
 
 import com.forsakenblank.omen.client.state.ClientState;
+import com.forsakenblank.omen.client.state.SpectateView;
 import com.forsakenblank.omen.client.ui.Area;
 import com.forsakenblank.omen.client.ui.Draw;
 import com.forsakenblank.omen.client.ui.Theme;
@@ -12,7 +13,7 @@ import com.forsakenblank.omen.feature.Trait;
 
 import net.minecraft.client.gui.GuiGraphics;
 
-/** Small icons in the bottom right corner for abilities that are on, on cooldown or out of charges. */
+/** Small icons in the bottom right corner for abilities that are on, on cooldown or out of charges. Those of the watched player, if there is one. */
 final class HudStrip {
 	private static final int SIZE = 20;
 	private static final int STEP = 22;
@@ -28,7 +29,7 @@ final class HudStrip {
 		int index = 0;
 
 		for (Feature feature : FeatureRegistry.all()) {
-			ClientState.Status status = ClientState.status(feature);
+			ClientState.Status status = SpectateView.watched() == null ? ClientState.status(feature) : SpectateView.status(feature);
 
 			if (isShown(feature, status)) {
 				int x = graphics.guiWidth() - MARGIN - SIZE - index % perRow * STEP;

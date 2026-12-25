@@ -3,6 +3,7 @@ package com.forsakenblank.omen.data;
 import com.forsakenblank.omen.feature.LimitState;
 import com.forsakenblank.omen.feature.SavedAbility;
 import com.forsakenblank.omen.features.homes.Home;
+import com.forsakenblank.omen.features.spectate.Away;
 import com.forsakenblank.omen.features.voidchest.PageLabel;
 import com.forsakenblank.omen.lives.OutState;
 import com.forsakenblank.omen.permission.Grants;
@@ -45,6 +46,8 @@ public final class PlayerData implements Savable {
 	public double maxHealth;
 	/** Half hearts that were given or taken by undoing entries of the life log. */
 	public double heartChange;
+	/** How they were before they started watching someone, or null when they are not. */
+	public @Nullable Away away;
 	private final JsonFile file;
 
 	PlayerData(UUID id, JsonFile file, Problems problems) {
@@ -87,6 +90,11 @@ public final class PlayerData implements Savable {
 			this.maxHealth = json.has("maxHealth") ? json.get("maxHealth").getAsDouble() : 0;
 			this.heartChange = json.has("heartChange") ? json.get("heartChange").getAsDouble() : 0;
 
+			// Not in files from before phase 10.
+			if (json.has("away")) {
+				this.away = Away.read(json.getAsJsonObject("away"));
+			}
+
 			json.getAsJsonObject("restore").entrySet().forEach(entry -> this.restore.put(entry.getKey(), SavedAbility.read(entry.getValue().getAsJsonObject())));
 		} catch (RuntimeException e) {
 			this.grants.clear();
@@ -101,6 +109,7 @@ public final class PlayerData implements Savable {
 			this.out = null;
 			this.maxHealth = 0;
 			this.heartChange = 0;
+			this.away = null;
 			file.keepBroken();
 		}
 	}
@@ -142,6 +151,10 @@ public final class PlayerData implements Savable {
 
 		if (this.out != null) {
 			json.add("out", this.out.write());
+		}
+
+		if (this.away != null) {
+			json.add("away", this.away.write());
 		}
 
 		json.addProperty("maxHealth", this.maxHealth);

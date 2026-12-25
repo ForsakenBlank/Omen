@@ -42,6 +42,8 @@ public sealed interface View {
 			case Homes view -> 8;
 			case Dummies view -> 9;
 			case LifeLog view -> 10;
+			case Watchable view -> 11;
+			case Replays view -> 12;
 		};
 	}
 
@@ -58,6 +60,8 @@ public sealed interface View {
 			case 8 -> Homes.CODEC;
 			case 9 -> Dummies.CODEC;
 			case 10 -> LifeLog.CODEC;
+			case 11 -> Watchable.CODEC;
+			case 12 -> Replays.CODEC;
 			default -> throw new DecoderException("Unknown view " + number);
 		};
 	}
@@ -331,5 +335,49 @@ public sealed interface View {
 			ByteBufCodecs.BOOL, LifeLine::undone,
 			ByteBufCodecs.BOOL, LifeLine::undoable,
 			LifeLine::new);
+	}
+
+	/** @param watching if the player watches something now, also when that is a replay */
+	record Watchable(boolean watching, List<WatchInfo> players) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Watchable> CODEC = StreamCodec.composite(
+			ByteBufCodecs.BOOL, Watchable::watching,
+			WatchInfo.CODEC.apply(ByteBufCodecs.list()), Watchable::players,
+			Watchable::new);
+	}
+
+	/**
+	 * @param look  for the face. Not who they really are when they look like someone else
+	 * @param world the dimension they are in
+	 * @param lives the lives left, or -1 when there is nothing to show
+	 */
+	record WatchInfo(UUID look, String name, String world, int lives, boolean watched) {
+		private static final StreamCodec<ByteBuf, WatchInfo> CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, WatchInfo::look,
+			ByteBufCodecs.STRING_UTF8, WatchInfo::name,
+			ByteBufCodecs.STRING_UTF8, WatchInfo::world,
+			ByteBufCodecs.VAR_INT, WatchInfo::lives,
+			ByteBufCodecs.BOOL, WatchInfo::watched,
+			WatchInfo::new);
+	}
+
+	/**
+	 * @param watching if the player watches something now
+	 * @param replays  newest first
+	 */
+	record Replays(boolean watching, List<ReplayInfo> replays) implements View {
+		private static final StreamCodec<ByteBuf, Replays> CODEC = StreamCodec.composite(
+			ByteBufCodecs.BOOL, Replays::watching,
+			ReplayInfo.CODEC.apply(ByteBufCodecs.list()), Replays::replays,
+			Replays::new);
+	}
+
+	/** @param time in milliseconds */
+	record ReplayInfo(UUID player, String name, String world, long time) {
+		private static final StreamCodec<ByteBuf, ReplayInfo> CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, ReplayInfo::player,
+			ByteBufCodecs.STRING_UTF8, ReplayInfo::name,
+			ByteBufCodecs.STRING_UTF8, ReplayInfo::world,
+			ByteBufCodecs.VAR_LONG, ReplayInfo::time,
+			ReplayInfo::new);
 	}
 }

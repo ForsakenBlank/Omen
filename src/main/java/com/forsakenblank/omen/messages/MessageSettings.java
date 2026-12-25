@@ -85,7 +85,7 @@ public final class MessageSettings {
 	public static final Setting<List<String>> HEAR_ALL = DISTANCE.add(
 		Setting.of("hear_all", new ListType<>("role_list", new TextType(ROLE_LENGTH), MOST_ROLES, role -> role.toLowerCase(Locale.ROOT)), List.of())
 			.name("Roles that hear everything")
-			.describe("Role IDs, such as admin. Their members get every message, at any distance.")
+			.describe("Role IDs, such as admin. Their members get every message, at any distance and from players without lives.")
 			.gameWide());
 
 	private MessageSettings() {

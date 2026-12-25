@@ -15,6 +15,7 @@ import com.forsakenblank.omen.client.ui.page.LivesPage;
 import com.forsakenblank.omen.client.ui.page.LockdownPage;
 import com.forsakenblank.omen.client.ui.page.PlayersPage;
 import com.forsakenblank.omen.client.ui.page.PresetsPage;
+import com.forsakenblank.omen.client.ui.page.ReplaysPage;
 import com.forsakenblank.omen.client.ui.page.RolesPage;
 import com.forsakenblank.omen.client.ui.page.SettingsPage;
 import com.forsakenblank.omen.client.ui.tab.Tab;
@@ -97,6 +98,7 @@ public final class Actions {
 			case AUDIT -> open(new AuditPage());
 			case BOTS -> open(new DummiesPage());
 			case LIVES, REVEAL -> open(new LivesPage());
+			case REPLAY -> open(new ReplaysPage());
 			case CONSOLE -> open(new AdminConsolePage());
 			case SEE_HIDDEN -> Console.run("/omen seehidden");
 			case USE_FOR -> {

@@ -75,8 +75,17 @@ public final class ClientState {
 	}
 
 	public static Status status(Feature feature) {
-		ActivityPayload now = activity;
-		long age = Util.getMillis() - activityReceived;
+		return status(feature, activity, Util.getMillis() - activityReceived, activityTicks, access(feature.id()));
+	}
+
+	/**
+	 * How a feature is doing according to what the server told a while ago, also about another player.
+	 *
+	 * @param age    how long ago that was, in milliseconds
+	 * @param ticks  the same without the time that the world stood still
+	 * @param access to know how fast charges come back. Null when that is not known
+	 */
+	static Status status(Feature feature, ActivityPayload now, long age, int ticks, AccessPayload.@Nullable FeatureAccess access) {
 		boolean on = false;
 		int level = now.traits().getOrDefault(feature.id(), 0);
 		long timeLeft = Status.NO_LIMIT;
@@ -89,13 +98,13 @@ public final class ClientState {
 			if (active.feature().equals(feature.id())) {
 				on = true;
 				level = active.level();
-				timeLeft = active.ticksLeft() < 0 ? Status.NO_LIMIT : Math.max(0, active.ticksLeft() - activityTicks) * MILLISECONDS_PER_TICK;
+				timeLeft = active.ticksLeft() < 0 ? Status.NO_LIMIT : Math.max(0, active.ticksLeft() - ticks) * MILLISECONDS_PER_TICK;
 			}
 		}
 
 		for (ActivityPayload.Limit limit : now.limits()) {
 			if (limit.feature().equals(feature.id())) {
-				return new Status(on, level, timeLeft, Math.max(0, limit.cooldownLeft() - age), charges(feature, limit, age), limit.maxCharges());
+				return new Status(on, level, timeLeft, Math.max(0, limit.cooldownLeft() - age), charges(feature, limit, age, access), limit.maxCharges());
 			}
 		}
 
@@ -103,12 +112,11 @@ public final class ClientState {
 	}
 
 	/** The server does not send anything when a charge comes back, so that is worked out here. */
-	private static int charges(Feature feature, ActivityPayload.Limit limit, long age) {
+	private static int charges(Feature feature, ActivityPayload.Limit limit, long age, AccessPayload.@Nullable FeatureAccess found) {
 		if (limit.chargesLeft() >= limit.maxCharges() || age < limit.nextCharge()) {
 			return limit.chargesLeft();
 		}
 
-		AccessPayload.FeatureAccess found = access(feature.id());
 		long refill = found == null || feature.limits() == null ? 0 : value(found, feature.limits().chargeRefill);
 		long back = 1 + (refill <= 0 ? 0 : (age - limit.nextCharge()) / refill);
 		return (int) Math.min(limit.maxCharges(), limit.chargesLeft() + back);

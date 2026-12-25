@@ -6,6 +6,7 @@ import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.data.PlayerData;
+import com.forsakenblank.omen.features.spectate.SpectateService;
 import com.forsakenblank.omen.log.LifeEntry;
 import com.forsakenblank.omen.log.LifeLog;
 import com.forsakenblank.omen.setting.DurationType;
@@ -382,8 +383,10 @@ public final class LivesService {
 		}
 
 		if (data.out == null) {
+			// Whoever watches someone is put back first, so that the right game mode is remembered.
+			this.omen.spectate.stop(player, null);
 			long until = rule == OutRule.BAN ? System.currentTimeMillis() + this.omen.settings.get(LivesSettings.BAN_TIME, id) : 0;
-			data.out = new OutState(rule, until, player.gameMode().getName());
+			data.out = new OutState(rule, until, this.omen.spectate.modeOf(player).getName());
 			this.changed(data);
 			this.omen.permissions.accessChanged();
 			player.sendSystemMessage(Text.bad(Text.tr("lives.out", "You are out of lives.")));
@@ -416,7 +419,8 @@ public final class LivesService {
 					return;
 				}
 
-				if (player.gameMode() != GameType.ADVENTURE) {
+				// A ghost who watches someone is a spectator until they stop.
+				if (player.gameMode() != GameType.ADVENTURE && !SpectateService.isWatching(player)) {
 					player.setGameMode(GameType.ADVENTURE);
 				}
 
@@ -450,6 +454,8 @@ public final class LivesService {
 			return;
 		}
 
+		// While they are still out of lives, because this gives back how they were then.
+		this.omen.spectate.stop(player, null);
 		data.out = null;
 		this.changed(data);
 		this.omen.permissions.accessChanged();

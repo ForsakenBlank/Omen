@@ -85,6 +85,16 @@ public abstract sealed class Feature permits Ability, Trait, Tool {
 		return this.info.needsClient;
 	}
 
+	/** If everyone has this who is not denied it. */
+	public final boolean isForEveryone() {
+		return this.info.forEveryone;
+	}
+
+	/** If players who are out of lives have this when they are not denied it. */
+	public final boolean isWithoutLives() {
+		return this.info.withoutLives;
+	}
+
 	public final @Nullable String command() {
 		return this.info.command;
 	}

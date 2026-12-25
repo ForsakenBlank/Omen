@@ -14,6 +14,9 @@ import com.forsakenblank.omen.features.footprints.FootprintService;
 import com.forsakenblank.omen.features.hearts.MaxHearts;
 import com.forsakenblank.omen.features.homes.HomeService;
 import com.forsakenblank.omen.features.inventoryview.OfflineInventories;
+import com.forsakenblank.omen.features.replay.ReplayService;
+import com.forsakenblank.omen.features.spectate.DeadRules;
+import com.forsakenblank.omen.features.spectate.SpectateService;
 import com.forsakenblank.omen.features.voidchest.VoidChests;
 import com.forsakenblank.omen.identity.IdentityService;
 import com.forsakenblank.omen.lives.LivesService;
@@ -77,6 +80,9 @@ public final class OmenServer {
 	public final ViewService views;
 	public final LivesService lives;
 	public final Messages messages;
+	public final DeadRules dead;
+	public final SpectateService spectate;
+	public final ReplayService replays;
 
 	private OmenServer(MinecraftServer server) {
 		this.server = server;
@@ -107,6 +113,9 @@ public final class OmenServer {
 		this.views = new ViewService(this);
 		this.lives = new LivesService(this);
 		this.messages = new Messages(this);
+		this.dead = new DeadRules(this);
+		this.spectate = new SpectateService(this);
+		this.replays = new ReplayService(this);
 		this.scheduler.every(SAVE_INTERVAL, this.saves::flush);
 	}
 
@@ -135,6 +144,7 @@ public final class OmenServer {
 		this.dummies.tick();
 		this.footprints.tick();
 		this.listeners.tick();
+		this.replays.tick();
 
 		if (this.permissions.takeChanged()) {
 			for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
@@ -146,6 +156,7 @@ public final class OmenServer {
 			this.identity.changed();
 		}
 
+		this.spectate.tick();
 		this.lives.tick();
 		this.identity.flush();
 
@@ -161,6 +172,7 @@ public final class OmenServer {
 
 	void joined(ServerPlayer player) {
 		this.players.joined(player);
+		this.spectate.joined(player);
 		MaxHearts.refresh(player);
 		this.features.joined(player);
 		// Before the health is put back, because this can change the most health they have.
@@ -176,6 +188,8 @@ public final class OmenServer {
 	}
 
 	void died(ServerPlayer player) {
+		this.replays.died(player);
+		this.spectate.died(player);
 		this.features.died(player);
 		this.homes.died(player);
 	}
@@ -184,12 +198,21 @@ public final class OmenServer {
 	void respawned(ServerPlayer old, ServerPlayer player, boolean alive) {
 		MaxHearts.refresh(player);
 		this.features.respawned(player);
+		// Before lives, which can give them another game mode.
+		this.spectate.respawned(player);
 		this.lives.respawned(player);
 		Features.HEALTH.respawned(old, player, alive);
 		this.movement.respawned(player);
+
+		if (!alive) {
+			this.replays.respawned(player);
+		}
 	}
 
 	void left(ServerPlayer player) {
+		// First, so that they are saved where they belong.
+		this.spectate.left(player);
+		this.replays.left(player.getUUID());
 		this.features.left(player, false);
 		this.movement.forget(player.getUUID());
 		this.homes.left(player.getUUID());
@@ -206,6 +229,7 @@ public final class OmenServer {
 		for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
 			// Also gives them back what is on the cursor, because Minecraft does not do that anymore when it stops.
 			StorageService.close(player);
+			this.spectate.left(player);
 			this.features.left(player, true);
 		}
 

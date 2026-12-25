@@ -49,7 +49,7 @@ public final class PermissionService {
 		if (access == null) {
 			if (this.omen.lockdown.isLocked(player) && !this.isOwner(player)) {
 				access = new Access(false, Levels.NONE, false, Text.tr("access.lockdown", "being locked down"));
-			} else if (node.startsWith(Nodes.FEATURE) && !this.isOwner(player) && this.omen.lives.isOut(player)) {
+			} else if (node.startsWith(Nodes.FEATURE) && !worksWithoutLives(node) && !this.isOwner(player) && this.omen.lives.isOut(player)) {
 				access = new Access(false, Levels.NONE, false, Text.tr("access.out_of_lives", "being out of lives"));
 			} else {
 				access = this.decide(player, node);
@@ -63,6 +63,11 @@ public final class PermissionService {
 
 	public Access check(Actor actor, String node) {
 		return actor.isConsole() ? owner() : this.check(actor.requireId(), node);
+	}
+
+	private static boolean worksWithoutLives(String node) {
+		Feature feature = Nodes.featureOf(node);
+		return feature != null && (feature.isForEveryone() || feature.isWithoutLives());
 	}
 
 	/** The answer without looking at lockdown. */
@@ -83,6 +88,21 @@ public final class PermissionService {
 			if (access != null) {
 				return access;
 			}
+		}
+
+		return this.normally(player, node);
+	}
+
+	/** What someone has when nothing says anything about it. */
+	private Access normally(UUID player, String node) {
+		Feature feature = Nodes.featureOf(node);
+
+		if (feature != null && feature.isForEveryone()) {
+			return Access.from(Grant.allow(Levels.ALL, false), Text.tr("access.everyone", "everyone having it"));
+		}
+
+		if (feature != null && feature.isWithoutLives() && this.omen.lives.isOut(player)) {
+			return Access.from(Grant.allow(Levels.ALL, false), Text.tr("access.out_of_lives", "being out of lives"));
 		}
 
 		return nothing();

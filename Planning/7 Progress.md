@@ -11,7 +11,7 @@ Tick a phase when it is finished and pushed.
 - [x] Phase 7: Storage and utility
 - [x] Phase 8: Bots and information abilities
 - [x] Phase 9: Lives, death and messages
-- [ ] Phase 10: Spectating and replay
+- [x] Phase 10: Spectating and replay
 - [ ] Phase 11: World rules
 - [ ] Phase 12: Moderation
 - [ ] Phase 13: Role extras
@@ -298,3 +298,38 @@ Different from the plan, or decided here:
 - "Roles that hear everything" is empty by default, also for admins, so that the range can be tested.
 - Message distance covers chat and `/me`. `/say`, `/msg`, team messages, joins, leaves, advancements and the gift announcement reach everyone.
 
+### Phase 10: Spectating and replay
+
+Branch: `claude/determined-lamport-ik6olo`. It compiles locally (without Carpet, whose download is blocked there) and builds on GitHub Actions. Nothing was tried in game yet. Every mixin target was compared with the bytecode of 1.21.11, but that does not replace trying it.
+
+What to know:
+
+- Server and players need this same build, because the network protocol number went up to 9.
+- Commands: `/spectate <player>`, `next`, `previous`, `list` and `stop`. `/spectate` alone stops, or shows the list. `/replay`, `/replay <player>`, `/replay list` and `/replay stop`. `/spectate watch <player>` works for someone who is called "next" or "stop".
+- In the UI: Abilities, Spectate, Open has the list with Previous, Next and Stop. Abilities, Death replay, Open has the deaths. Admin, Players, the player has a Watch button.
+- Sneaking stops both, and puts the viewer back.
+- Put back are: dimension, place, direction, speed, fall distance, game mode, flying, gliding, air, fire, frost, and what they were riding. Health, hunger, effects and the parrots on their shoulders stand still meanwhile. It is also saved, so a crash or leaving in between puts them back at the next join.
+- The overlay needs Omen on the viewer's game. Without it, spectating works with text above the hotbar.
+- **Players without lives can always use Spectate**, unless a role or player is denied it. Everyone else needs the permission. Everyone can watch their own death, unless denied. Watching the deaths of others is a new permission, `admin.replay`.
+- The rules for players without lives (SPC-03) are under Server settings, Lives and health, Players without lives: keep their chat apart, who they can watch, and if spectators can fly around. **All of them start open**, because the plan calls them options.
+- Test dummies can be watched too, which makes trying the overlay alone possible. They never really die and use no portals, so those two need a second player.
+
+Different from the plan, or decided here:
+
+- While the watched player is dead, the viewer waits in that place and goes on when they are back. When the player leaves, gets hidden, changes who they look like, becomes a spectator or runs out of lives, it ends with the same message for all of those, and the viewer is put back.
+- "Who they can watch" is Anyone, Players with chosen roles, or Nobody. Teammates only comes with the teams in phase 14. It is one more entry in `WatchRule` and one line in `DeadRules#allows`.
+- Limiting who can be watched only helps when "Spectators can fly around" is off, because a spectator could fly to anyone. The description says so. Minecraft's own ways, clicking on a player and the menu on the number keys, follow the rules too.
+- Players without lives who are kept apart can still read what living players write. Private, team and `/say` messages are covered as well, and "Roles that hear everything" get all of it.
+- Watching someone needs a player who did not fight another player in the last 10 seconds, except for admins, so that it is no way out of a fight. The same goes for replays.
+- Nobody gets advancements for places where they only watch, and nothing but `/kill` hurts them there.
+- The overlay leaves out Cloak and Disguise of the watched player, and the lives of someone with another name, for viewers who do not see through those.
+- The replay is seen from a camera behind the ghost, and not by flying around, because that would let living players look through walls. The ghost is see-through with an outline.
+- The replay shows the figure of who died, not of others. Blocks are how they are now. After a change of dimension it only has the time since then.
+- Only the last death of each player is kept, at most 200, until the server stops. Recording can be switched off, and the 10 seconds can be 3 to 60.
+- A death while cloaked, disguised or under another name is only in the list of admins who see through that.
+
+Known limits:
+
+- The player list shows a viewer in italics, like every spectator in Minecraft.
+- After going to another dimension, the picture needs a moment to load.
+- Someone who watches another player and is killed with `/kill` respawns at their spawn point, with their items and old game mode.

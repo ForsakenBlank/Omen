@@ -6,6 +6,8 @@ import com.forsakenblank.omen.core.OmenLifecycle;
 import com.forsakenblank.omen.core.OwnerIds;
 import com.forsakenblank.omen.core.ServerSettings;
 import com.forsakenblank.omen.features.Features;
+import com.forsakenblank.omen.features.spectate.DeadRules;
+import com.forsakenblank.omen.features.spectate.SpectateService;
 import com.forsakenblank.omen.lives.GhostRules;
 import com.forsakenblank.omen.net.OmenNetworking;
 
@@ -28,6 +30,8 @@ public class Omen implements ModInitializer {
 		Features.register();
 		BotService.register();
 		GhostRules.register();
+		DeadRules.register();
+		SpectateService.register();
 		OmenNetworking.register();
 		OmenLifecycle.register();
 		OmenCommands.register();
