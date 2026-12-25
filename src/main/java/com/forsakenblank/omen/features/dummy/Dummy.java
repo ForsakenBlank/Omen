@@ -5,6 +5,7 @@ import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.features.hearts.MaxHearts;
 import com.forsakenblank.omen.identity.IdentityService;
 import com.forsakenblank.omen.identity.Quiet;
+import com.forsakenblank.omen.moderation.FreezeService;
 
 import java.util.List;
 import java.util.Set;
@@ -127,6 +128,11 @@ public final class Dummy implements Bot.Life {
 	public void tick(Bot bot) {
 		ServerPlayer body = bot.body();
 		body.getFoodData().setFoodLevel(FULL_FOOD);
+
+		if (FreezeService.isFrozen(body)) {
+			bot.walker().stand(false);
+			return;
+		}
 
 		if (this.hitBack(bot, body)) {
 			return;

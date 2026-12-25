@@ -32,7 +32,7 @@ public final class VoidChests {
 
 	private final OmenServer omen;
 	/** Not the one of everything else, where reading a long log could hold up saving items. */
-	private final IoThread io = new IoThread();
+	private final IoThread io = new IoThread("Omen Void chests");
 	private final Map<Key, Held> pages = new HashMap<>();
 
 	private record Key(UUID owner, int number) {

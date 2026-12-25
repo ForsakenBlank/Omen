@@ -24,8 +24,9 @@ Under `com.forsakenblank.omen` in `src/main/java`:
 | `command` | Command tree and argument types |
 | `net` | Payload records, handshake, rate limits |
 | `rules` | World rules that belong to no feature: mechanics, maces, item limits, enchantment caps, recipes, dimension locks, grace period, border, time and weather, commands |
+| `moderation` | Freeze, punishments, admin chat and cheat flags. `moderation.blocks` has the block and chest logs: noticing changes, inspect mode and rollback |
 | `storage` | Container screens of Omen, and saving players together with what they trade items with |
-| `log` | Audit, life, block and punishment logs |
+| `log` | Audit, life, block, punishment and cheat flag logs |
 | `bot` | `BotService` and the Carpet part behind it |
 | `features.<name>` | One package per feature |
 | `mixin` | Mixins, grouped by feature |
@@ -87,10 +88,12 @@ Everything is under `<world>/omen/`, so each singleplayer world has its own. The
 | `lockdown.json` | JSON. Who is locked down, and if the panic button is held |
 | `maces.json` | JSON. Every known mace with its hidden ID and where it was last seen |
 | `grace.json`, `border.json`, `clock.json` | JSON. How far a grace period and the border stages are, and the time of day that was stopped |
-| `players/<uuid>.json` | Grants, own settings, lives, homes, cooldowns |
+| `players/<uuid>.json` | Grants, own settings, lives, homes, cooldowns, mute, warnings that were not seen yet |
 | `voidchest/<uuid>/<page>.nbt`, `snapshots/*.nbt`, arena blocks | Compressed NBT with registry aware item codecs |
-| `logs/audit/`, `logs/lives/`, `logs/punishments/` | One JSON entry per line, one file per month |
-| `logs/blocks/<dimension>/<region>/` | One JSON entry per line, split by 512x512 region, kept 30 days by default |
+| `frozen.json` | JSON. Who is frozen |
+| `rollbacks.json`, `rollbacks/<id>.nbt` | The last 20 rollbacks, and what is needed to undo each one |
+| `logs/audit/`, `logs/lives/`, `logs/punishments/`, `logs/flags/` | One JSON entry per line, one file per month |
+| `logs/blocks/<dimension>/<region>/` | One JSON entry per line, split by 512x512 region with one file per day, kept 30 days by default |
 
 - UI layout, pins, keybinds, themes and HUD positions belong to the client: `config/omen/client.json`.
 - Exported presets go to `config/omen/presets/`, outside of the world, so they can be moved between worlds and servers. The UI uses the folder on the player's own game, and commands use the one on the server.

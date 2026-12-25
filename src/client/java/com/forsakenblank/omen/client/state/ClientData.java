@@ -25,7 +25,7 @@ public final class ClientData {
 	private static final int SAVE_INTERVAL = 20;
 
 	/** Reads and writes every file that belongs to this player's own game. */
-	public static final IoThread IO = new IoThread();
+	public static final IoThread IO = new IoThread("Omen client IO");
 	private static final JsonFile FILE = new JsonFile(
 		FabricLoader.getInstance().getConfigDir().resolve(Omen.MOD_ID).resolve("client.json"), List.of(), IO, new Problems());
 

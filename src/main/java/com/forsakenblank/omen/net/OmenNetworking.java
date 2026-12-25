@@ -6,6 +6,7 @@ import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.feature.FeatureRegistry;
+import com.forsakenblank.omen.moderation.FreezeService;
 import com.forsakenblank.omen.net.view.View;
 import com.forsakenblank.omen.net.view.ViewPayload;
 import com.forsakenblank.omen.net.view.WatchPayload;
@@ -42,6 +43,7 @@ public final class OmenNetworking {
 		PayloadTypeRegistry.playS2C().register(ConsolePayload.TYPE, ConsolePayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(OpenPayload.TYPE, OpenPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(GiftPayload.TYPE, GiftPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(InspectPayload.TYPE, InspectPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(LetGoPayload.TYPE, LetGoPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(XSensePayload.TYPE, XSensePayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(TrackerPayload.TYPE, TrackerPayload.CODEC);
@@ -167,6 +169,11 @@ public final class OmenNetworking {
 		}
 
 		omen.console.answer(player, () -> {
+			if (FreezeService.isFrozen(player)) {
+				player.sendSystemMessage(Text.bad(FreezeService.message()));
+				return;
+			}
+
 			if (!FILE_LIMIT.allow(player.getUUID())) {
 				player.sendSystemMessage(tooFast());
 				return;

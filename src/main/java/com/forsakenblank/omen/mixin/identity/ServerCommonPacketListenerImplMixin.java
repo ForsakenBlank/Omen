@@ -1,6 +1,7 @@
 package com.forsakenblank.omen.mixin.identity;
 
 import com.forsakenblank.omen.identity.IdentityService;
+import com.forsakenblank.omen.moderation.CheatFlags;
 
 import java.util.List;
 
@@ -28,6 +29,7 @@ abstract class ServerCommonPacketListenerImplMixin {
 		}
 
 		ServerGamePacketListenerImpl game = (ServerGamePacketListenerImpl) (Object) this;
+		CheatFlags.watch(game.player, packet);
 		List<Packet<?>> changed = identity.filter(game.player, packet);
 
 		if (changed != null) {

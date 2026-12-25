@@ -26,7 +26,13 @@ public enum AdminTool {
 	REPLAY("replay", "Death replays", "Watch the last seconds before anyone's death. Players can always see their own.", Items.RECOVERY_COMPASS),
 	MACES("maces", "Mace tracker", "See how many maces there are and where each one was last seen.", Items.MACE),
 	GRACE("grace", "Grace period", "Start and stop a time in which players cannot hurt each other.", Items.WHITE_BANNER),
-	BORDER("border", "World border", "Change the size and middle of the world border, and start its stages.", Items.BARRIER);
+	BORDER("border", "World border", "Change the size and middle of the world border, and start its stages.", Items.BARRIER),
+	FREEZE("freeze", "Freeze players", "Keep a player where they are. They cannot do anything, and nothing can hurt them.", Items.ICE),
+	PUNISH("punish", "Punishments", "Warn, mute, kick and ban players, and read what happened before.", Items.WOODEN_AXE),
+	BLOCK_LOG("block_log", "Block and chest logs", "See who placed and broke blocks, and who took things out of chests.", Items.SPYGLASS),
+	ROLLBACK("rollback", "Rollback", "Undo what one player changed in an area.", Items.CLOCK),
+	CHEAT_FLAGS("cheat_flags", "Cheat flags", "Get a message when a player does something that is not possible, and read older ones.", Items.REDSTONE_TORCH),
+	ADMIN_CHAT("admin_chat", "Admin chat", "Read and write in a chat that only people with this permission see.", Items.WRITABLE_BOOK);
 
 	private final String id;
 	private final String name;

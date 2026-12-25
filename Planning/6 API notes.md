@@ -309,3 +309,27 @@ For later phases:
 - `Announcements` in `rules` has titles and sounds for everyone, and can be the start of EVT-04.
 - `omen.grace` blocks damage in `ALLOW_DAMAGE` and bad effects in `addEffect`. Friendly fire (EVT-01) needs the same two places.
 - Lists with a number for each entry implement `Counted`. `MomentType` is a date and time, `CommandNameType` a command, and `RegistryType.POTION` a potion.
+
+## Moderation (phase 12)
+
+- Everything that a player's game sends on the server thread goes through `PacketProcessor$ListenerAndPacket#handle`. That is the place to ignore packets, see `FreezeService.refuses`. Chat, chat commands and sign texts come in on the network thread and do not go through it.
+- Transient attribute modifiers for movement speed, jump strength, gravity and both interaction ranges stop a player in their own game without any fighting back. A walking speed of 0 in `ClientboundPlayerAbilitiesPacket` keeps the view from zooming, because it is only used for that.
+- `LevelChunk#setBlockState` is where every change of a block ends. The block entity is still there with everything in it before it runs, and drops its items inside of it.
+- `Block.UPDATE_SKIP_ALL_SIDEEFFECTS` with `UPDATE_CLIENTS` puts a block somewhere without drops, neighbours and `onPlace`. After many of those, `Block.updateFromNeighbourShapes` makes fences and double chests fit again.
+- `BlockEntity#saveWithoutMetadata` and `loadWithComponents` with `TagValueInput` copy everything that is stored in a block.
+- `getChunkNow` with `addTicketWithRadius(TicketType.PLAYER_SPAWN, chunk, 0)` loads a chunk without holding up the server. `getChunkFuture` waits when it is called on the server thread.
+- `BlockStateParser.serialize` and `parseForBlock`, `CompoundTag#toString` and `TagParser.parseCompoundFully`, and `ItemStack.CODEC` with registry ops all work on other threads, as long as nobody else changes the object.
+- The game of every player sends `ServerboundClientTickEndPacket` once per tick. When it stops, the connection stands still.
+- `ServerMessageEvents.ALLOW_CHAT_MESSAGE` with false drops a chat message for everyone. The first listener that says no is the last one that runs.
+- `Player#entityAttackRange` is different for spears, and has a shortest distance too. `distanceToSqr` of the bounding box is what to compare with.
+
+For later phases:
+
+- `Quiet.current()` tells which player is behind what happens right now, also for their projectiles.
+- `omen.blockLog.add` logs something. An arena reset (EVT-03) should not go in there, and does not as long as it runs from a tick and not while a player does something. `RollbackJob` shows how to change many blocks in small batches and how to undo it, which arena reset can use the same way.
+- `BlockLog#read` gives all entries of an area, newest first, on its own thread.
+- `FreezeService.isFrozen(entity)` is quick and safe for mixins. `requireNotStopped` in `FeatureService` refuses all features for frozen players already.
+- Team chat (EVT-01) should check `omen.punishments.isMuted` and `omen.dead.mayRead`. `AdminChat` shows how to take over the normal chat of a player.
+- `omen.flags` ignores everything for which `omen.movement.cause` gives a reason, and everyone who was teleported or pushed. New movement of Omen only has to set a cause.
+- `ViewService#sendLater` sends a page of something that has to be read first. `LogPage` and `LogList` show it in the UI.
+- An `IoThread` has a name now. Use a new one for work that can take long, so that saving does not wait for it.

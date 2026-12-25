@@ -18,7 +18,7 @@ import net.minecraft.util.ByIdMap;
  * @param page    for what is shown in pages, starting at 1
  */
 public record WatchPayload(int request, Kind kind, String target, int page) implements CustomPacketPayload {
-	private static final int MAX_TARGET_LENGTH = 100;
+	private static final int MAX_TARGET_LENGTH = 250;
 
 	public static final Type<WatchPayload> TYPE = new Type<>(Omen.id("watch"));
 	public static final StreamCodec<ByteBuf, WatchPayload> CODEC = StreamCodec.composite(
@@ -71,7 +71,18 @@ public record WatchPayload(int request, Kind kind, String target, int page) impl
 		/** The recipes of the server, in pages. The target is what to search for, after {@link #ONLY_OFF} for only the ones that are off. */
 		RECIPES,
 		GRACE,
-		BORDER;
+		BORDER,
+		/** Everyone online, with who is frozen, and the test dummies. */
+		FROZEN,
+		/** The history of punishments in pages. The target is a name or UUID, or empty for everyone. */
+		PUNISHMENTS,
+		/** The block and chest logs in pages. The target is a {@code LogQuery}. New entries do not show up by themselves. */
+		BLOCK_LOG,
+		/** What waits for an answer, what is running, and what happened. */
+		ROLLBACKS,
+		/** What the cheat flags found, in pages. The target is a name or UUID, or empty for everyone. */
+		FLAGS,
+		ADMIN_CHAT;
 
 		public static final String ROLE = "role:";
 		public static final String PLAYER_PREFIX = "player:";

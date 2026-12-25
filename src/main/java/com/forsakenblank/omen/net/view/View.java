@@ -48,6 +48,11 @@ public sealed interface View {
 			case Recipes view -> 14;
 			case Grace view -> 15;
 			case Border view -> 16;
+			case Punishments view -> 17;
+			case BlockLog view -> 18;
+			case Rollbacks view -> 19;
+			case Flags view -> 20;
+			case AdminChat view -> 21;
 		};
 	}
 
@@ -70,6 +75,11 @@ public sealed interface View {
 			case 14 -> Recipes.CODEC;
 			case 15 -> Grace.CODEC;
 			case 16 -> Border.CODEC;
+			case 17 -> Punishments.CODEC;
+			case 18 -> BlockLog.CODEC;
+			case 19 -> Rollbacks.CODEC;
+			case 20 -> Flags.CODEC;
+			case 21 -> AdminChat.CODEC;
 			default -> throw new DecoderException("Unknown view " + number);
 		};
 	}
@@ -106,8 +116,9 @@ public sealed interface View {
 	 * @param look    what is different about how others see them. Empty for who may not know that
 	 * @param roles   the IDs of their roles, without Default
 	 * @param lives   the lives left, or -1 when lives are off
+	 * @param frozen  who froze them
 	 */
-	record PlayerInfo(UUID id, String name, boolean online, boolean owner, String version, List<String> roles, Optional<LockInfo> lock, Optional<Component> look, int lives) {
+	record PlayerInfo(UUID id, String name, boolean online, boolean owner, String version, List<String> roles, Optional<LockInfo> lock, Optional<Component> look, int lives, Optional<LockInfo> frozen) {
 		private static final StreamCodec<RegistryFriendlyByteBuf, PlayerInfo> CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC, PlayerInfo::id,
 			ByteBufCodecs.STRING_UTF8, PlayerInfo::name,
@@ -118,6 +129,7 @@ public sealed interface View {
 			ByteBufCodecs.optional(LockInfo.CODEC), PlayerInfo::lock,
 			ComponentSerialization.TRUSTED_OPTIONAL_STREAM_CODEC, PlayerInfo::look,
 			ByteBufCodecs.VAR_INT, PlayerInfo::lives,
+			ByteBufCodecs.optional(LockInfo.CODEC), PlayerInfo::frozen,
 			PlayerInfo::new);
 	}
 
@@ -468,5 +480,114 @@ public sealed interface View {
 			ByteBufCodecs.VAR_LONG, Border::untilNext,
 			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), Border::planned,
 			Border::new);
+	}
+
+	/**
+	 * One line of a log.
+	 *
+	 * @param time  in milliseconds
+	 * @param place where it was, or empty
+	 */
+	record LogLine(long time, Component text, Item icon, String place) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, LogLine> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_LONG, LogLine::time,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, LogLine::text,
+			ITEM_CODEC, LogLine::icon,
+			ByteBufCodecs.STRING_UTF8, LogLine::place,
+			LogLine::new);
+	}
+
+	/**
+	 * A page of warnings, mutes, kicks and bans, newest first.
+	 *
+	 * @param muted  if the player it is about is muted now. False when it is about everyone
+	 * @param now    what counts for that player right now, in words
+	 * @param more   if there are older ones
+	 */
+	record Punishments(boolean muted, boolean banned, List<Component> now, List<LogLine> entries, boolean more) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Punishments> CODEC = StreamCodec.composite(
+			ByteBufCodecs.BOOL, Punishments::muted,
+			ByteBufCodecs.BOOL, Punishments::banned,
+			ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list()), Punishments::now,
+			LogLine.CODEC.apply(ByteBufCodecs.list()), Punishments::entries,
+			ByteBufCodecs.BOOL, Punishments::more,
+			Punishments::new);
+	}
+
+	/**
+	 * A page of who changed blocks and moved items, newest first.
+	 *
+	 * @param inspecting if inspect mode is on for the player who looks at this
+	 * @param more       if there are older ones
+	 */
+	record BlockLog(boolean inspecting, List<LogLine> entries, boolean more) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, BlockLog> CODEC = StreamCodec.composite(
+			ByteBufCodecs.BOOL, BlockLog::inspecting,
+			LogLine.CODEC.apply(ByteBufCodecs.list()), BlockLog::entries,
+			ByteBufCodecs.BOOL, BlockLog::more,
+			BlockLog::new);
+	}
+
+	/**
+	 * @param waiting  what the player counted and did not answer yet, one line each. Empty when there is nothing
+	 * @param progress how far the one that runs now is, in percent, or -1 when none is
+	 * @param undoing  if that one undoes another one
+	 * @param past     newest first
+	 */
+	record Rollbacks(List<Component> waiting, int progress, boolean undoing, List<PastRollback> past) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Rollbacks> CODEC = StreamCodec.composite(
+			ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list()), Rollbacks::waiting,
+			ByteBufCodecs.VAR_INT, Rollbacks::progress,
+			ByteBufCodecs.BOOL, Rollbacks::undoing,
+			PastRollback.CODEC.apply(ByteBufCodecs.list()), Rollbacks::past,
+			Rollbacks::new);
+	}
+
+	/** @param time in milliseconds */
+	record PastRollback(String id, long time, String by, String target, String place, int blocks, int items, boolean undone) {
+		private static final StreamCodec<ByteBuf, PastRollback> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, PastRollback::id,
+			ByteBufCodecs.VAR_LONG, PastRollback::time,
+			ByteBufCodecs.STRING_UTF8, PastRollback::by,
+			ByteBufCodecs.STRING_UTF8, PastRollback::target,
+			ByteBufCodecs.STRING_UTF8, PastRollback::place,
+			ByteBufCodecs.VAR_INT, PastRollback::blocks,
+			ByteBufCodecs.VAR_INT, PastRollback::items,
+			ByteBufCodecs.BOOL, PastRollback::undone,
+			PastRollback::new);
+	}
+
+	/**
+	 * A page of what the cheat flags found, newest first.
+	 *
+	 * @param paused if nothing is flagged right now, because the server is slow
+	 * @param more   if there are older ones
+	 */
+	record Flags(boolean paused, List<LogLine> entries, boolean more) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Flags> CODEC = StreamCodec.composite(
+			ByteBufCodecs.BOOL, Flags::paused,
+			LogLine.CODEC.apply(ByteBufCodecs.list()), Flags::entries,
+			ByteBufCodecs.BOOL, Flags::more,
+			Flags::new);
+	}
+
+	/**
+	 * @param talking if the normal chat of the player who looks at this goes to the admin chat
+	 * @param lines   newest first
+	 */
+	record AdminChat(boolean talking, List<ChatLine> lines) implements View {
+		private static final StreamCodec<ByteBuf, AdminChat> CODEC = StreamCodec.composite(
+			ByteBufCodecs.BOOL, AdminChat::talking,
+			ChatLine.CODEC.apply(ByteBufCodecs.list()), AdminChat::lines,
+			AdminChat::new);
+	}
+
+	/** @param time in milliseconds */
+	record ChatLine(long time, String name, String text) {
+		private static final StreamCodec<ByteBuf, ChatLine> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_LONG, ChatLine::time,
+			ByteBufCodecs.STRING_UTF8, ChatLine::name,
+			ByteBufCodecs.STRING_UTF8, ChatLine::text,
+			ChatLine::new);
 	}
 }

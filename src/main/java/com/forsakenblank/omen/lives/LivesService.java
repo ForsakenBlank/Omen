@@ -498,8 +498,19 @@ public final class LivesService {
 		}
 	}
 
+	/** If this is a ban for being out of lives, and not one of an admin. */
+	public static boolean isOwnBan(UserBanListEntry entry) {
+		return BAN_SOURCE.equals(entry.getSource());
+	}
+
 	private void ban(UUID id, String name, long until) {
 		NameAndId who = new NameAndId(id, name);
+
+		// The ban of an admin stays as it is. When it ends, this one comes back at the next join.
+		if (this.omen.punishments.ban(who) != null) {
+			return;
+		}
+
 		this.omen.server.getPlayerList().getBans().add(new UserBanListEntry(who, new Date(), BAN_SOURCE, new Date(until), "Out of lives"));
 	}
 

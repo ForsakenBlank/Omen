@@ -2,6 +2,7 @@ package com.forsakenblank.omen.mixin.spectate;
 
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.features.spectate.SpectateService;
+import com.forsakenblank.omen.moderation.FreezeService;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -31,14 +32,14 @@ abstract class ServerGamePacketListenerImplMixin {
 	@Shadow
 	public ServerPlayer player;
 
-	/** The game of someone who watches another player, or who has to stay in place, does not decide where they are. */
+	/** The game of someone who watches another player, is frozen, or has to stay in place, does not decide where they are. */
 	@WrapOperation(method = "handleMovePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;updateAwaitingTeleport()Z"))
 	private boolean omen$stayInPlace(ServerGamePacketListenerImpl listener, Operation<Boolean> original, @Local(argsOnly = true) ServerboundMovePlayerPacket packet) {
 		if (original.call(listener)) {
 			return true;
 		}
 
-		if (!SpectateService.isHeld(this.player)) {
+		if (!SpectateService.isHeld(this.player) && !FreezeService.isFrozen(this.player)) {
 			return false;
 		}
 

@@ -13,7 +13,17 @@ import com.forsakenblank.omen.features.spectate.SpectateService;
 import com.forsakenblank.omen.features.voidchest.VoidSearch;
 import com.forsakenblank.omen.lives.LifeTexts;
 import com.forsakenblank.omen.log.AuditEntry;
+import com.forsakenblank.omen.log.FlagEntry;
 import com.forsakenblank.omen.log.LifeEntry;
+import com.forsakenblank.omen.log.PunishmentEntry;
+import com.forsakenblank.omen.moderation.CheatFlags;
+import com.forsakenblank.omen.moderation.Mute;
+import com.forsakenblank.omen.moderation.Punishments;
+import com.forsakenblank.omen.moderation.blocks.BlockTexts;
+import com.forsakenblank.omen.moderation.blocks.Inspector;
+import com.forsakenblank.omen.moderation.blocks.LogQuery;
+import com.forsakenblank.omen.moderation.blocks.RollbackPlan;
+import com.forsakenblank.omen.moderation.blocks.Rollbacks;
 import com.forsakenblank.omen.permission.Access;
 import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.permission.Grants;
@@ -26,6 +36,7 @@ import com.forsakenblank.omen.rules.BorderStageType;
 import com.forsakenblank.omen.rules.RecipeRules;
 import com.forsakenblank.omen.rules.RuleSettings;
 import com.forsakenblank.omen.rules.maces.Mace;
+import com.forsakenblank.omen.setting.DurationType;
 import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.SettingPage;
 import com.forsakenblank.omen.setting.SettingRegistry;
@@ -42,6 +53,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -52,8 +64,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
+import net.minecraft.server.players.UserBanListEntry;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.border.WorldBorder;
 
@@ -81,8 +96,8 @@ public final class ViewService {
 		/** The player it is about, if there is one. Only looked up once, because that can ask Mojang. */
 		private @Nullable NameAndId target;
 		private @Nullable View sent;
-		/** How many entries of the life log there were when it was read. */
-		private long lifeEntries;
+		/** How many entries the log had when it was read. */
+		private long logEntries;
 
 		private Watcher(WatchPayload asked) {
 			this.asked = asked;
@@ -123,6 +138,8 @@ public final class ViewService {
 			this.readAudit(player, watcher);
 		} else if (asked.kind() == WatchPayload.Kind.LIFE_LOG) {
 			this.readLifeLog(player, watcher);
+		} else if (this.reads(player, watcher)) {
+			return;
 		} else if (isSearch(asked)) {
 			this.searchVoidChest(player, watcher);
 		} else {
@@ -136,7 +153,38 @@ public final class ViewService {
 
 	/** If it is sent again when something changes. Not for what is read from files. */
 	private static boolean followsAlong(WatchPayload asked) {
-		return asked.kind() != WatchPayload.Kind.AUDIT && asked.kind() != WatchPayload.Kind.LIFE_LOG && !isSearch(asked);
+		return switch (asked.kind()) {
+			case AUDIT, LIFE_LOG, PUNISHMENTS, BLOCK_LOG, FLAGS -> false;
+			default -> !isSearch(asked);
+		};
+	}
+
+	/** A number that goes up when a log has to be read again, or -1 when it stays as it is while someone reads it. */
+	private long logEntries(WatchPayload.Kind kind) {
+		return switch (kind) {
+			case LIFE_LOG -> this.omen.lives.log.recorded();
+			case PUNISHMENTS -> this.omen.punishments.log.recorded();
+			case FLAGS -> this.omen.flags.log.recorded();
+			// Only the switch for inspect mode, because new entries would move everything.
+			case BLOCK_LOG -> this.omen.inspector.changes();
+			default -> -1;
+		};
+	}
+
+	/** Starts reading one of the logs of moderation. Gives false when this is about something else. */
+	private boolean reads(ServerPlayer player, Watcher watcher) {
+		watcher.logEntries = this.logEntries(watcher.asked.kind());
+
+		switch (watcher.asked.kind()) {
+			case PUNISHMENTS -> this.readPunishments(player, watcher);
+			case FLAGS -> this.readFlags(player, watcher);
+			case BLOCK_LOG -> this.readBlockLog(player, watcher);
+			default -> {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	private static @Nullable String targetPlayer(WatchPayload asked) {
@@ -162,11 +210,13 @@ public final class ViewService {
 			// A page of the audit log stays as it is, because new entries would move it.
 			if (player != null && followsAlong(entry.getValue().asked)) {
 				this.refresh(player, entry.getValue());
-			} else if (player != null && entry.getValue().asked.kind() == WatchPayload.Kind.LIFE_LOG
-				&& entry.getValue().lifeEntries != this.omen.lives.log.recorded()) {
+			} else if (player != null && entry.getValue().logEntries != this.logEntries(entry.getValue().asked.kind())) {
 				try {
 					this.requireAccess(Actor.of(player), entry.getValue().asked);
-					this.readLifeLog(player, entry.getValue());
+
+					if (!this.reads(player, entry.getValue()) && entry.getValue().asked.kind() == WatchPayload.Kind.LIFE_LOG) {
+						this.readLifeLog(player, entry.getValue());
+					}
 				} catch (RefusedException e) {
 					this.send(player, entry.getValue(), new View.Refused(e.reason()));
 					this.watchers.remove(entry.getKey());
@@ -233,6 +283,12 @@ public final class ViewService {
 			case MACES -> this.omen.permissions.require(actor, AdminTool.MACES);
 			case GRACE -> this.omen.permissions.require(actor, AdminTool.GRACE);
 			case BORDER -> this.omen.permissions.require(actor, AdminTool.BORDER);
+			case FROZEN -> this.omen.permissions.require(actor, AdminTool.FREEZE);
+			case PUNISHMENTS -> this.omen.permissions.require(actor, AdminTool.PUNISH);
+			case BLOCK_LOG -> this.omen.permissions.require(actor, AdminTool.BLOCK_LOG);
+			case ROLLBACKS -> this.omen.permissions.require(actor, AdminTool.ROLLBACK);
+			case FLAGS -> this.omen.permissions.require(actor, AdminTool.CHEAT_FLAGS);
+			case ADMIN_CHAT -> this.omen.permissions.require(actor, AdminTool.ADMIN_CHAT);
 			case RECIPES -> {
 				if (!this.omen.settings.canSee(actor, RuleSettings.ITEMS)) {
 					throw new RefusedException(Text.tr("setting.hidden_page", "You do not have access to the settings of %s.", RuleSettings.ITEMS.name()));
@@ -288,7 +344,10 @@ public final class ViewService {
 			case RECIPES -> this.recipes(watcher.asked);
 			case GRACE -> new View.Grace(this.omen.grace.left(), this.omen.settings.get(RuleSettings.GRACE_TIME));
 			case BORDER -> this.border();
-			case AUDIT, LIFE_LOG, NOTHING -> throw new IllegalStateException(watcher.asked.kind() + " has no view that follows along");
+			case FROZEN -> this.frozen(actor);
+			case ROLLBACKS -> this.rollbacks(actor);
+			case ADMIN_CHAT -> this.adminChat(Objects.requireNonNull(actor.player()));
+			case AUDIT, LIFE_LOG, PUNISHMENTS, BLOCK_LOG, FLAGS, NOTHING -> throw new IllegalStateException(watcher.asked.kind() + " has no view that follows along");
 		};
 	}
 
@@ -349,6 +408,13 @@ public final class ViewService {
 	/** Someone who is hidden from whoever looks at this is shown as offline. */
 	private View.PlayerInfo player(Actor actor, UUID id, boolean withRoles) {
 		LockdownService.Lock lock = this.omen.lockdown.locks().get(id);
+		Optional<View.LockInfo> frozen = Optional.ofNullable(this.omen.freeze.lock(id)).map(ViewService::lockInfo);
+		ServerPlayer bot = this.omen.bots.body(id);
+
+		if (bot != null) {
+			return new View.PlayerInfo(id, bot.getGameProfile().name(), true, false, "", List.of(), Optional.empty(), Optional.empty(), -1, frozen);
+		}
+
 		ServerPlayer player = this.omen.server.getPlayerList().getPlayer(id);
 		boolean online = player != null && this.omen.identity.mayKnow(actor.player(), player);
 		String version = online ? this.omen.handshake.version(id) : null;
@@ -359,9 +425,14 @@ public final class ViewService {
 			this.omen.permissions.isOwner(id),
 			version == null ? "" : version,
 			withRoles ? this.omen.roles.of(id).stream().filter(role -> !role.isDefault()).map(Role::id).toList() : List.of(),
-			Optional.ofNullable(lock).map(found -> new View.LockInfo(found.by(), found.since().toEpochMilli())),
+			Optional.ofNullable(lock).map(ViewService::lockInfo),
 			online && this.omen.identity.seesThrough(actor) ? Optional.ofNullable(this.omen.identity.describe(player)) : Optional.empty(),
-			this.omen.lives.enabled() ? this.omen.lives.lives(id) : -1);
+			this.omen.lives.enabled() ? this.omen.lives.lives(id) : -1,
+			frozen);
+	}
+
+	private static View.LockInfo lockInfo(LockdownService.Lock lock) {
+		return new View.LockInfo(lock.by(), lock.since().toEpochMilli());
 	}
 
 	private static View.RoleTag tag(Role role) {
@@ -531,7 +602,7 @@ public final class ViewService {
 		String name = watcher.asked.target().trim();
 		int skip = (int) Math.min(Integer.MAX_VALUE, (Math.max(1, watcher.asked.page()) - 1L) * AUDIT_PAGE);
 		UUID id = player.getUUID();
-		watcher.lifeEntries = this.omen.lives.log.recorded();
+		watcher.logEntries = this.omen.lives.log.recorded();
 
 		this.omen.lives.log.read(entry -> name.isEmpty() || entry.target().shown().equalsIgnoreCase(name) || entry.cause().shown().equalsIgnoreCase(name), skip, AUDIT_PAGE + 1)
 			.whenCompleteAsync((lines, error) -> {
@@ -554,6 +625,151 @@ public final class ViewService {
 						line.entry().kind() != LifeEntry.Kind.UNDO && !line.undone())).toList(), lines.size() > AUDIT_PAGE));
 				}
 			}, this.omen.server);
+	}
+
+	// Moderation
+
+	private View frozen(Actor actor) {
+		Set<UUID> ids = new HashSet<>(this.omen.freeze.players().keySet());
+		this.omen.identity.known(actor).forEach(player -> ids.add(player.getUUID()));
+		this.omen.dummies.all().forEach(dummy -> ids.add(dummy.body().getUUID()));
+		return this.players(actor, ids, false);
+	}
+
+	private View rollbacks(Actor actor) {
+		RollbackPlan plan = this.omen.rollbacks.waiting(actor);
+		List<Component> waiting = new ArrayList<>();
+
+		if (plan != null) {
+			waiting.add(Rollbacks.describe(plan));
+
+			if (plan.skipped() > 0) {
+				waiting.add(Rollbacks.describeSkipped(plan));
+			}
+		}
+
+		return new View.Rollbacks(waiting, this.omen.rollbacks.progress(), this.omen.rollbacks.isUndoing(), this.omen.rollbacks.past().stream()
+			.map(past -> new View.PastRollback(past.id(), past.time(), past.by(), past.target().name(),
+				past.middle().getX() + " " + past.middle().getZ() + ", " + worldName(past.world()), past.blocks(), past.items(), past.undone()))
+			.toList());
+	}
+
+	private View adminChat(ServerPlayer reader) {
+		return new View.AdminChat(this.omen.adminChat.isTalking(reader), this.omen.adminChat.lines().stream()
+			.filter(line -> {
+				ServerPlayer writer = line.writer() == null ? null : this.omen.server.getPlayerList().getPlayer(line.writer());
+				return writer == null || this.omen.dead.mayRead(reader, writer);
+			})
+			.map(line -> {
+				ServerPlayer writer = line.writer() == null ? null : this.omen.server.getPlayerList().getPlayer(line.writer());
+				String name = writer == null ? line.name()
+					: this.omen.identity.mayKnow(reader, writer) ? this.omen.identity.nameFor(reader, writer) : Text.tr("identity.someone", "Someone").getString();
+				return new View.ChatLine(line.time(), name, line.text());
+			}).toList());
+	}
+
+	/** Sends a page of a log after it was read, unless the player went on to something else meanwhile. */
+	private <T> void sendLater(ServerPlayer player, Watcher watcher, CompletableFuture<List<T>> reading, Component failed, Function<List<T>, View> view) {
+		UUID id = player.getUUID();
+		reading.whenCompleteAsync((entries, error) -> {
+			ServerPlayer reader = this.omen.server.getPlayerList().getPlayer(id);
+
+			if (reader == null || this.watchers.get(id) != watcher) {
+				return;
+			}
+
+			if (error != null) {
+				Omen.LOGGER.error("Could not read a log for the UI", error);
+				this.send(reader, watcher, new View.Refused(failed));
+			} else {
+				this.send(reader, watcher, view.apply(entries));
+			}
+		}, this.omen.server);
+	}
+
+	private static int skip(Watcher watcher) {
+		return (int) Math.min(Integer.MAX_VALUE, (Math.max(1, watcher.asked.page()) - 1L) * AUDIT_PAGE);
+	}
+
+	private void readPunishments(ServerPlayer player, Watcher watcher) {
+		String name = watcher.asked.target().trim();
+		this.sendLater(player, watcher, this.omen.punishments.log.read(name, skip(watcher), AUDIT_PAGE + 1),
+			Text.tr("punish.log_failed", "The history could not be read. The server log has the details."), entries -> {
+				List<Component> now = new ArrayList<>();
+				boolean muted = false;
+				boolean banned = false;
+
+				if (!name.isEmpty()) {
+					try {
+						NameAndId target = this.omen.players.find(name);
+						Mute mute = this.omen.punishments.mute(target.id());
+						UserBanListEntry ban = this.omen.punishments.ban(target);
+						muted = mute != null;
+						banned = ban != null;
+
+						if (mute != null) {
+							now.add(mute.until() == 0
+								? Text.tr("punish.now_muted", "%s is muted until someone ends it.", target.name())
+								: Text.tr("punish.now_muted_for", "%s is muted for %s.", target.name(), DurationType.secondsLeft(Math.max(0, mute.until() - System.currentTimeMillis()))));
+						}
+
+						if (ban != null) {
+							now.add(ban.getExpires() == null
+								? Text.tr("punish.now_banned", "%s is banned until someone ends it.", target.name())
+								: Text.tr("punish.now_banned_for", "%s is banned for %s.", target.name(), DurationType.secondsLeft(Math.max(0, ban.getExpires().getTime() - System.currentTimeMillis()))));
+						}
+					} catch (RefusedException e) {
+						now.add(e.reason());
+					}
+				}
+
+				return new View.Punishments(muted, banned, now, entries.stream().limit(AUDIT_PAGE)
+					.map(entry -> new View.LogLine(entry.time().toEpochMilli(), Punishments.describe(entry), iconOf(entry.kind()), "")).toList(), entries.size() > AUDIT_PAGE);
+			});
+	}
+
+	private static Item iconOf(PunishmentEntry.Kind kind) {
+		return switch (kind) {
+			case WARN -> Items.PAPER;
+			case MUTE -> Items.BARRIER;
+			case KICK -> Items.LEATHER_BOOTS;
+			case BAN -> Items.IRON_BARS;
+			case UNMUTE, UNBAN -> Items.LIME_DYE;
+		};
+	}
+
+	private void readFlags(ServerPlayer player, Watcher watcher) {
+		boolean reveals = this.omen.inspector.reveals(Actor.of(player));
+		this.sendLater(player, watcher, this.omen.flags.log.read(watcher.asked.target().trim(), reveals, skip(watcher), AUDIT_PAGE + 1),
+			Text.tr("flag.log_failed", "The flags could not be read. The server log has the details."),
+			entries -> new View.Flags(this.omen.flags.isPaused(), entries.stream().limit(AUDIT_PAGE)
+				.map(entry -> new View.LogLine(entry.time().toEpochMilli(), CheatFlags.describe(entry, reveals), iconOf(entry.kind()), entry.place())).toList(), entries.size() > AUDIT_PAGE));
+	}
+
+	private static Item iconOf(FlagEntry.Kind kind) {
+		return switch (kind) {
+			case REACH -> Items.FISHING_ROD;
+			case SPEED -> Items.SUGAR;
+			case FLIGHT -> Items.FEATHER;
+			case ATTACKS -> Items.IRON_SWORD;
+		};
+	}
+
+	private void readBlockLog(ServerPlayer player, Watcher watcher) {
+		LogQuery query;
+
+		try {
+			query = LogQuery.read(watcher.asked.target());
+		} catch (RefusedException e) {
+			this.send(player, watcher, new View.Refused(e.reason()));
+			return;
+		}
+
+		boolean reveals = this.omen.inspector.reveals(Actor.of(player));
+		boolean inspecting = this.omen.inspector.isOn(player);
+		this.sendLater(player, watcher, this.omen.inspector.find(query, reveals, skip(watcher), AUDIT_PAGE + 1), Inspector.failed(),
+			entries -> new View.BlockLog(inspecting, entries.stream().limit(AUDIT_PAGE).map(entry -> new View.LogLine(entry.time(), BlockTexts.describe(entry, reveals),
+				BlockTexts.icon(entry), entry.pos().getX() + " " + entry.pos().getY() + " " + entry.pos().getZ())).toList(), entries.size() > AUDIT_PAGE));
 	}
 
 	// Audit log

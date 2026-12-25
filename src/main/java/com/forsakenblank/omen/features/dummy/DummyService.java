@@ -124,6 +124,7 @@ public final class DummyService {
 	/** It is no longer in the world. */
 	void forget(Dummy dummy) {
 		this.dummies.remove(key(dummy.name()), dummy);
+		this.omen.freeze.botGone(dummy.body().getUUID());
 		this.omen.views.changed();
 	}
 

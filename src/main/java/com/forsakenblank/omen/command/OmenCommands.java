@@ -50,6 +50,19 @@ public final class OmenCommands {
 				new HelpLine(RuleCommands.grace(), "grace [start or stop] [time]", Text.tr("help.grace", "Start and stop a time in which players cannot hurt each other")),
 				new HelpLine(RuleCommands.border(), "border [size, centre, start or stop]", Text.tr("help.border", "See and change the world border, and start its stages")),
 					new HelpLine(SafetyCommands.lockdown(), "lockdown <player> [off]", Text.tr("help.lockdown", "Stop a player from using anything in Omen")),
+				new HelpLine(ModerationCommands.freeze(), "freeze <player> [off]", Text.tr("help.freeze", "Keep a player where they are")),
+				new HelpLine(ModerationCommands.warn(), "warn <player> <reason>", Text.tr("help.warn", "Give a player a warning")),
+				new HelpLine(ModerationCommands.mute(), "mute <player> <time or forever> [reason]", Text.tr("help.mute", "Stop a player from using chat")),
+				new HelpLine(ModerationCommands.unmute(), "unmute <player>", Text.tr("help.unmute", "Let a player use chat again")),
+				new HelpLine(ModerationCommands.kick(), "kick <player> [reason]", Text.tr("help.kick", "Kick a player")),
+				new HelpLine(ModerationCommands.ban(), "ban <player> <time or forever> [reason]", Text.tr("help.ban", "Ban a player")),
+				new HelpLine(ModerationCommands.unban(), "unban <player>", Text.tr("help.unban", "Let a player join again")),
+				new HelpLine(ModerationCommands.history(), "history [player <player>]", Text.tr("help.history", "See who was warned, muted, kicked and banned")),
+				new HelpLine(BlockLogCommands.inspect(), "inspect [on or off]", Text.tr("help.inspect", "Click on blocks to see what happened to them")),
+				new HelpLine(BlockLogCommands.blockLog(), "blocklog <near or at> [player:<name>] [time:<time>]", Text.tr("help.blocklog", "See who changed blocks and took items in an area")),
+				new HelpLine(BlockLogCommands.rollback(), "rollback <count, confirm, cancel or undo>", Text.tr("help.rollback", "Undo what one player changed in an area")),
+				new HelpLine(ModerationCommands.flags(), "flags [player <player>]", Text.tr("help.flags", "See who did something that is not possible")),
+				new HelpLine(ModerationCommands.adminChat("adminchat"), "adminchat [message]", Text.tr("help.adminchat", "Write to the other admins, or switch your chat over to them")),
 				new HelpLine(SafetyCommands.panic(), "panic [hold or release]", Text.tr("help.panic", "Turn off every ability for everyone")),
 				new HelpLine(SafetyCommands.audit(), "audit [page], or audit player <player> [page]", Text.tr("help.audit", "See what admins did")));
 
@@ -58,6 +71,12 @@ public final class OmenCommands {
 			lines.forEach(line -> root.then(line.command()));
 			dispatcher.register(root);
 			UseCommands.registerShort(dispatcher);
+
+				if (dispatcher.getRoot().getChild("ac") == null) {
+					dispatcher.register(ModerationCommands.adminChat("ac"));
+				} else {
+					Omen.LOGGER.warn("Another mod already uses /ac. Use /omen adminchat instead.");
+				}
 
 				if (dispatcher.getRoot().getChild("gift") == null) {
 					dispatcher.register(LivesCommands.gift("gift"));

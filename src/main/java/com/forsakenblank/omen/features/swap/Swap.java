@@ -8,6 +8,7 @@ import com.forsakenblank.omen.feature.Activation;
 import com.forsakenblank.omen.feature.FeatureInfo;
 import com.forsakenblank.omen.identity.Face;
 import com.forsakenblank.omen.identity.Quiet;
+import com.forsakenblank.omen.moderation.FreezeService;
 import com.forsakenblank.omen.movement.MovementService;
 import com.forsakenblank.omen.movement.TeleportEffects;
 import com.forsakenblank.omen.setting.BooleanType;
@@ -90,7 +91,8 @@ public final class Swap extends Ability {
 
 	/** Someone hidden or disguised as a mob is not a player as far as others know, so they must not be found this way either. */
 	private static boolean isPossible(OmenServer omen, ServerPlayer player, Entity entity) {
-		if (!(entity instanceof ServerPlayer target) || !target.isAlive() || target.isSpectator()) {
+		// Someone who is frozen stays where they are.
+		if (!(entity instanceof ServerPlayer target) || !target.isAlive() || target.isSpectator() || FreezeService.isFrozen(target)) {
 			return false;
 		}
 

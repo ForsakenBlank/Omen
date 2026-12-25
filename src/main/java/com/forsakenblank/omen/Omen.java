@@ -9,6 +9,11 @@ import com.forsakenblank.omen.features.Features;
 import com.forsakenblank.omen.features.spectate.DeadRules;
 import com.forsakenblank.omen.features.spectate.SpectateService;
 import com.forsakenblank.omen.lives.GhostRules;
+import com.forsakenblank.omen.moderation.AdminChat;
+import com.forsakenblank.omen.moderation.FreezeRules;
+import com.forsakenblank.omen.moderation.Punishments;
+import com.forsakenblank.omen.moderation.blocks.BlockWatcher;
+import com.forsakenblank.omen.moderation.blocks.Inspector;
 import com.forsakenblank.omen.net.OmenNetworking;
 import com.forsakenblank.omen.rules.GracePeriod;
 import com.forsakenblank.omen.rules.Mechanics;
@@ -30,6 +35,9 @@ public class Omen implements ModInitializer {
 	public void onInitialize() {
 		OwnerIds.check();
 		ServerSettings.register();
+		// First, so that looking something up never changes a block.
+		Inspector.register();
+		FreezeRules.register();
 		Features.register();
 		BotService.register();
 		GhostRules.register();
@@ -38,6 +46,9 @@ public class Omen implements ModInitializer {
 		Mechanics.register();
 		GracePeriod.register();
 		Maces.register();
+		Punishments.register();
+		AdminChat.register();
+		BlockWatcher.register();
 		OmenNetworking.register();
 		OmenLifecycle.register();
 		OmenCommands.register();

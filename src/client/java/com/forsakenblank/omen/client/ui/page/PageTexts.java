@@ -33,6 +33,10 @@ final class PageTexts {
 			text.append(", ").append(Text.bad(Text.tr("ui.player.locked", "locked down")));
 		}
 
+		if (player.frozen().isPresent()) {
+			text.append(", ").append(Text.bad(Text.tr("ui.player.frozen", "frozen")));
+		}
+
 		if (player.owner()) {
 			text.append(", ").append(Text.tr("ui.player.owner", "owner"));
 		}
@@ -49,6 +53,10 @@ final class PageTexts {
 		}
 
 		return text;
+	}
+
+	static Component describeFrozen(View.LockInfo lock) {
+		return Text.tr("ui.freeze.since", "Frozen by %s since %s", lock.by(), Times.date(lock.since()));
 	}
 
 	static Component describe(View.LockInfo lock) {

@@ -13,7 +13,7 @@ Tick a phase when it is finished and pushed.
 - [x] Phase 9: Lives, death and messages
 - [x] Phase 10: Spectating and replay
 - [x] Phase 11: World rules
-- [ ] Phase 12: Moderation
+- [x] Phase 12: Moderation
 - [ ] Phase 13: Role extras
 - [ ] Phase 14: Event tools
 - [ ] Phase 15: Interface extras
@@ -382,3 +382,49 @@ Known limits:
 - Recipes that are off still show in Minecraft's own recipe book. Nothing comes out, and a message says why.
 - A mace that is put somewhere by another mod, in a kind of storage that Minecraft does not know, is only found when it comes back.
 - On the player's own game, a shield or pearl that is switched off shows for a moment before the server stops it.
+
+### Phase 12: Moderation
+
+Branch: `claude/sweet-curie-y4toea`. It compiles locally (without Carpet, whose download is blocked there) and builds on GitHub Actions. Nothing was tried in game yet. Every mixin target was compared with the bytecode of 1.21.11, but that does not replace trying it.
+
+What to know:
+
+- Server and players need this same build, because the network protocol number went up to 11.
+- Six new admin tools, each with its own permission: Freeze players (`admin.freeze`), Punishments (`admin.punish`, for warn, mute, kick, ban and the history), Block and chest logs (`admin.block_log`), Rollback (`admin.rollback`), Cheat flags (`admin.cheat_flags`) and Admin chat (`admin.admin_chat`). Give the last one to a role to let that role into the admin chat.
+- One new settings page: Server settings, Moderation.
+- Everything here works for players without Omen, because the server does all of it. Only the popup of inspect mode needs Omen on the admin's own game. Without it, the history is in chat.
+- Commands: `/omen freeze <player> [off]`, `/omen warn`, `mute`, `unmute`, `kick`, `ban`, `unban`, `/omen history [player <player>]`, `/omen inspect`, `/omen blocklog near <radius>` or `at <x> <y> <z>`, both with `player:<name>`, `time:<time>` and `page:<number>`, `/omen rollback count <player> <radius> <time>`, then `confirm` or `cancel`, `/omen rollback undo [id]`, `/omen flags`, and `/omen adminchat [message]`, which is also `/ac`.
+- **The logs only know what happened since this version was installed.** Nothing older can be looked up or rolled back.
+- **The owner cannot be frozen or punished**, also not by themselves. To try freeze alone, use a test dummy.
+
+How the parts work:
+
+- Freeze: the player's own game is told that it has no speed, jump, gravity and reach, and the server ignores nearly everything it sends. They can look around, use chat and close screens. It stays after leaving and coming back. An admin can still teleport them with `/tp`, and then they stay in the new place. Freezing turns off their abilities, and takes them off what they ride.
+- Inspect: `/omen inspect`, then click a block with either mouse button. Sneak and click for the free place in front of it, to see what was there before. Clicks change nothing while it is on. It switches off when the admin leaves.
+- What someone moves in a chest is added up until they close it, or for 30 seconds. Taking something out and putting it back is not an entry.
+- Rollback: counts first and changes nothing until someone says yes. The count waits for 5 minutes. Only one rollback runs at a time. The area is a square around the admin that includes every height, with a radius of at most 500.
+- A rollback leaves places alone that someone else changed later, and says how many. The last 20 rollbacks can be undone, once each, also after a restart.
+- Mutes stop chat, `/msg`, `/me`, `/say`, `/teammsg` and the admin chat. Bans are in Minecraft's own ban list, so `/pardon` lifts them too, but then it is not in the history.
+- Someone who is offline gets a warning when they join.
+
+Different from the plan, or decided here:
+
+- "Shows who took what" covers blocks: chests, barrels, furnaces, hoppers, shelves, jukeboxes, pots and so on. Chests in minecarts and boats, item frames and armour stands are entities, and are not logged. Neither are books on lecterns and food on campfires.
+- Explosions are logged too. When a player lit the TNT or crystal, it counts as theirs. Otherwise the log names the mob, such as Creeper.
+- Blocks that change without a player, such as water that flows, fire that spreads and pistons, are not logged. Changes by commands such as `/fill` are not either.
+- Doors that open and levers that move are not logged, because nothing was placed, broken or taken.
+- A rollback does not touch what players carry. So someone who took a diamond from a chest still has it after the rollback put one back in the chest. The same goes for blocks that were broken and picked up.
+- Items that a player put in a chest that they also placed go away with the chest. Undoing the rollback brings them back.
+- Rolling back the owner's changes is only possible for the owner.
+- The logs name players who were cloaked or disguised as others saw them, for example "Someone". Admins with the "Reveal person" permission see the real name. Everyone else also does not find those entries when they search for that player.
+- Cheat flags are only messages and a list. They look at the server's side, so some cheats stay unseen. Reach is only told after three times in 10 seconds, unless it is far too much.
+- Players in creative and spectator mode are not checked for speed and flying. Test those in survival.
+- Kicking and banning with Minecraft's own commands still works and is not in the history.
+- A ban for being out of lives and a ban by an admin are kept apart. The one of the admin counts first.
+
+Known limits:
+
+- Blocks that fell, such as sand, are put back where they were, but also stay where they landed.
+- When the server stops while a rollback is running, only a part of it is done. That part can be undone. When it stops while one is being undone, the rest of it stays rolled back.
+- A cheat flag can still be wrong, for example with other mods that move players.
+- Searching a radius of several hundred blocks over many days can take a while. The game goes on meanwhile.

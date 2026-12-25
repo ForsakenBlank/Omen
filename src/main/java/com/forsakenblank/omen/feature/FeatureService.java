@@ -7,6 +7,7 @@ import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.data.PlayerData;
 import com.forsakenblank.omen.identity.Quiet;
+import com.forsakenblank.omen.moderation.FreezeService;
 import com.forsakenblank.omen.permission.Levels;
 import com.forsakenblank.omen.setting.Setting;
 
@@ -154,7 +155,7 @@ public final class FeatureService {
 		return Levels.has(this.omen.permissions.levels(player.getUUID(), activation.feature()), activation.level());
 	}
 
-	/** Step 1: the panic button and lockdown. */
+	/** Step 1: the panic button, lockdown and freeze. */
 	private void requireNotStopped(ServerPlayer player) throws RefusedException {
 		if (this.omen.lockdown.isHeld()) {
 			throw new RefusedException(Text.tr("feature.held", "An admin has turned off all abilities for now."));
@@ -162,6 +163,10 @@ public final class FeatureService {
 
 		if (this.omen.lockdown.isLocked(player.getUUID()) && !this.omen.permissions.isOwner(player.getUUID())) {
 			throw new RefusedException(Text.tr("feature.locked", "You are locked down and cannot use anything in Omen."));
+		}
+
+		if (this.omen.freeze.isFrozen(player.getUUID())) {
+			throw new RefusedException(FreezeService.message());
 		}
 	}
 
@@ -298,8 +303,8 @@ public final class FeatureService {
 			case TURNED_OFF, BROKEN, PERMISSION_LOST, ERROR -> Text.tr("feature.off", "%s is off.", activation.feature().name());
 			case TIME_LIMIT -> Text.tr("feature.ran_out", "%s ran out.", activation.feature().name());
 			case USED_UP -> Text.tr("feature.used_up", "%s is used up.", activation.feature().name());
-			// Panic and lockdown send one message for everything together.
-			case REPLACED, RESPAWNED, DEATH, LOGOUT, SERVER_STOP, PANIC, LOCKDOWN -> null;
+			// Panic, lockdown and freeze send one message for everything together.
+			case REPLACED, RESPAWNED, DEATH, LOGOUT, SERVER_STOP, PANIC, LOCKDOWN, FROZEN -> null;
 		};
 
 		if (message != null) {

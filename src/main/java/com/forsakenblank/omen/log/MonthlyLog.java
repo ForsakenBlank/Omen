@@ -38,7 +38,8 @@ public final class MonthlyLog {
 		this.io.run("write to " + file, () -> append(file, line));
 	}
 
-	private static void append(Path file, String line) throws IOException {
+	/** Adds whole lines to a file, which is made when it is not there yet. */
+	static void append(Path file, String line) throws IOException {
 		Files.createDirectories(file.getParent());
 
 		try (RandomAccessFile access = new RandomAccessFile(file.toFile(), "rw")) {

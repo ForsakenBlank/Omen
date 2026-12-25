@@ -6,15 +6,19 @@ import com.forsakenblank.omen.features.homes.Home;
 import com.forsakenblank.omen.features.spectate.Away;
 import com.forsakenblank.omen.features.voidchest.PageLabel;
 import com.forsakenblank.omen.lives.OutState;
+import com.forsakenblank.omen.moderation.Mute;
 import com.forsakenblank.omen.permission.Grants;
 import com.forsakenblank.omen.setting.SettingLayer;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import org.jspecify.annotations.Nullable;
@@ -48,6 +52,10 @@ public final class PlayerData implements Savable {
 	public double heartChange;
 	/** How they were before they started watching someone, or null when they are not. */
 	public @Nullable Away away;
+	/** Why they cannot chat, or null when they can. Can be over already. */
+	public @Nullable Mute mute;
+	/** The reasons of warnings they got while they were not here. */
+	public final List<String> warnings = new ArrayList<>();
 	private final JsonFile file;
 
 	PlayerData(UUID id, JsonFile file, Problems problems) {
@@ -95,6 +103,15 @@ public final class PlayerData implements Savable {
 				this.away = Away.read(json.getAsJsonObject("away"));
 			}
 
+			// Not in files from before phase 12.
+			if (json.has("mute")) {
+				this.mute = Mute.read(json.getAsJsonObject("mute"));
+			}
+
+			if (json.has("warnings")) {
+				json.getAsJsonArray("warnings").forEach(warning -> this.warnings.add(warning.getAsString()));
+			}
+
 			json.getAsJsonObject("restore").entrySet().forEach(entry -> this.restore.put(entry.getKey(), SavedAbility.read(entry.getValue().getAsJsonObject())));
 		} catch (RuntimeException e) {
 			this.grants.clear();
@@ -110,6 +127,8 @@ public final class PlayerData implements Savable {
 			this.maxHealth = 0;
 			this.heartChange = 0;
 			this.away = null;
+			this.mute = null;
+			this.warnings.clear();
 			file.keepBroken();
 		}
 	}
@@ -155,6 +174,16 @@ public final class PlayerData implements Savable {
 
 		if (this.away != null) {
 			json.add("away", this.away.write());
+		}
+
+		if (this.mute != null) {
+			json.add("mute", this.mute.write());
+		}
+
+		if (!this.warnings.isEmpty()) {
+			JsonArray warningJson = new JsonArray();
+			this.warnings.forEach(warningJson::add);
+			json.add("warnings", warningJson);
 		}
 
 		json.addProperty("maxHealth", this.maxHealth);

@@ -1,6 +1,7 @@
 package com.forsakenblank.omen.mixin.rules;
 
 import com.forsakenblank.omen.mixin.CommandSourceStackAccessor;
+import com.forsakenblank.omen.moderation.ModerationRules;
 import com.forsakenblank.omen.rules.CommandRules;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -24,6 +25,10 @@ abstract class CommandsMixin {
 	@Inject(method = "performCommand", at = @At("HEAD"), cancellable = true)
 	private void omen$refuse(ParseResults<CommandSourceStack> command, String text, CallbackInfo callback) {
 		Component refusal = CommandRules.refusal(command);
+
+		if (refusal == null) {
+			refusal = ModerationRules.refusal(command);
+		}
 
 		if (refusal != null) {
 			((CommandSourceStackAccessor) command.getContext().getSource()).omen$getSource().sendSystemMessage(refusal);

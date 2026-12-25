@@ -21,7 +21,15 @@ import com.forsakenblank.omen.features.voidchest.VoidChests;
 import com.forsakenblank.omen.identity.IdentityService;
 import com.forsakenblank.omen.lives.LivesService;
 import com.forsakenblank.omen.log.AuditLog;
+import com.forsakenblank.omen.log.BlockLog;
 import com.forsakenblank.omen.messages.Messages;
+import com.forsakenblank.omen.moderation.AdminChat;
+import com.forsakenblank.omen.moderation.CheatFlags;
+import com.forsakenblank.omen.moderation.FreezeService;
+import com.forsakenblank.omen.moderation.Punishments;
+import com.forsakenblank.omen.moderation.blocks.BlockWatcher;
+import com.forsakenblank.omen.moderation.blocks.Inspector;
+import com.forsakenblank.omen.moderation.blocks.Rollbacks;
 import com.forsakenblank.omen.movement.MovementService;
 import com.forsakenblank.omen.net.ConsoleService;
 import com.forsakenblank.omen.net.Handshake;
@@ -60,7 +68,7 @@ public final class OmenServer {
 
 	public final MinecraftServer server;
 	public final Path folder;
-	public final IoThread io = new IoThread();
+	public final IoThread io = new IoThread("Omen IO");
 	public final Problems problems = new Problems();
 	public final SaveQueue saves = new SaveQueue();
 	public final Scheduler scheduler = new Scheduler();
@@ -102,6 +110,14 @@ public final class OmenServer {
 	public final Border border;
 	public final WorldClock clock;
 	public final CommandRules commandRules;
+	public final FreezeService freeze;
+	public final Punishments punishments;
+	public final AdminChat adminChat;
+	public final BlockLog blockLog;
+	public final BlockWatcher blocks;
+	public final Inspector inspector;
+	public final Rollbacks rollbacks;
+	public final CheatFlags flags;
 
 	private OmenServer(MinecraftServer server) {
 		this.server = server;
@@ -144,6 +160,14 @@ public final class OmenServer {
 		this.border = new Border(this);
 		this.clock = new WorldClock(this);
 		this.commandRules = new CommandRules(this);
+		this.freeze = new FreezeService(this);
+		this.punishments = new Punishments(this);
+		this.adminChat = new AdminChat(this);
+		this.blockLog = new BlockLog(this);
+		this.blocks = new BlockWatcher(this);
+		this.inspector = new Inspector(this);
+		this.rollbacks = new Rollbacks(this);
+		this.flags = new CheatFlags(this);
 		this.scheduler.every(SAVE_INTERVAL, this.saves::flush);
 		this.scheduler.every(TICKS_PER_SECOND, () -> this.server.getPlayerList().getPlayers().forEach(this.enchantments::check));
 	}
@@ -183,6 +207,7 @@ public final class OmenServer {
 		this.grace.tick();
 		this.border.tick();
 		this.clock.tick();
+		this.rollbacks.tick();
 
 		if (this.permissions.takeChanged()) {
 			for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
@@ -196,6 +221,9 @@ public final class OmenServer {
 
 		this.spectate.tick();
 		this.lives.tick();
+		// After everything that can move or push players.
+		this.freeze.tick();
+		this.flags.tick();
 		this.identity.flush();
 		// After everything that moves items.
 		this.maces.tick();
@@ -219,6 +247,9 @@ public final class OmenServer {
 		this.lives.joined(player);
 		Features.HEALTH.joined(player);
 		this.maces.joined(player);
+		// Last, because this stops what the others gave back.
+		this.freeze.appeared(player);
+		this.punishments.joined(player);
 		this.sync.accessChanged(player);
 		this.sync.activityChanged(player);
 		this.views.changed();
@@ -248,6 +279,8 @@ public final class OmenServer {
 		if (!alive) {
 			this.replays.respawned(player);
 		}
+
+		this.freeze.appeared(player);
 	}
 
 	void left(ServerPlayer player) {
@@ -258,6 +291,11 @@ public final class OmenServer {
 		this.maces.left(player);
 		this.itemLimits.left(player.getUUID());
 		this.grace.left(player);
+		this.freeze.left(player.getUUID());
+		this.adminChat.left(player.getUUID());
+		this.inspector.left(player.getUUID());
+		this.rollbacks.left(player.getUUID());
+		this.flags.left(player.getUUID());
 		this.movement.forget(player.getUUID());
 		this.homes.left(player.getUUID());
 		this.identity.changed();
@@ -277,6 +315,7 @@ public final class OmenServer {
 			this.features.left(player, true);
 		}
 
+		this.rollbacks.stopping();
 		this.maces.stopping();
 		this.grace.stopping();
 		this.border.stopping();
@@ -290,6 +329,9 @@ public final class OmenServer {
 
 	void close() {
 		this.saves.flush();
+		// Players can still change something while they are removed.
+		this.blocks.flush();
+		this.blockLog.close();
 		this.voidChests.close();
 		this.io.close();
 

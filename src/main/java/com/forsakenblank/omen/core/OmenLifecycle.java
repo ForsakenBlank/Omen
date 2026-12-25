@@ -18,7 +18,11 @@ public final class OmenLifecycle {
 		ServerLifecycleEvents.SERVER_STARTING.register(OmenServer::start);
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> with(OmenServer::stopping));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> with(OmenServer::close));
-		ServerLifecycleEvents.BEFORE_SAVE.register((server, flush, force) -> with(omen -> omen.saves.flush()));
+		ServerLifecycleEvents.BEFORE_SAVE.register((server, flush, force) -> with(omen -> {
+			omen.saves.flush();
+			omen.blocks.flush();
+			omen.blockLog.flush();
+		}));
 		ServerTickEvents.END_SERVER_TICK.register(server -> with(OmenServer::tick));
 
 		ServerPlayerEvents.JOIN.register(player -> with(omen -> omen.joined(player)));

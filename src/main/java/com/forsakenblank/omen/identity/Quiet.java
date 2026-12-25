@@ -12,6 +12,8 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Quiet {
 	private static @Nullable ServerPlayer actor;
+	/** The arrow, pearl or other projectile that moves right now. */
+	private static @Nullable Projectile flying;
 
 	private Quiet() {
 	}
@@ -24,6 +26,18 @@ public final class Quiet {
 
 		// Looking up who shot something takes a moment, so only do it when it can matter.
 		return entity instanceof Projectile projectile && IdentityService.anyoneCloaked() && projectile.getOwner() instanceof ServerPlayer shooter ? shooter : null;
+	}
+
+	/** Who is behind what happens right now, or null when it is no player. Also knows who shot the projectile that did it. */
+	public static @Nullable ServerPlayer current() {
+		return actor == null && flying != null && flying.getOwner() instanceof ServerPlayer shooter ? shooter : actor;
+	}
+
+	/** Remembers a projectile while it moves. Who shot it is only looked up when that matters. Gives what was remembered before. */
+	public static @Nullable Projectile fly(@Nullable Projectile projectile) {
+		Projectile before = flying;
+		flying = projectile;
+		return before;
 	}
 
 	/** From now on, everything that happens is because of this player. Gives what has to be handed to {@link #leave}. */

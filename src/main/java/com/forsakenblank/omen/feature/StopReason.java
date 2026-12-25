@@ -18,6 +18,8 @@ public enum StopReason {
 	SERVER_STOP(false),
 	PANIC(false),
 	LOCKDOWN(false),
+	/** An admin froze the player. */
+	FROZEN(false),
 	PERMISSION_LOST(false),
 	/** The feature had a bug. */
 	ERROR(false);

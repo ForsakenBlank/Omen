@@ -146,9 +146,9 @@ public final class LockdownService implements Savable {
 		this.file.save(json);
 	}
 
-	/** Who is locked down, by whom and since when. */
+	/** Who is locked down or frozen, by whom and since when. */
 	public record Lock(String name, String by, Instant since) {
-		JsonObject write() {
+		public JsonObject write() {
 			JsonObject json = new JsonObject();
 			json.addProperty("name", this.name);
 			json.addProperty("by", this.by);
@@ -156,7 +156,7 @@ public final class LockdownService implements Savable {
 			return json;
 		}
 
-		static Lock read(JsonObject json) {
+		public static Lock read(JsonObject json) {
 			return new Lock(json.get("name").getAsString(), json.get("by").getAsString(), Instant.parse(json.get("since").getAsString()));
 		}
 	}

@@ -13,11 +13,15 @@ import java.util.concurrent.TimeUnit;
 public final class IoThread {
 	private static final int CLOSE_SECONDS = 30;
 
-	private final ExecutorService executor = Executors.newSingleThreadExecutor(task -> {
-		Thread thread = new Thread(task, "Omen IO");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private final ExecutorService executor;
+
+	public IoThread(String name) {
+		this.executor = Executors.newSingleThreadExecutor(task -> {
+			Thread thread = new Thread(task, name);
+			thread.setDaemon(true);
+			return thread;
+		});
+	}
 
 	public void run(String what, Task task) {
 		this.executor.execute(() -> {

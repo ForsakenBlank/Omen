@@ -128,6 +128,26 @@ public final class PlayerPage extends ViewPage<View.Players> {
 				.button(toggle, Toggle.WIDTH));
 		}
 
+		if (ClientState.has(AdminTool.FREEZE.node())) {
+			boolean frozen = player.frozen().isPresent();
+			Toggle toggle = new Toggle(AdminTool.FREEZE.displayName(), () -> frozen, on -> Console.run("/omen freeze " + argument + (on ? "" : " off")));
+			toggle.active = !player.owner();
+			all.add(new EntryRow(AdminTool.FREEZE.icon(), Text.tr("ui.player.freeze", "Freeze"),
+				player.frozen().map(PageTexts::describeFrozen).orElseGet(AdminTool.FREEZE::description))
+				.button(toggle, Toggle.WIDTH));
+		}
+
+		if (ClientState.has(AdminTool.PUNISH.node())) {
+			EntryRow row = new EntryRow(AdminTool.PUNISH.icon(), AdminTool.PUNISH.displayName(), AdminTool.PUNISH.description())
+				.button(new UiButton(Text.tr("ui.punish.history", "History"), () -> Actions.open(new PunishmentsPage(argument))));
+
+			if (!player.owner()) {
+				row.button(new UiButton(Text.tr("ui.punish.open", "Punish..."), () -> UiScreen.show(new PunishPopup(PunishPopup.Kind.WARN, argument))).look(UiButton.Look.DANGER));
+			}
+
+			all.add(row);
+		}
+
 		if (ClientState.has(AdminTool.ROLES.node())) {
 			all.add(new Heading(Text.tr("ui.player.roles", "Roles")));
 			view.roles().stream().filter(role -> !role.id().equals(Role.DEFAULT)).forEach(role -> {
