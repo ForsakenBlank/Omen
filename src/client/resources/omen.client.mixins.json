@@ -3,8 +3,10 @@
 	"package": "com.forsakenblank.omen.client.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"keys.KeyMappingMixin",
 		"movement.LocalPlayerMixin",
 		"movement.PlayerMixin",
+		"scale.MinecraftMixin",
 		"xsense.EntityRendererMixin",
 		"xsense.MinecraftMixin"
 	],

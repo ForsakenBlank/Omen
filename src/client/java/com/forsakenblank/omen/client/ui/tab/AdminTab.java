@@ -37,12 +37,14 @@ public final class AdminTab extends ListTab {
 				return new EntryRow(tool.icon(), tool.displayName(), tool.description())
 					.on(() -> ClientState.access().seesHidden())
 					.button(new Toggle(tool.displayName(), () -> ClientState.access().seesHidden(), on -> Console.run("/omen seehidden " + (on ? "on" : "off"))), Toggle.WIDTH)
+					.button(starButton(new PinTarget.OfTool(tool.id())))
 					.button(pinButton(new PinTarget.OfTool(tool.id())));
 			}
 
 			UiButton open = new UiButton(Text.tr("ui.open", "Open"), () -> Actions.openTool(tool));
 			return new EntryRow(tool.icon(), tool.displayName(), tool.description())
 				.button(tool == AdminTool.PANIC ? open.look(UiButton.Look.DANGER) : open)
+				.button(starButton(new PinTarget.OfTool(tool.id())))
 				.button(pinButton(new PinTarget.OfTool(tool.id())));
 		}).toList();
 	}

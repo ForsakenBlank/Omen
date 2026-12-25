@@ -55,6 +55,8 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 	private Component whose = Component.empty();
 	/** Shows the values of the player who looks at it instead of those of the server. */
 	private boolean own;
+	/** What to scroll to, or null. */
+	private @Nullable Setting<?> wanted;
 
 	public SettingsPage(SettingPage page) {
 		super(page.name(), PinTarget.OfPage.iconOf(page), View.Settings.class);
@@ -229,6 +231,12 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 		return row;
 	}
 
+	/** Scrolls to a setting and marks it for a moment, as soon as the server has sent the values. */
+	public void reveal(Setting<?> setting) {
+		this.wanted = setting;
+		this.arrange();
+	}
+
 	private void resetPage() {
 		Actions.confirm(this.resetButton.getMessage(),
 			Text.tr("ui.settings.ask_page", "Put every setting of %s back to its default?", this.page.name()),
@@ -278,5 +286,19 @@ public final class SettingsPage extends ViewPage<View.Settings> {
 	@Override
 	protected void arrangeBody(Area area) {
 		put(this.rows, area);
+
+		// The values can make rows higher, so not before they are there.
+		if (this.wanted == null || this.view() == null) {
+			return;
+		}
+
+		for (SettingRow<?> row : this.settingRows) {
+			if (row.setting() == this.wanted) {
+				row.mark();
+				this.rows.reveal(row);
+			}
+		}
+
+		this.wanted = null;
 	}
 }

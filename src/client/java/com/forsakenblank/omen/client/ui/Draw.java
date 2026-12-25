@@ -16,6 +16,8 @@ public final class Draw {
 	public static final int TEXT_HEIGHT = 8;
 	public static final int LINE_HEIGHT = 10;
 	public static final int ICON_SIZE = 16;
+	/** The mark of a favourite. */
+	public static final String STAR = "\u2605";
 	/** A mouse position that is over nothing, for things that are covered. */
 	public static final int NO_MOUSE = -100_000;
 

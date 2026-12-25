@@ -86,7 +86,7 @@ public final class Preview {
 			}
 		}
 
-		ServerPlayNetworking.send(viewer, new PreviewPayload(name, new AccessPayload(owner, features, nodes, false), pages));
+		ServerPlayNetworking.send(viewer, new PreviewPayload(name, new AccessPayload(owner, features, nodes, false, List.of()), pages));
 	}
 
 	private static <T> String text(Setting<T> setting, Values values) {

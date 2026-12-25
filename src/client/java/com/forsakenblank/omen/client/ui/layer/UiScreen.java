@@ -65,6 +65,17 @@ public abstract class UiScreen extends Screen {
 		}
 	}
 
+	/** Closes everything that lies on top of the screen itself. */
+	protected final void closePopups() {
+		if (this.hasPopups()) {
+			close(this.layers.get(1));
+		}
+	}
+
+	protected final boolean hasPopups() {
+		return this.layers.size() > 1;
+	}
+
 	static void closeMenus() {
 		UiScreen screen = current();
 

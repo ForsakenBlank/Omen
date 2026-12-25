@@ -20,7 +20,7 @@ import net.minecraft.world.item.Items;
 
 import org.jspecify.annotations.Nullable;
 
-/** What a pin does. Kept by ID, so that a pin survives when this version or server does not know what it is for. */
+/** What a pin or a key does. Kept by ID, so that it survives when this version or server does not know what it is for. */
 public sealed interface PinTarget {
 	/** The name when the player did not give the pin one. */
 	Component name();
@@ -235,6 +235,82 @@ public sealed interface PinTarget {
 		}
 	}
 
+	/** A macro of this player, see {@link ClientData#MACROS}. */
+	record OfMacro(String id) implements PinTarget {
+		public @Nullable Macro macro() {
+			return ClientData.macro(this.id);
+		}
+
+		@Override
+		public Component name() {
+			Macro macro = this.macro();
+			return macro == null ? Text.tr("ui.kind.macro", "Macro") : macro.displayName();
+		}
+
+		@Override
+		public Item icon() {
+			Macro macro = this.macro();
+			return macro == null ? Items.BARRIER : macro.displayIcon();
+		}
+
+		@Override
+		public Component kind() {
+			return Text.tr("ui.kind.macro", "Macro");
+		}
+
+		@Override
+		public boolean available() {
+			return this.macro() != null;
+		}
+
+		@Override
+		public int order() {
+			return 3;
+		}
+
+		@Override
+		public JsonObject write() {
+			JsonObject json = typed("macro");
+			json.addProperty("id", this.id);
+			return json;
+		}
+	}
+
+	/** Only for pins on Home. */
+	record OfFolder(Folder folder) implements PinTarget {
+		@Override
+		public Component name() {
+			return Text.tr("ui.kind.folder", "Folder");
+		}
+
+		@Override
+		public Item icon() {
+			return Items.CHEST;
+		}
+
+		@Override
+		public Component kind() {
+			return Text.tr("ui.kind.folder", "Folder");
+		}
+
+		@Override
+		public boolean available() {
+			return true;
+		}
+
+		@Override
+		public int order() {
+			return -1;
+		}
+
+		@Override
+		public JsonObject write() {
+			JsonObject json = typed("folder");
+			json.add("pins", Layout.writePins(this.folder.pins));
+			return json;
+		}
+	}
+
 	private static JsonObject typed(String type) {
 		JsonObject json = new JsonObject();
 		json.addProperty("type", type);
@@ -248,6 +324,12 @@ public sealed interface PinTarget {
 			case "command" -> new OfCommand(json.get("command").getAsString());
 			case "page" -> new OfPage(json.get("id").getAsString());
 			case "admin" -> new OfTool(json.get("id").getAsString());
+			case "macro" -> new OfMacro(json.get("id").getAsString());
+			case "folder" -> {
+				Folder folder = new Folder();
+				folder.pins.addAll(Layout.readPins(json.getAsJsonArray("pins")));
+				yield new OfFolder(folder);
+			}
 			default -> throw new IllegalArgumentException("Unknown kind of pin " + type);
 		};
 	}

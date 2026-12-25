@@ -2,10 +2,14 @@ package com.forsakenblank.omen.client.ui;
 
 import com.forsakenblank.omen.Omen;
 import com.forsakenblank.omen.client.OmenKeys;
+import com.forsakenblank.omen.client.console.MacroRunner;
 import com.forsakenblank.omen.client.state.ClientState;
 import com.forsakenblank.omen.client.ui.home.HomeTab;
 import com.forsakenblank.omen.client.ui.layer.Layer;
 import com.forsakenblank.omen.client.ui.layer.UiScreen;
+import com.forsakenblank.omen.client.ui.page.InterfacePage;
+import com.forsakenblank.omen.client.ui.search.SearchBar;
+import com.forsakenblank.omen.client.ui.search.SearchPopup;
 import com.forsakenblank.omen.client.ui.tab.AdminTab;
 import com.forsakenblank.omen.client.ui.tab.ConsoleTab;
 import com.forsakenblank.omen.client.ui.tab.FeatureTab;
@@ -20,6 +24,8 @@ import com.forsakenblank.omen.net.PreviewPayload;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -28,20 +34,41 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 
 import org.jspecify.annotations.Nullable;
 
 /** The main screen, with tabs on the left. */
 public final class OmenScreen extends UiScreen {
 	private final Frame frame = new Frame();
+	private @Nullable Tab first;
 
 	public OmenScreen() {
 		super(Text.plain("Omen"));
 	}
 
+	/** Opens with this page on top of Home. */
+	public static OmenScreen at(Tab page) {
+		OmenScreen screen = new OmenScreen();
+		screen.first = page;
+		return screen;
+	}
+
 	@Override
 	protected Layer createBase() {
 		return this.frame;
+	}
+
+	@Override
+	protected void init() {
+		super.init();
+
+		if (this.first != null) {
+			this.open(this.first);
+			this.first = null;
+		}
 	}
 
 	/** Goes to the Home tab. */
@@ -54,9 +81,34 @@ public final class OmenScreen extends UiScreen {
 		this.frame.show(this.frame.console);
 	}
 
-	/** Opens a page on top of what is shown now. Escape goes back. */
+	/** Goes to one of the tabs. */
+	public void show(Tab tab) {
+		this.frame.show(tab);
+	}
+
+	/** Opens a page on top of what is shown now, and closes popups. Escape goes back. */
 	public void open(Tab page) {
+		this.closePopups();
 		this.frame.open(page);
+	}
+
+	/** Closes every popup and menu. */
+	public void leavePopups() {
+		this.closePopups();
+	}
+
+	/** Shows everything again, after something that belongs to the player's own game changed. */
+	public void refresh() {
+		this.frame.refresh();
+	}
+
+	/** Finds anything. Works on top of whatever is open, which only closes when something was picked. */
+	private void search() {
+		if (this.top() instanceof SearchPopup) {
+			return;
+		}
+
+		show(new SearchPopup(this, this.frame.tabs.stream().filter(Tab::visible).toList()));
 	}
 
 	/** Goes back from a page to where it was opened. */
@@ -85,16 +137,32 @@ public final class OmenScreen extends UiScreen {
 	}
 
 	@Override
+	public void added() {
+		super.added();
+		UiScale.enter();
+	}
+
+	@Override
 	public void removed() {
 		this.frame.leave();
 		ClientState.endPreview();
 		super.removed();
+		UiScale.leave();
 	}
 
 	/** The key that opens this also closes it, unless the player is typing. */
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+		if (event.key() == InputConstants.KEY_F && event.hasControlDownWithQuirk() && !this.top().takesAllKeys()) {
+			this.search();
+			return true;
+		}
+
 		if (super.keyPressed(event)) {
+			return true;
+		}
+
+		if (this.top().typingIn() == null && OmenKeys.stopMacros().matches(event) && MacroRunner.stopAll()) {
 			return true;
 		}
 
@@ -107,7 +175,7 @@ public final class OmenScreen extends UiScreen {
 	}
 
 	/** The window with the tabs. */
-	private static final class Frame extends Layer {
+	private final class Frame extends Layer {
 		private static final int MAX_WIDTH = 760;
 		private static final int MAX_HEIGHT = 480;
 		private static final int MARGIN = 8;
@@ -129,6 +197,9 @@ public final class OmenScreen extends UiScreen {
 		private final List<Tab> trail = new ArrayList<>();
 		private final UiButton backButton = new UiButton(Text.plain("<"), this::back).hint(Text.tr("ui.back", "Back"));
 		private final UiButton exitPreview = new UiButton(Text.tr("ui.preview.exit", "Exit preview"), Frame::endPreview).look(UiButton.Look.PRIMARY);
+		private final SearchBar searchBar = new SearchBar(OmenScreen.this::search);
+		/** Under the tabs, because it is about the player's own game and not about the server. */
+		private final InterfaceButton interfaceButton = new InterfaceButton();
 		private Area banner = Area.NOTHING;
 		private Tab current = this.home;
 		private Area window = Area.NOTHING;
@@ -139,6 +210,8 @@ public final class OmenScreen extends UiScreen {
 			this.add(this.current);
 			this.current.buttons().forEach(this::add);
 			this.add(this.exitPreview);
+			this.add(this.searchBar);
+			this.add(this.interfaceButton);
 		}
 
 		/** Back to the player's own screen. */
@@ -255,6 +328,7 @@ public final class OmenScreen extends UiScreen {
 			boolean preview = ClientState.previewing();
 			this.window = Area.centred(width, preview ? height - BANNER_HEIGHT : height, MAX_WIDTH, MAX_HEIGHT, MARGIN);
 			this.exitPreview.visible = preview;
+			this.interfaceButton.visible = !preview;
 			this.banner = Area.NOTHING;
 
 			if (preview) {
@@ -274,6 +348,8 @@ public final class OmenScreen extends UiScreen {
 				y += TAB_HEIGHT + 1;
 			}
 
+			Group.put(this.interfaceButton, this.window.x() + 1, Math.max(y, this.window.bottom() - TAB_HEIGHT - 3), tabsWidth - 2, TAB_HEIGHT);
+			this.interfaceButton.setTooltip(this.wide ? null : Tooltip.create(this.interfaceButton.getMessage()));
 			int x = this.window.right() - 3;
 			List<UiButton> buttons = this.current.buttons();
 
@@ -291,7 +367,16 @@ public final class OmenScreen extends UiScreen {
 				x -= 3;
 			}
 
+			int searchWidth = this.searchWidth(x);
+			Group.put(this.searchBar, x - searchWidth, this.window.y() + 3, searchWidth, UiButton.HEIGHT);
 			Group.put(this.current, this.window.cutTop(HEADER_HEIGHT).cutLeft(tabsWidth).inset(PADDING));
+		}
+
+		/** What is left next to the title, or only the icon when that is too little. */
+		private int searchWidth(int right) {
+			int title = Draw.font().width(this.current.name()) + (this.trail.isEmpty() ? 0 : this.backButton.preferredWidth() + 5);
+			int room = right - this.titleX() - title - 10;
+			return room < SearchBar.MIN_WIDTH || !ClientState.connected() ? SearchBar.NARROW : Math.min(room, SearchBar.MAX_WIDTH);
 		}
 
 		private int titleX() {
@@ -318,7 +403,7 @@ public final class OmenScreen extends UiScreen {
 
 			int textY = this.window.y() + 7;
 			int titleX = this.titleX() + (this.trail.isEmpty() ? 0 : this.backButton.getWidth() + 5);
-			int titleEnd = this.current.buttons().stream().filter(button -> button.visible).mapToInt(UiButton::getX).min().orElse(this.window.right()) - 6;
+			int titleEnd = this.searchBar.getX() - 6;
 
 			if (this.wide) {
 				graphics.drawString(Draw.font(), "Omen", this.window.x() + 8, textY, Theme.accent());
@@ -333,28 +418,26 @@ public final class OmenScreen extends UiScreen {
 			}
 		}
 
-		private final class TabButton extends AbstractButton {
-			private final Tab tab;
+		/** One of the things on the left side. */
+		private abstract class SideButton extends AbstractButton {
+			private final Item icon;
 
-			private TabButton(Tab tab) {
-				super(0, 0, 0, 0, tab.name());
-				this.tab = tab;
+			private SideButton(Component name, Item icon) {
+				super(0, 0, 0, 0, name);
+				this.icon = icon;
 			}
 
-			/** The tab that opens chooses what gets the keyboard. */
+			protected abstract boolean selected();
+
+			/** What opens chooses what gets the keyboard. */
 			@Override
 			public boolean shouldTakeFocusAfterInteraction() {
 				return false;
 			}
 
 			@Override
-			public void onPress(InputWithModifiers input) {
-				Frame.this.show(this.tab);
-			}
-
-			@Override
 			protected void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-				boolean selected = Frame.this.root() == this.tab;
+				boolean selected = this.selected();
 
 				if (selected || this.isHovered()) {
 					graphics.fill(this.getX(), this.getY(), this.getRight(), this.getBottom(), selected ? Theme.accentSoft() : Theme.hover());
@@ -368,7 +451,7 @@ public final class OmenScreen extends UiScreen {
 					graphics.renderOutline(this.getX(), this.getY(), this.getWidth(), this.getHeight(), Theme.text());
 				}
 
-				Draw.icon(graphics, this.tab.icon(), this.getX() + (Frame.this.wide ? 6 : 3), this.getY() + 2);
+				Draw.icon(graphics, this.icon, this.getX() + (Frame.this.wide ? 6 : 3), this.getY() + 2);
 
 				if (Frame.this.wide) {
 					Draw.text(graphics, this.getMessage(), this.getX() + 27, this.getY() + 6, this.getWidth() - 29, selected ? Theme.text() : Theme.textMuted());
@@ -379,6 +462,48 @@ public final class OmenScreen extends UiScreen {
 			protected void updateWidgetNarration(NarrationElementOutput output) {
 				this.defaultButtonNarrationText(output);
 			}
+		}
+
+		private final class TabButton extends SideButton {
+			private final Tab tab;
+
+			private TabButton(Tab tab) {
+				super(tab.name(), tab.icon());
+				this.tab = tab;
+			}
+
+			@Override
+			protected boolean selected() {
+				return Frame.this.root() == this.tab && !Frame.this.showsInterface();
+			}
+
+			@Override
+			public void onPress(InputWithModifiers input) {
+				Frame.this.show(this.tab);
+			}
+		}
+
+		private final class InterfaceButton extends SideButton {
+			private InterfaceButton() {
+				super(InterfacePage.title(), Items.PAINTING);
+			}
+
+			@Override
+			protected boolean selected() {
+				return Frame.this.showsInterface();
+			}
+
+			@Override
+			public void onPress(InputWithModifiers input) {
+				if (!Frame.this.showsInterface()) {
+					Frame.this.open(new InterfacePage());
+				}
+			}
+		}
+
+		/** If the player is on the page about their own game, or on one that was opened from there. */
+		private boolean showsInterface() {
+			return this.current instanceof InterfacePage || this.trail.stream().anyMatch(InterfacePage.class::isInstance);
 		}
 	}
 }

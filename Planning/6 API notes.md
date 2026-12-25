@@ -250,7 +250,7 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - A tab with a command line overrides `showsConsole`, `fill` and `consoleFocus`.
 - `Console.run(command)` runs a command and shows the answer in the console. Commands that answer later, such as after reading a file, wrap the answer in `omen.console.later(...)`.
 - Console commands arrive as `RunPayload` and not as a chat packet. Anything that blocks commands, such as freeze (phase 12) or switching commands off (phase 11), must hook `Commands#performCommand` and not the chat packet.
-- `UsePayload` is for keys (UI-09), because its answers go to chat and the action bar.
+- `UsePayload` is what keys (UI-09) use, because its answers go to chat and the action bar.
 - `ClientState.status(feature)` has what is on, the time left, the cooldown and the charges. `ClientState.access(id)` and `has(node)` tell what the player may do.
 - `FeatureOption` types are asked for suggestions on the client in the UI, and on the server in commands.
 - `ClientData` is `client.json`. Call `ClientData.changed()` after changing it.
@@ -367,3 +367,24 @@ For later phases:
 - `storage/BlockData` copies what is stored in a block.
 - `omen.teams.areTogether(one, two)` tells if two players are in the same team.
 - `IdentityService#colour` and `teamTag` have the colour and team of a name. Every message gets them in `SpokenNames`, once.
+
+## Interface extras (phase 15)
+
+- `KeyMapping#click(Key)` is called for every key and mouse button that is pressed during the game, again and again while a key is held, and right after `KeyMapping#set(key, true)`. A screen that is opened from there gets the same key typed in its text field, so wait for the next tick.
+- `InputConstants.getKey(name)` and `Key#getName` save and read a key. `KeyBindingHelper.getBoundKeyOf(mapping)` gives the key of a mapping.
+- `Minecraft#setScreen` calls `removed()` of the old screen, then `added()` of the new one, and only then `init` with the size of the window. So the GUI scale can be changed in those two with `Window#setGuiScale`. `Minecraft#resizeDisplay` sets it again when the window changes. `Window#calculateScale` never lets a screen get smaller than 320 by 240.
+- `GuiGraphics#pose()` is a `Matrix3x2fStack` with `pushMatrix`, `translate(x, y)` and `scale(factor)`. Items and text follow it.
+- `ClientSendMessageEvents.COMMAND` hears of commands from chat, and also of those that go through `connection.sendCommand`.
+- A record component cannot be called `wait`, `notify`, `hashCode` or anything else that `Object` has without arguments.
+- To compile locally without Carpet: a copy of the project without the two Carpet lines in `build.gradle` and with an empty `CarpetBots`.
+
+For later phases:
+
+- `ClientData` has layouts, macros, keys, stars, theme and HUD places. When `client.json` changes, add a step to its list of upgrades. `PinTarget` is what pins, keys and stars do, and a new kind needs a line in `Actions.run`, `KeyBinds.run`, `PinBoard.runLabel` and `PinTarget.read`.
+- `Actions.run(target)` does what a pin does. `Quick.used(target)` puts something in the strip on Home. `Console.run` finds out by itself when a command uses a feature.
+- A new part of the game screen is a `HudPart` with its first place and a `HudPanel` that draws from 0, 0. `HudParts` puts both together, and the HUD editor has it by itself.
+- Colours that should follow the transparency go through `Theme.glass`.
+- A new page that belongs in the search bar goes in `SearchPopup`. Features, admin tools and settings are found by themselves.
+- `SettingsPage.reveal(setting)` scrolls to a setting. `Actions.openSetting` opens the page with it.
+- `Layer#takesAllKeys` keeps keys such as `Ctrl + F` from doing anything while a popup waits for a key.
+- `Form.empty`, `ScrollPanel.reveal`, `Slider.follow` and `Dropdown.follow` are for popups that change while they are open.

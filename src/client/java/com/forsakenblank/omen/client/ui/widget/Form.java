@@ -30,6 +30,12 @@ public class Form extends ScrollPanel {
 		return widget;
 	}
 
+	/** Takes everything out, to fill it again. */
+	public void empty() {
+		this.clear();
+		this.rows.clear();
+	}
+
 	@Override
 	protected int arrangeContent(int width) {
 		int labelWidth = width * 2 / 5;

@@ -2,6 +2,7 @@ package com.forsakenblank.omen.client.ui.console;
 
 import com.forsakenblank.omen.client.OmenKeys;
 import com.forsakenblank.omen.client.state.ClientData;
+import com.forsakenblank.omen.client.state.HudPart;
 import com.forsakenblank.omen.client.state.Side;
 import com.forsakenblank.omen.client.ui.Area;
 import com.forsakenblank.omen.client.ui.Theme;
@@ -37,8 +38,8 @@ final class MiniConsolePopup extends Popup {
 		}));
 
 		Component hud = Text.tr("ui.mini.hud", "On the game screen");
-		this.form.row(hud, new Toggle(hud, () -> ClientData.consoleOnHud, value -> {
-			ClientData.consoleOnHud = value;
+		this.form.row(hud, new Toggle(hud, () -> ClientData.hud(HudPart.CONSOLE).shown, value -> {
+			ClientData.hud(HudPart.CONSOLE).shown = value;
 			this.changed();
 		}));
 

@@ -1,6 +1,6 @@
 package com.forsakenblank.omen.client.ui.home;
 
-import com.forsakenblank.omen.client.state.ClientData;
+import com.forsakenblank.omen.client.state.Cell;
 import com.forsakenblank.omen.client.state.Pin;
 import com.forsakenblank.omen.client.state.PinTarget;
 
@@ -11,7 +11,6 @@ public final class Pins {
 
 	/** Puts something in the first free place on Home. */
 	public static void add(PinTarget target) {
-		ClientData.PINS.add(new Pin(target, HomeLayout.firstFree()));
-		ClientData.changed();
+		PinGrid.HOME.add(new Pin(target, new Cell(0, 0)));
 	}
 }

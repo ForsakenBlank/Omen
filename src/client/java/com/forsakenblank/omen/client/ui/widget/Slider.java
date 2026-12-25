@@ -6,6 +6,7 @@ import com.forsakenblank.omen.client.ui.Theme;
 import com.forsakenblank.omen.core.Text;
 
 import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -17,6 +18,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 
+import org.jspecify.annotations.Nullable;
+
 /** Picks a whole number by dragging. The arrow keys work too. */
 public class Slider extends AbstractWidget {
 	private static final int KNOB_WIDTH = 5;
@@ -25,6 +28,7 @@ public class Slider extends AbstractWidget {
 	private final int min;
 	private final int max;
 	private final IntConsumer onChange;
+	private @Nullable IntSupplier source;
 	private int value;
 
 	public Slider(Component label, int min, int max, int value, IntConsumer onChange) {
@@ -35,10 +39,20 @@ public class Slider extends AbstractWidget {
 		this.onChange = onChange;
 	}
 
+	/** Always shows this value, instead of what was picked last. */
+	public Slider follow(IntSupplier source) {
+		this.source = source;
+		return this;
+	}
+
+	private int value() {
+		return this.source == null ? this.value : Mth.clamp(this.source.getAsInt(), this.min, this.max);
+	}
+
 	private void set(int value) {
 		int allowed = Mth.clamp(value, this.min, this.max);
 
-		if (allowed != this.value) {
+		if (allowed != this.value()) {
 			this.value = allowed;
 			this.onChange.accept(allowed);
 		}
@@ -66,7 +80,7 @@ public class Slider extends AbstractWidget {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		if (event.isLeft() || event.isRight()) {
-			this.set(this.value + (event.isRight() ? 1 : -1));
+			this.set(this.value() + (event.isRight() ? 1 : -1));
 			return true;
 		}
 
@@ -76,18 +90,18 @@ public class Slider extends AbstractWidget {
 	@Override
 	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
 		int middle = this.getY() + this.getHeight() / 2;
-		int knobX = this.getX() + this.trackWidth() * (this.value - this.min) / Math.max(1, this.max - this.min);
+		int knobX = this.getX() + this.trackWidth() * (this.value() - this.min) / Math.max(1, this.max - this.min);
 		graphics.fill(this.getX(), middle - 1, this.getX() + this.trackWidth() + KNOB_WIDTH, middle + 1, Theme.line());
 		graphics.fill(this.getX(), middle - 1, knobX, middle + 1, Theme.accent());
 		Area knob = new Area(knobX, middle - 5, KNOB_WIDTH, 10);
 		Draw.box(graphics, knob, Theme.accent(), this.isHoveredOrFocused() ? Theme.text() : Theme.accent());
-		Draw.rightText(graphics, Text.plain(String.valueOf(this.value)), this.getRight(), middle - Draw.TEXT_HEIGHT / 2, VALUE_WIDTH, Theme.text());
+		Draw.rightText(graphics, Text.plain(String.valueOf(this.value())), this.getRight(), middle - Draw.TEXT_HEIGHT / 2, VALUE_WIDTH, Theme.text());
 		this.handleCursor(graphics);
 	}
 
 	@Override
 	protected MutableComponent createNarrationMessage() {
-		return Component.empty().append(this.getMessage()).append(": " + this.value);
+		return Component.empty().append(this.getMessage()).append(": " + this.value());
 	}
 
 	@Override

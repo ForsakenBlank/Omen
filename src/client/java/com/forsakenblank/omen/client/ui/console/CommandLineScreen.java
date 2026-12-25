@@ -42,7 +42,7 @@ public final class CommandLineScreen extends UiScreen {
 
 		@Override
 		protected void arrange(int width, int height) {
-			Group.put(this.console, HudConsole.area(width, height));
+			Group.put(this.console, HudConsole.typingArea(width, height));
 		}
 
 		@Override

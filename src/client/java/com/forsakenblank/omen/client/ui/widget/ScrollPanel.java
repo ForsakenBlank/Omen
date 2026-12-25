@@ -104,6 +104,16 @@ public abstract class ScrollPanel extends Group {
 		this.moveChildren();
 	}
 
+	/** Scrolls until this widget can be seen. */
+	public final void reveal(AbstractWidget widget) {
+		Area place = this.places.get(widget);
+
+		if (place != null) {
+			this.scroller.reveal(place.y(), place.bottom());
+			this.moveChildren();
+		}
+	}
+
 	@Override
 	public void setFocused(@Nullable GuiEventListener listener) {
 		super.setFocused(listener);

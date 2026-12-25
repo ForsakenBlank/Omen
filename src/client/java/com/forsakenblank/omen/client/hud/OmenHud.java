@@ -1,7 +1,7 @@
 package com.forsakenblank.omen.client.hud;
 
 import com.forsakenblank.omen.Omen;
-import com.forsakenblank.omen.client.state.ClientData;
+import com.forsakenblank.omen.client.state.HudPart;
 import com.forsakenblank.omen.client.ui.layer.UiScreen;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
@@ -23,15 +23,23 @@ public final class OmenHud {
 
 	public static void register() {
 		// Before chat, so that chat stays readable.
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, WATCHED, whenVisible((graphics, delta) -> WatchedHud.draw(graphics)));
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, STRIP, whenVisible((graphics, delta) -> HudStrip.draw(graphics)));
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, TRACKER, whenVisible(TrackerArrow::draw));
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, CONSOLE, whenVisible((graphics, delta) -> {
-			// The debug screen uses the same corner.
-			if (ClientData.consoleOnHud && !Minecraft.getInstance().getDebugOverlay().showDebugScreen()) {
-				HudConsole.draw(graphics);
+		add(WATCHED, (graphics, delta) -> WatchedHud.draw(graphics));
+		add(STRIP, (graphics, delta) -> {
+			HudParts.draw(graphics, HudPart.COOLDOWNS);
+			HudParts.draw(graphics, HudPart.ACTIVE);
+		});
+		add(TRACKER, TrackerArrow::draw);
+		add(CONSOLE, (graphics, delta) -> {
+			// The debug screen of Minecraft uses the same places.
+			if (!Minecraft.getInstance().getDebugOverlay().showDebugScreen()) {
+				HudParts.draw(graphics, HudPart.DEBUG);
+				HudParts.draw(graphics, HudPart.CONSOLE);
 			}
-		}));
+		});
+	}
+
+	private static void add(Identifier id, HudElement element) {
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id, whenVisible(element));
 	}
 
 	/** Hidden with F1, and behind the screens of Omen itself. */

@@ -2,6 +2,8 @@ package com.forsakenblank.omen.client.console;
 
 import com.forsakenblank.omen.client.state.ClientData;
 import com.forsakenblank.omen.client.state.ClientState;
+import com.forsakenblank.omen.client.state.HudPart;
+import com.forsakenblank.omen.client.state.Quick;
 import com.forsakenblank.omen.client.ui.layer.UiScreen;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.net.ConsolePayload;
@@ -10,6 +12,7 @@ import com.forsakenblank.omen.net.RunPayload;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 import com.mojang.brigadier.CommandDispatcher;
@@ -37,6 +40,8 @@ public final class Console {
 
 	public static void register() {
 		ClientReceiveMessageEvents.ALLOW_GAME.register(Console::received);
+		// Commands that were typed in chat.
+		ClientSendMessageEvents.COMMAND.register(Quick::sent);
 		ClientPlayNetworking.registerGlobalReceiver(ConsolePayload.TYPE, (payload, context) -> {
 			answerUntil = payload.start() ? Util.getMillis() + ANSWER_TIME : 0;
 			// Not everything that is answered here was a command, such as importing a file.
@@ -84,8 +89,11 @@ public final class Console {
 
 		if (problem != null) {
 			answer(ConsoleLog.Kind.PROBLEM, Text.bad(problem));
+			sayInGame(Text.bad(problem));
 			return;
 		}
+
+		Quick.sent(command);
 
 		if (ClientState.connected() && command.length() <= RunPayload.MAX_LENGTH && !isClientCommand(command)
 			&& !SignableCommand.hasSignableArguments(connection.getCommands().parse(command, connection.getSuggestionsProvider()))) {
@@ -94,6 +102,15 @@ public final class Console {
 			// Chat messages have to be signed, which only Minecraft's own way of sending commands does.
 			guessUntil = Util.getMillis() + GUESS_TIME;
 			connection.sendCommand(command);
+		}
+	}
+
+	/** For keys and macros. What is wrong with their commands would be seen nowhere without a console. */
+	private static void sayInGame(Component message) {
+		Minecraft minecraft = Minecraft.getInstance();
+
+		if (minecraft.screen == null && !ClientData.hud(HudPart.CONSOLE).shown && minecraft.player != null) {
+			minecraft.player.displayClientMessage(message, false);
 		}
 	}
 
@@ -116,7 +133,7 @@ public final class Console {
 			screen.notice(message);
 		}
 
-		if (actionBar || !certain || screen == null && !ClientData.consoleOnHud) {
+		if (actionBar || !certain || screen == null && !ClientData.hud(HudPart.CONSOLE).shown) {
 			return true;
 		}
 

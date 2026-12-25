@@ -93,7 +93,7 @@ public final class FeatureTab extends ListTab {
 			row.button(new UiButton(Text.tr("ui.settings", "Settings"), () -> Actions.openPage(feature.page())));
 		}
 
-		return row.button(pinButton(PinTarget.OfFeature.of(feature)));
+		return row.button(starButton(PinTarget.OfFeature.of(feature))).button(pinButton(PinTarget.OfFeature.of(feature)));
 	}
 
 	/** How it is doing right now, or null when there is nothing to say. */

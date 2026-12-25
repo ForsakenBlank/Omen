@@ -1,6 +1,9 @@
 package com.forsakenblank.omen.client.ui.home;
 
+import com.forsakenblank.omen.client.console.MacroRunner;
+import com.forsakenblank.omen.client.state.ClientData;
 import com.forsakenblank.omen.client.state.ClientState;
+import com.forsakenblank.omen.client.state.KeyBind;
 import com.forsakenblank.omen.client.state.Pin;
 import com.forsakenblank.omen.client.state.PinTarget;
 import com.forsakenblank.omen.client.ui.Actions;
@@ -29,6 +32,8 @@ import net.minecraft.network.chat.Component;
 final class PinWidget extends AbstractWidget {
 	/** How far the mouse has to move before it counts as dragging. */
 	private static final double DRAG_START = 4;
+	/** How many names are shown when pointing at a folder. */
+	private static final int MOST_NAMES = 8;
 
 	private final PinBoard board;
 	private final Pin pin;
@@ -116,7 +121,8 @@ final class PinWidget extends AbstractWidget {
 	void drawTile(GuiGraphics graphics, Area area, boolean pointed) {
 		Feature feature = this.pin.target instanceof PinTarget.OfFeature target ? target.feature() : null;
 		ClientState.Status status = feature == null ? null : ClientState.status(feature);
-		boolean on = status != null && status.on();
+		MacroRunner.Run run = this.pin.target instanceof PinTarget.OfMacro of && of.macro() != null ? MacroRunner.runOf(of.macro()) : null;
+		boolean on = status != null && status.on() || run != null;
 		Draw.box(graphics, area, pointed ? Theme.hover() : Theme.panel(), Draw.showsFocus(this) ? Theme.text() : on ? Theme.accent() : Theme.line());
 
 		if (on) {
@@ -138,6 +144,9 @@ final class PinWidget extends AbstractWidget {
 			Draw.centredText(graphics, Text.plain(Times.brief(status.cooldownLeft())), area.x() + area.width() / 2, iconY + 4, area.width() - 4, Theme.text());
 		}
 
+		String mark = this.pin.target instanceof PinTarget.OfFolder of ? String.valueOf(of.folder().pins.size()) : run != null ? run.progress() : "";
+		Draw.rightText(graphics, Text.plain(mark), area.right() - 3, area.y() + 3, area.width() / 2, run != null ? Theme.accent() : Theme.textMuted());
+
 		if (this.pin.target instanceof PinTarget.OfFeature target && target.ask()) {
 			Draw.rightText(graphics, Component.literal("?"), area.right() - 3, area.y() + 3, 8, Theme.textMuted());
 		}
@@ -152,6 +161,20 @@ final class PinWidget extends AbstractWidget {
 		lines.add(Text.muted(this.pin.customName.isEmpty()
 			? this.pin.target.kind()
 			: Component.empty().append(this.pin.target.kind()).append(": ").append(this.pin.target.name())));
+
+		KeyBind bind = ClientData.keyOf(this.pin.target);
+
+		if (bind != null) {
+			lines.add(Text.muted(Text.tr("ui.pin.has_key", "Key: %s", bind.keys.displayName())));
+		}
+
+		if (this.pin.target instanceof PinTarget.OfFolder of) {
+			of.folder().pins.stream().limit(MOST_NAMES).forEach(inside -> lines.add(Text.muted(Component.literal("- ").append(inside.name()))));
+
+			if (of.folder().pins.size() > MOST_NAMES) {
+				lines.add(Text.muted(Text.tr("ui.folder.more", "and %s more", of.folder().pins.size() - MOST_NAMES)));
+			}
+		}
 
 		if (!this.pin.target.available()) {
 			lines.add(Text.bad(Text.tr("ui.pin.unavailable", "You cannot use this here.")));

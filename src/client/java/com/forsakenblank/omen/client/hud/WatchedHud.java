@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * The hearts, hunger, armour and hotbar of the player who is watched, in the same places and with the same pictures as
- * one's own. Their abilities are in {@link HudStrip}.
+ * one's own. Their abilities are in {@link IconPanel}.
  */
 final class WatchedHud {
 	private static final int HALF = 91;

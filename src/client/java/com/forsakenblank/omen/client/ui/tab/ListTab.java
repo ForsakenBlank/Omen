@@ -2,7 +2,9 @@ package com.forsakenblank.omen.client.ui.tab;
 
 import com.forsakenblank.omen.client.state.ClientState;
 import com.forsakenblank.omen.client.state.PinTarget;
+import com.forsakenblank.omen.client.state.Quick;
 import com.forsakenblank.omen.client.ui.Actions;
+import com.forsakenblank.omen.client.ui.Draw;
 import com.forsakenblank.omen.client.ui.home.Pins;
 import com.forsakenblank.omen.client.ui.widget.EntryRow;
 import com.forsakenblank.omen.client.ui.widget.RowList;
@@ -33,6 +35,13 @@ public abstract class ListTab extends Tab {
 	@Override
 	protected final void arrange() {
 		put(this.list, this.area());
+	}
+
+	/** A button that gives this a star, or takes it away. */
+	static UiButton starButton(PinTarget target) {
+		return new UiButton(Text.plain(Draw.STAR), () -> Actions.star(target))
+			.selected(() -> Quick.isFavourite(target))
+			.hint(Text.tr("ui.star.hint", "Show this at the top of Home, or take it away from there"));
 	}
 
 	/** A button that puts this on Home. */

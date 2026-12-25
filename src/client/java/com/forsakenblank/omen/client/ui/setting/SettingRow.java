@@ -16,6 +16,7 @@ import java.util.function.Consumer;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.util.Util;
 
 import org.jspecify.annotations.Nullable;
 
@@ -24,6 +25,7 @@ public final class SettingRow<T> extends Group implements Row {
 	private static final int PADDING = 5;
 	private static final int GAP = 4;
 	private static final int MAX_EDITOR_WIDTH = 150;
+	private static final long MARK_TIME = 4000;
 
 	private final Setting<T> setting;
 	private final Label description;
@@ -31,6 +33,8 @@ public final class SettingRow<T> extends Group implements Row {
 	private final UiButton reset;
 	private T value;
 	private boolean changed;
+	/** Until when it is marked as what the player looked for. */
+	private long markedUntil;
 
 	/**
 	 * @param onChange gets the new value as text
@@ -49,6 +53,11 @@ public final class SettingRow<T> extends Group implements Row {
 
 	public Setting<T> setting() {
 		return this.setting;
+	}
+
+	/** Shows for a moment that this is the one that was looked for. */
+	public void mark() {
+		this.markedUntil = Util.getMillis() + MARK_TIME;
 	}
 
 	/**
@@ -106,7 +115,12 @@ public final class SettingRow<T> extends Group implements Row {
 	@Override
 	protected void drawBack(GuiGraphics graphics, int mouseX, int mouseY) {
 		Area area = this.area();
-		Draw.box(graphics, area, Theme.panel(), Theme.line());
+		boolean marked = Util.getMillis() < this.markedUntil;
+		Draw.box(graphics, area, Theme.panel(), marked ? Theme.accent() : Theme.line());
+
+		if (marked) {
+			graphics.fill(area.x() + 1, area.y() + 1, area.right() - 1, area.bottom() - 1, Theme.accentSoft());
+		}
 
 		if (this.changed) {
 			graphics.fill(area.x(), area.y(), area.x() + 2, area.bottom(), Theme.accent());

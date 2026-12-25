@@ -16,7 +16,7 @@ Tick a phase when it is finished and pushed.
 - [x] Phase 12: Moderation
 - [x] Phase 13: Role extras
 - [x] Phase 14: Event tools
-- [ ] Phase 15: Interface extras
+- [x] Phase 15: Interface extras
 - [ ] Phase 16: Final pass and 1.0.0
 
 ## Notes per phase
@@ -504,3 +504,44 @@ Known limits:
 - A loadout from the role draw is in the audit log with the name of the player, like every loadout. Admins who play along and can read that log could look.
 - Ores that an arena reset puts back count as placed by players, so Scavenger never doubles them.
 - Boss bars and countdowns end when the server stops. Polls, points, the timer and drawn roles go on.
+
+### Phase 15: Interface extras
+
+Branch: `claude/sleepy-ramanujan-qf3vfr`. It compiles locally (without Carpet, whose download is blocked there) and builds on GitHub Actions. Nothing was tried in game yet. The two new mixin targets were compared with the code of 1.21.11, but that does not replace trying it.
+
+What to know:
+
+- Server and players need this same build, because the network protocol number went up to 14. Players are now told the names of their own roles, for the debug overlay.
+- `config/omen/client.json` is at version 2 now. An older file is upgraded when the game starts: the pins become a layout called Main, and the mini command line and the history stay as they were. Going back to an older version of Omen does not work with the new file.
+- Everything of this phase is on the player's own game and the same on every server.
+- **Search:** the bar at the top right of the Omen screen, or `Ctrl + F` from anywhere in it. In small windows it is only the spyglass. A setting opens its page, scrolls to the setting and marks it for a moment. Admins can type the whole name of a player who is offline. Without access to Players or Access, a player that is picked puts `/msg` in the console.
+- **Interface page:** the button at the bottom left. It has the theme, the keys, the HUD editor, the switches for what is on the game screen, and the strip on Home.
+- **Keys:** Interface, Keys, or right click a pin and pick Key. The key works while no screen is open. `Ctrl`, `Shift` and `Alt` can be held with it, and middle and side mouse buttons work too. The popup says what else uses the same key.
+- **HUD editor:** drag to move, scroll to scale, and arrow keys for one pixel at a time (ten with Shift). Parts stick to the sides and the middle.
+- **Layouts:** the button on Home with the name of the layout, which is Main at first.
+- **Folders:** right click Home, Create new, Folder. Drag a pin onto it, or right click the pin, Move to.
+- **Macros:** right click Home, Create new, Macro. `K` stops every macro (Minecraft's controls, Omen). Clicking a running macro again stops only that one.
+- **Stars and recent:** the strip at the top of Home. The star button is on every row of the Abilities, Traits, Server settings and Admin tabs, and in the right click menu of pins.
+- **Debug overlay:** switch it on in Interface, or give it a key in Minecraft's controls. It has none at first.
+
+Different from the plan, or decided here:
+
+- What is on and what is on cooldown are two parts now, so that both can be moved. Cooldowns start at the bottom left and active abilities stay at the bottom right.
+- Places on the game screen are kept as a part of the free room and not in pixels. So they stay in the same place with every window size and GUI scale.
+- The screen for typing a command opens where the mini command line is on the game screen, but always in its normal size.
+- "UI scale" gives the Omen screen a GUI scale of its own, in whole steps like Minecraft's, because text is only sharp that way. The hearts and hotbar behind the screen change with it while it is open. Minecraft lowers a scale that does not fit in the window.
+- Popups and menus are never see-through, whatever the transparency is. A very dark accent colour is shown lighter, because it could not be read otherwise.
+- A key with `Ctrl`, `Shift` or `Alt` is kept from Minecraft, so `Ctrl + E` does not open the inventory too. A key without them does both things. When `G` and `Ctrl + G` both have something, only the second one happens while `Ctrl` is held. A key without them also works while sneaking and sprinting.
+- Keys can also open settings pages and admin tools.
+- Macros leave at least 0.2 seconds between two commands, because the server refuses commands that come faster for long. A wrong command does not stop the rest. The time stands still while a singleplayer world is paused, and during a preview.
+- A macro is kept as long as a pin, key or star uses it. When nothing does, it is gone after the next start of the game.
+- Folders cannot hold other folders.
+- Recent has the last 12 things, each ability once. What was used with options, such as `/home set base`, asks again instead of doing the same thing once more. Commands inside of a macro do not count, and neither do settings pages.
+- The debug overlay is about the player's own abilities, also while watching someone. It lists the debuffs of what is on now.
+- A macro that runs is shown next to the active abilities, with how far it is.
+
+Known limits:
+
+- The arrow of Tracker and what is shown while watching someone cannot be moved. The plan only names the other parts.
+- Keys that Minecraft handles itself before everything else, such as F2, F11 and F3 with another key, cannot be used.
+- The transparency has no effect on the vanilla screens of chests and stations.

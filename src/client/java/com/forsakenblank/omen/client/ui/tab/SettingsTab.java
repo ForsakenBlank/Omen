@@ -58,6 +58,7 @@ public final class SettingsTab extends ListTab {
 	protected List<EntryRow> rows() {
 		return pages().stream().map(page -> new EntryRow(PinTarget.OfPage.iconOf(page), page.name(), contents(page))
 			.button(new UiButton(Text.tr("ui.open", "Open"), () -> Actions.openPage(page)))
+			.button(starButton(new PinTarget.OfPage(page.id())))
 			.button(pinButton(new PinTarget.OfPage(page.id())))).toList();
 	}
 

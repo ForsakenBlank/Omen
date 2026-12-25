@@ -1,13 +1,14 @@
 package com.forsakenblank.omen.client.ui;
 
+import com.forsakenblank.omen.client.state.ClientData;
+
 import net.minecraft.util.ARGB;
 
-/** Every colour of the interface. Nothing else in the UI has a colour of its own. */
+/** Every colour of the interface. Nothing else in the UI has a colour of its own. The player picks the accent colour and how solid things are. */
 public final class Theme {
-	/** The blue green of ominous trial spawners. */
-	private static final int ACCENT = 0x3BC9C0;
-	/** How solid panels are, from 0 to 1. */
-	private static final float OPACITY = 0.86F;
+	/** An accent colour darker than this cannot be read on a dark window. */
+	private static final int LEAST_LIGHT = 90;
+	private static final int WHITE = 255;
 
 	private Theme() {
 	}
@@ -16,17 +17,35 @@ public final class Theme {
 		return ARGB.opaque(colour);
 	}
 
-	private static int glass(int colour) {
-		return ARGB.color(OPACITY, colour);
+	/** Something that the player can make more or less see-through. */
+	private static int glass(float alpha, int colour) {
+		return ARGB.color(Math.min(1, alpha * ClientData.opacity / ClientData.DEFAULT_OPACITY), colour);
+	}
+
+	/** The colour that the player picked, lighter when it is too dark to read. */
+	private static int readableAccent() {
+		int colour = ClientData.accent;
+		int light = (ARGB.red(colour) * 299 + ARGB.green(colour) * 587 + ARGB.blue(colour) * 114) / 1000;
+
+		if (light >= LEAST_LIGHT) {
+			return colour;
+		}
+
+		float part = (float) (LEAST_LIGHT - light) / (WHITE - light);
+		return ARGB.color(lighter(ARGB.red(colour), part), lighter(ARGB.green(colour), part), lighter(ARGB.blue(colour), part));
+	}
+
+	private static int lighter(int value, float part) {
+		return Math.round(value + (WHITE - value) * part);
 	}
 
 	public static int accent() {
-		return solid(ACCENT);
+		return solid(readableAccent());
 	}
 
 	/** Behind something that is selected or on. */
 	public static int accentSoft() {
-		return ARGB.color(0.28F, ACCENT);
+		return ARGB.color(0.28F, readableAccent());
 	}
 
 	/** Over the game, behind everything else. */
@@ -35,7 +54,7 @@ public final class Theme {
 	}
 
 	public static int window() {
-		return glass(0x0D1014);
+		return glass(ClientData.DEFAULT_OPACITY / 100F, 0x0D1014);
 	}
 
 	/** Popups and menus lie on top of other things, so they are never see-through. */
@@ -44,11 +63,11 @@ public final class Theme {
 	}
 
 	public static int panel() {
-		return ARGB.color(0.55F, 0x1C222A);
+		return glass(0.55F, 0x1C222A);
 	}
 
 	public static int bar() {
-		return ARGB.color(0.7F, 0x171C23);
+		return glass(0.7F, 0x171C23);
 	}
 
 	public static int line() {
@@ -107,6 +126,6 @@ public final class Theme {
 
 	/** Behind things on the game screen. */
 	public static int hud() {
-		return ARGB.color(0.5F, 0x0D1014);
+		return glass(0.5F, 0x0D1014);
 	}
 }

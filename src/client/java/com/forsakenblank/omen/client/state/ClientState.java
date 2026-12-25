@@ -20,7 +20,7 @@ import org.jspecify.annotations.Nullable;
 /** What the server told this player about themselves. Empty when the server does not have Omen. */
 public final class ClientState {
 	private static final int MILLISECONDS_PER_TICK = 50;
-	private static final AccessPayload NO_ACCESS = new AccessPayload(false, List.of(), List.of(), false);
+	private static final AccessPayload NO_ACCESS = new AccessPayload(false, List.of(), List.of(), false, List.of());
 	private static final ActivityPayload NO_ACTIVITY = new ActivityPayload(false, List.of(), Map.of(), List.of(), 0);
 
 	private static volatile @Nullable HelloPayload server;

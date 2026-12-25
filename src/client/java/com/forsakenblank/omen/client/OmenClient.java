@@ -1,6 +1,7 @@
 package com.forsakenblank.omen.client;
 
 import com.forsakenblank.omen.client.console.Console;
+import com.forsakenblank.omen.client.console.MacroRunner;
 import com.forsakenblank.omen.client.hud.OmenHud;
 import com.forsakenblank.omen.client.hud.TrackerArrow;
 import com.forsakenblank.omen.client.movement.ClientMovement;
@@ -35,6 +36,8 @@ public class OmenClient implements ClientModInitializer {
 		OmenHud.register();
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
 			OmenKeys.tick(minecraft);
+			KeyBinds.tick(minecraft);
+			MacroRunner.tick(minecraft);
 			ClientState.tick(minecraft);
 			XSenseView.tick(minecraft);
 			ArenaBoxView.tick(minecraft);

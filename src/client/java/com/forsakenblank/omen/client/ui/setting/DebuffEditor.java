@@ -77,7 +77,7 @@ public final class DebuffEditor extends Group implements Row {
 	}
 
 	/** Such as "Slowness 2 for 10s". */
-	private static Component describe(Debuff debuff) {
+	public static Component describe(Debuff debuff) {
 		int strength = debuff.strength();
 		return switch (debuff.type()) {
 			case HUNGER -> Text.tr("ui.debuff.takes_hunger", "Takes %s hunger points", strength);

@@ -115,6 +115,11 @@ public abstract class Layer extends AbstractContainerEventHandler {
 		return field != null && (field.suggester() != null && field.suggester().hide() || field.escape());
 	}
 
+	/** If every key belongs to this layer now, also those that do something everywhere else. */
+	public boolean takesAllKeys() {
+		return false;
+	}
+
 	/** Puts the cursor in a text field, wherever it is in this layer. */
 	protected final void focus(GuiEventListener... path) {
 		ContainerEventHandler container = this;

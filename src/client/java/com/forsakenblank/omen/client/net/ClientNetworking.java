@@ -1,6 +1,7 @@
 package com.forsakenblank.omen.client.net;
 
 import com.forsakenblank.omen.client.console.Console;
+import com.forsakenblank.omen.client.console.MacroRunner;
 import com.forsakenblank.omen.client.hud.TrackerArrow;
 import com.forsakenblank.omen.client.movement.ClientMovement;
 import com.forsakenblank.omen.client.state.ArenaBoxView;
@@ -69,6 +70,7 @@ public final class ClientNetworking {
 			client.execute(TrackerArrow::clear);
 			client.execute(SpectateView::clear);
 			client.execute(Console::clear);
+			client.execute(MacroRunner::clear);
 		});
 	}
 

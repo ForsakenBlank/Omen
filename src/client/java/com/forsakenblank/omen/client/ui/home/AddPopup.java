@@ -1,8 +1,6 @@
 package com.forsakenblank.omen.client.ui.home;
 
-import com.forsakenblank.omen.client.state.Cell;
 import com.forsakenblank.omen.client.state.ClientData;
-import com.forsakenblank.omen.client.state.Pin;
 import com.forsakenblank.omen.client.state.PinTarget;
 import com.forsakenblank.omen.client.ui.Area;
 import com.forsakenblank.omen.client.ui.Draw;
@@ -24,9 +22,10 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 
-/** Everything this player can pin, except for commands. */
-final class AddPopup extends Popup {
+/** Picks anything that a pin or key can do, except for commands. */
+public final class AddPopup extends Popup {
 	private static final int WIDTH = 240;
 	private static final int ROW_HEIGHT = 20;
 	private static final int MAX_ROWS = 9;
@@ -34,13 +33,11 @@ final class AddPopup extends Popup {
 	private final List<PinTarget> targets = targets();
 	private final TargetList list;
 
-	AddPopup(Cell cell, Runnable onAdd) {
-		super(Text.tr("ui.add.title", "What do you want to pin?"), WIDTH);
+	public AddPopup(Component title, Consumer<PinTarget> onPick) {
+		super(title, WIDTH);
 		this.list = this.add(new TargetList(target -> {
-			ClientData.PINS.add(new Pin(target, cell));
-			ClientData.changed();
 			this.close();
-			onAdd.run();
+			onPick.accept(target);
 		}));
 		this.list.setEntries(this.targets);
 		this.button(new UiButton(Text.tr("ui.cancel", "Cancel"), this::close));
@@ -61,6 +58,7 @@ final class AddPopup extends Popup {
 			targets.add(new PinTarget.OfTool(tool.id()));
 		}
 
+		ClientData.MACROS.forEach(macro -> targets.add(new PinTarget.OfMacro(macro.id())));
 		return targets.stream().filter(PinTarget::available)
 			.sorted(Comparator.comparingInt(PinTarget::order).thenComparing(target -> target.name().getString(), String.CASE_INSENSITIVE_ORDER))
 			.toList();

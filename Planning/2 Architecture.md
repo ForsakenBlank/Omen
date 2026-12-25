@@ -32,7 +32,7 @@ Under `com.forsakenblank.omen` in `src/main/java`:
 | `features.<name>` | One package per feature |
 | `mixin` | Mixins, grouped by feature |
 
-Under `com.forsakenblank.omen.client` in `src/client/java`: `ui` (screens and widgets), `hud`, `net`, `state` (synced copies), `movement`, `mixin`.
+Under `com.forsakenblank.omen.client` in `src/client/java`: `ui` (screens and widgets), `hud`, `console` (running commands and macros), `net`, `state` (synced copies, and what is saved in `client.json`), `movement`, `mixin`.
 
 ## Feature framework
 
@@ -98,7 +98,7 @@ Everything is under `<world>/omen/`, so each singleplayer world has its own. The
 | `logs/audit/`, `logs/lives/`, `logs/punishments/`, `logs/flags/` | One JSON entry per line, one file per month |
 | `logs/blocks/<dimension>/<region>/` | One JSON entry per line, split by 512x512 region with one file per day, kept 30 days by default |
 
-- UI layout, pins, keybinds, themes and HUD positions belong to the client: `config/omen/client.json`.
+- Home layouts with their pins and folders, macros, keys, stars, theme and HUD places belong to the client: `config/omen/client.json`. It is at version 2. Version 1, from before phase 15, had one set of pins, which becomes the layout Main.
 - Exported presets go to `config/omen/presets/`, outside of the world, so they can be moved between worlds and servers. The UI uses the folder on the player's own game, and commands use the one on the server.
 - Every file has a `version` number and a place for upgrades between versions.
 - Write to a temporary file, then rename. Copy data on the server thread, write on the IO thread, and flush on world save and server stop.

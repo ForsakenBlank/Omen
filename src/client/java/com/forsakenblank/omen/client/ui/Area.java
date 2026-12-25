@@ -41,6 +41,10 @@ public record Area(int x, int y, int width, int height) {
 		return new Area(this.x, this.y, Math.max(0, this.width - amount), this.height);
 	}
 
+	public Area withHeight(int height) {
+		return new Area(this.x, this.y, this.width, height);
+	}
+
 	/** An area in the middle of a screen, never larger than the screen. */
 	public static Area centred(int screenWidth, int screenHeight, int width, int height, int margin) {
 		int fittingWidth = Math.min(width, screenWidth - 2 * margin);

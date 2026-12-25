@@ -1,10 +1,14 @@
 package com.forsakenblank.omen.client.ui;
 
 import com.forsakenblank.omen.client.console.Console;
+import com.forsakenblank.omen.client.console.MacroRunner;
 import com.forsakenblank.omen.client.state.ClientState;
+import com.forsakenblank.omen.client.state.Macro;
 import com.forsakenblank.omen.client.state.Pin;
 import com.forsakenblank.omen.client.state.PinTarget;
+import com.forsakenblank.omen.client.state.Quick;
 import com.forsakenblank.omen.client.ui.home.AskPopup;
+import com.forsakenblank.omen.client.ui.home.FolderPage;
 import com.forsakenblank.omen.client.ui.layer.ConfirmPopup;
 import com.forsakenblank.omen.client.ui.layer.UiScreen;
 import com.forsakenblank.omen.client.ui.pick.PlayerPopup;
@@ -43,6 +47,7 @@ import com.forsakenblank.omen.feature.Feature;
 import com.forsakenblank.omen.net.AccessPayload;
 import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.permission.Levels;
+import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.SettingPage;
 
 import net.minecraft.network.chat.Component;
@@ -105,7 +110,16 @@ public final class Actions {
 		open(new SettingsPage(page));
 	}
 
+	/** Opens the page of a setting, and scrolls to it. */
+	public static void openSetting(Setting<?> setting) {
+		SettingsPage page = new SettingsPage(setting.page());
+		open(page);
+		page.reveal(setting);
+	}
+
 	public static void openTool(AdminTool tool) {
+		Quick.used(new PinTarget.OfTool(tool.id()));
+
 		switch (tool) {
 			case PLAYERS -> open(new PlayersPage());
 			case ROLES -> open(new RolesPage());
@@ -158,12 +172,20 @@ public final class Actions {
 	}
 
 	public static void run(Pin pin) {
-		if (!pin.target.available()) {
+		if (pin.target instanceof PinTarget.OfFolder folder) {
+			open(new FolderPage(pin, folder.folder()));
+		} else {
+			run(pin.target);
+		}
+	}
+
+	public static void run(PinTarget what) {
+		if (!what.available()) {
 			notice(Text.bad(Text.tr("ui.pin.unavailable", "You cannot use this here.")));
 			return;
 		}
 
-		switch (pin.target) {
+		switch (what) {
 			case PinTarget.OfFeature target -> {
 				Feature feature = target.feature();
 
@@ -173,7 +195,10 @@ public final class Actions {
 					use(feature, target.level(), target.options());
 				}
 			}
-			case PinTarget.OfCommand target -> Console.run(target.command());
+			case PinTarget.OfCommand target -> {
+				Quick.used(target);
+				Console.run(target.command());
+			}
 			case PinTarget.OfPage target -> {
 				if (target.page() != null) {
 					openPage(target.page());
@@ -184,6 +209,30 @@ public final class Actions {
 					openTool(target.tool());
 				}
 			}
+			case PinTarget.OfMacro target -> {
+				Macro macro = target.macro();
+
+				if (macro != null) {
+					Quick.used(target);
+					MacroRunner.toggle(macro);
+				}
+			}
+			case PinTarget.OfFolder target -> {
+				// Only a pin knows the name of its folder, so this goes through the other way of running.
+			}
+		}
+	}
+
+	/** Gives something a star, or takes it away. */
+	public static void star(PinTarget target) {
+		if (ClientState.previewing()) {
+			notice(Text.bad(Text.tr("ui.preview.view_only", "This is a preview. Nothing can be changed here.")));
+		} else if (!Quick.toggleFavourite(target)) {
+			notice(Text.bad(Text.tr("ui.star.full", "There are too many stars. Take one away first.")));
+		} else if (Quick.isFavourite(target)) {
+			notice(Text.tr("ui.star.added", "%s has a star now. It is at the top of Home.", target.name()));
+		} else {
+			notice(Text.tr("ui.star.removed", "%s has no star any more.", target.name()));
 		}
 	}
 

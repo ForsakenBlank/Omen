@@ -10,6 +10,7 @@ import com.forsakenblank.omen.feature.LimitService;
 import com.forsakenblank.omen.feature.Trait;
 import com.forsakenblank.omen.permission.Levels;
 import com.forsakenblank.omen.permission.Nodes;
+import com.forsakenblank.omen.permission.Role;
 import com.forsakenblank.omen.setting.Setting;
 
 import java.util.ArrayList;
@@ -96,7 +97,11 @@ public final class SyncService {
 		List<String> nodes = Nodes.single().stream()
 			.filter(node -> !Nodes.isForFeatures(node) && this.omen.permissions.allowed(actor, node))
 			.toList();
-		return new AccessPayload(this.omen.permissions.isOwner(id), features, nodes, this.omen.identity.seesThrough(player));
+		List<Role> permanent = this.omen.roles.permanentOf(id);
+		List<AccessPayload.OwnRole> roles = this.omen.roles.of(id).stream()
+			.map(role -> new AccessPayload.OwnRole(role.name(), role.colour(), !permanent.contains(role)))
+			.toList();
+		return new AccessPayload(this.omen.permissions.isOwner(id), features, nodes, this.omen.identity.seesThrough(player), roles);
 	}
 
 	private <T> String valueText(Setting<T> setting, UUID player) {
