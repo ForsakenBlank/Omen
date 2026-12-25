@@ -16,7 +16,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -37,8 +39,25 @@ public final class ItemStore implements Savable {
 	/** Entries of a kind that this version of Omen does not know. They are kept, so that they are not lost. */
 	private final List<JsonObject> unknown = new ArrayList<>();
 
+	/** The IDs of the ready made ones that this world got already, so that deleted ones do not come back. */
+	private final Set<String> given = new TreeSet<>();
+
+	/**
+	 * Something that every world starts with.
+	 *
+	 * @param id   has to be the one that {@link Names#id} makes of the name
+	 * @param fill gives it its values
+	 */
+	public record Ready(String id, String name, SavedKind kind, Consumer<SettingLayer> fill) {
+	}
+
 	/** @param tool who has this can change what is in the file */
 	public ItemStore(OmenServer omen, String fileName, AdminTool tool) {
+		this(omen, fileName, tool, List.of());
+	}
+
+	/** @param ready what is put in once */
+	public ItemStore(OmenServer omen, String fileName, AdminTool tool, List<Ready> ready) {
 		this.omen = omen;
 		this.tool = tool;
 		this.file = new JsonFile(omen.folder.resolve(fileName), List.of(), omen.io, omen.problems);
@@ -56,10 +75,27 @@ public final class ItemStore implements Savable {
 						this.unknown.add(entry);
 					}
 				}
+
+				if (json.has("given")) {
+					json.getAsJsonArray("given").forEach(id -> this.given.add(id.getAsString()));
+				}
 			} catch (RuntimeException e) {
 				this.items.clear();
 				this.unknown.clear();
+				this.given.clear();
 				this.file.keepBroken();
+			}
+		}
+
+		for (Ready one : ready) {
+			if (this.given.add(one.id())) {
+				if (!this.items.containsKey(one.id())) {
+					SavedItem item = new SavedItem(one.id(), UUID.randomUUID().toString(), one.kind(), one.name());
+					one.fill().accept(item.values);
+					this.items.put(item.id(), item);
+				}
+
+				omen.saves.changed(this);
 			}
 		}
 	}
@@ -173,6 +209,13 @@ public final class ItemStore implements Savable {
 		this.unknown.forEach(all::add);
 		JsonObject json = new JsonObject();
 		json.add("items", all);
+
+		if (!this.given.isEmpty()) {
+			JsonArray ids = new JsonArray();
+			this.given.forEach(ids::add);
+			json.add("given", ids);
+		}
+
 		this.file.save(json);
 	}
 }

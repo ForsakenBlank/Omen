@@ -192,6 +192,11 @@ public final class Arenas {
 		return player == null || !this.isFree(player);
 	}
 
+	/** If players cannot hurt each other at this place, whoever does it. For when the one who did it is not here anymore. */
+	public boolean isPeaceful(Level level, Vec3 place) {
+		return this.arenas.values().stream().anyMatch(arena -> !arena.allows(ArenaRule.PVP) && arena.contains(level, place));
+	}
+
 	/** Why one player cannot hurt another, or null when they can. */
 	public @Nullable Component fightRefusal(ServerPlayer attacker, ServerPlayer victim) {
 		if (this.arenas.isEmpty()) {

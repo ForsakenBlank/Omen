@@ -51,6 +51,11 @@ public final class Attacks {
 		};
 	}
 
+	/** If the rules let one player hurt someone. Does not tell them when not. */
+	public static boolean allows(ServerPlayer attacker, LivingEntity victim) {
+		return refusal(attacker, victim) == null;
+	}
+
 	/** Why this player cannot hurt someone, or null when they can. Test dummies count as players. */
 	private static @Nullable Component refusal(ServerPlayer attacker, LivingEntity victim) {
 		OmenServer omen = OmenServer.ifOnThread();

@@ -1,0 +1,24 @@
+package com.forsakenblank.omen.weapon;
+
+import com.forsakenblank.omen.items.ItemKinds;
+import com.forsakenblank.omen.items.ItemStore;
+
+import java.util.List;
+
+/** The ready made super weapons that every world starts with. Admins can change and delete them, and make new ones from them. */
+public final class Arsenal {
+	/** Ones that are added here later also show up in worlds that have weapons already. */
+	public static final List<ItemStore.Ready> READY = List.of(
+		cannon("nuke_shot", "Nuke shot", StrikeShape.NUKE),
+		cannon("stab_shot", "Stab shot", StrikeShape.STAB),
+		cannon("line_shot", "Line shot", StrikeShape.LINE),
+		cannon("scatter_shot", "Scatter shot", StrikeShape.SCATTER),
+		new ItemStore.Ready("wither_skull_cannon", "Wither skull cannon", ItemKinds.SKULLS, values -> { }));
+
+	private Arsenal() {
+	}
+
+	private static ItemStore.Ready cannon(String id, String name, StrikeShape shape) {
+		return new ItemStore.Ready(id, name, ItemKinds.ORBITAL, values -> ItemKinds.ORBITAL.fill(values, shape));
+	}
+}

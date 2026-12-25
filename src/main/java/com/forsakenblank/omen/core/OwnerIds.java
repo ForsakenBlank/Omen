@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
 /** The owner of the server. The singleplayer host and the server console are owner as well, see {@code PermissionService}. */
 public final class OwnerIds {
 	/** The owner's Minecraft account UUID, with or without dashes. */
-	private static final String OWNER_UUID = "";
+	private static final String OWNER_UUID = "a5b8a1fc-381e-443c-9646-72b7528471b6";
 
 	private static final Pattern PLAIN = Pattern.compile("([0-9a-fA-F]{8})([0-9a-fA-F]{4})([0-9a-fA-F]{4})([0-9a-fA-F]{4})([0-9a-fA-F]{12})");
 	private static final @Nullable UUID OWNER = parse(OWNER_UUID);

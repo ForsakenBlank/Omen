@@ -52,6 +52,7 @@ import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.SettingPage;
 import com.forsakenblank.omen.setting.SettingRegistry;
 import com.forsakenblank.omen.setting.SettingScope;
+import com.forsakenblank.omen.weapon.Weapons;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -167,7 +168,7 @@ public final class ViewService {
 	/** If it is sent again when something changes. Not for what is read from files. */
 	private static boolean followsAlong(WatchPayload asked) {
 		return switch (asked.kind()) {
-			case AUDIT, LIFE_LOG, PUNISHMENTS, BLOCK_LOG, FLAGS -> false;
+			case AUDIT, LIFE_LOG, PUNISHMENTS, BLOCK_LOG, FLAGS, WEAPON_LOG -> false;
 			default -> !isSearch(asked);
 		};
 	}
@@ -178,6 +179,7 @@ public final class ViewService {
 			case LIFE_LOG -> this.omen.lives.log.recorded();
 			case PUNISHMENTS -> this.omen.punishments.log.recorded();
 			case FLAGS -> this.omen.flags.log.recorded();
+			case WEAPON_LOG -> this.omen.weapons.log.recorded();
 			// Only the switch for inspect mode, because new entries would move everything.
 			case BLOCK_LOG -> this.omen.inspector.changes();
 			default -> -1;
@@ -191,6 +193,7 @@ public final class ViewService {
 		switch (watcher.asked.kind()) {
 			case PUNISHMENTS -> this.readPunishments(player, watcher);
 			case FLAGS -> this.readFlags(player, watcher);
+			case WEAPON_LOG -> this.readWeaponLog(player, watcher);
 			case BLOCK_LOG -> this.readBlockLog(player, watcher);
 			default -> {
 				return false;
@@ -315,6 +318,7 @@ public final class ViewService {
 				}
 			}
 			case ITEMS -> this.omen.permissions.require(actor, AdminTool.ITEMS);
+			case WEAPONS, WEAPON_LOG -> this.omen.permissions.require(actor, AdminTool.WEAPONS);
 			case OWN_RECIPES -> this.omen.permissions.require(actor, AdminTool.RECIPES);
 			case RECIPES -> {
 				if (!this.omen.settings.canSee(actor, RuleSettings.ITEMS)) {
@@ -393,13 +397,14 @@ public final class ViewService {
 			case MACES -> this.maces(actor, watcher.asked.page());
 			case RECIPES -> this.recipes(watcher.asked);
 			case ITEMS -> new View.Items(this.omen.items.saved.all().stream().map(ViewService::savedItem).toList(), this.groups());
+			case WEAPONS -> new View.Items(this.omen.weapons.saved.all().stream().map(ViewService::savedItem).toList(), this.groups());
 			case OWN_RECIPES -> this.ownRecipes();
 			case GRACE -> new View.Grace(this.omen.grace.left(), this.omen.settings.get(RuleSettings.GRACE_TIME));
 			case BORDER -> this.border();
 			case FROZEN -> this.frozen(actor);
 			case ROLLBACKS -> this.rollbacks(actor);
 			case ADMIN_CHAT -> this.adminChat(Objects.requireNonNull(actor.player()));
-			case AUDIT, LIFE_LOG, PUNISHMENTS, BLOCK_LOG, FLAGS, NOTHING -> throw new IllegalStateException(watcher.asked.kind() + " has no view that follows along");
+			case AUDIT, LIFE_LOG, PUNISHMENTS, BLOCK_LOG, FLAGS, WEAPON_LOG, NOTHING -> throw new IllegalStateException(watcher.asked.kind() + " has no view that follows along");
 		};
 	}
 
@@ -909,6 +914,14 @@ public final class ViewService {
 			case FLIGHT -> Items.FEATHER;
 			case ATTACKS -> Items.IRON_SWORD;
 		};
+	}
+
+	private void readWeaponLog(ServerPlayer player, Watcher watcher) {
+		boolean reveals = this.omen.inspector.reveals(Actor.of(player));
+		this.sendLater(player, watcher, this.omen.weapons.log.read(watcher.asked.target().trim(), reveals, skip(watcher), AUDIT_PAGE + 1),
+			Text.tr("weapon.log_failed", "The log could not be read. The server log has the details."),
+			entries -> new View.WeaponLog(entries.stream().limit(AUDIT_PAGE)
+				.map(entry -> new View.LogLine(entry.time().toEpochMilli(), Weapons.describe(entry, reveals), Items.FISHING_ROD, entry.place())).toList(), entries.size() > AUDIT_PAGE));
 	}
 
 	private void readBlockLog(ServerPlayer player, Watcher watcher) {

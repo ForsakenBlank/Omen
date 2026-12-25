@@ -42,6 +42,7 @@ import com.forsakenblank.omen.client.ui.page.SettingsPage;
 import com.forsakenblank.omen.client.ui.page.SnapshotsPage;
 import com.forsakenblank.omen.client.ui.page.TeamsPage;
 import com.forsakenblank.omen.client.ui.page.TitlesPage;
+import com.forsakenblank.omen.client.ui.page.WeaponsPage;
 import com.forsakenblank.omen.client.ui.tab.Tab;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
 import com.forsakenblank.omen.core.Text;
@@ -134,6 +135,10 @@ public final class Actions {
 			case LIVES, REVEAL -> open(new LivesPage());
 			case REPLAY -> open(new ReplaysPage());
 			case ITEMS -> open(new ItemsPage());
+			case WEAPONS -> open(new WeaponsPage());
+			case FIRE_WEAPONS -> {
+				// Only a permission, so it is not in any list.
+			}
 			case RECIPES -> open(new OwnRecipesPage());
 			case MACES -> open(new MacesPage());
 			case GRACE -> open(new GracePage());

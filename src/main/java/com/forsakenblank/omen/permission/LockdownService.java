@@ -74,6 +74,7 @@ public final class LockdownService implements Savable {
 
 		if (player != null) {
 			this.omen.features.stopAll(player, StopReason.LOCKDOWN);
+			this.omen.weapons.stop(player.getUUID());
 			this.omen.spectate.stop(player, null);
 			player.sendSystemMessage(Text.bad(Text.tr("lockdown.you", "You are locked down. You cannot use anything in Omen until an admin removes it.")));
 		}
@@ -103,6 +104,7 @@ public final class LockdownService implements Savable {
 		boolean wasHeld = this.held;
 		this.held |= hold;
 		int count = 0;
+		this.omen.weapons.stopAll();
 
 		for (ServerPlayer player : this.omen.server.getPlayerList().getPlayers()) {
 			int stopped = this.omen.features.stopAll(player, StopReason.PANIC) + (this.omen.spectate.stop(player, null) ? 1 : 0);

@@ -1,8 +1,5 @@
 package com.forsakenblank.omen.client.ui.page;
 
-import com.forsakenblank.omen.client.console.Console;
-import com.forsakenblank.omen.client.state.ClientState;
-import com.forsakenblank.omen.client.state.Watching;
 import com.forsakenblank.omen.client.ui.Area;
 import com.forsakenblank.omen.client.ui.Theme;
 import com.forsakenblank.omen.client.ui.layer.UiScreen;
@@ -18,10 +15,9 @@ import com.forsakenblank.omen.feature.FeatureOption;
 import com.forsakenblank.omen.feature.FeatureOptions;
 import com.forsakenblank.omen.feature.FeatureRegistry;
 import com.forsakenblank.omen.items.ItemKinds;
+import com.forsakenblank.omen.items.SavedItem;
 import com.forsakenblank.omen.items.SavedKind;
 import com.forsakenblank.omen.net.view.View;
-import com.forsakenblank.omen.net.view.WatchPayload;
-import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.SettingGroup;
 
@@ -38,6 +34,7 @@ import org.jspecify.annotations.Nullable;
 
 /** One saved Omen item. Made completely from the settings of its kind. */
 final class ItemPage extends ViewPage<View.Items> {
+	private final ItemShelf shelf;
 	private final String id;
 	private final RowList rows = this.add(new RowList(Text.tr("ui.items.gone", "This item was deleted.")));
 	private final List<SettingRow<?>> settingRows = new ArrayList<>();
@@ -47,9 +44,12 @@ final class ItemPage extends ViewPage<View.Items> {
 	private View.@Nullable ItemInfo item;
 	/** The ability that the rows are for, because each one has other options. */
 	private @Nullable Feature ability;
+	/** The settings that do something with the values of now. */
+	private List<Setting<?>> shown = List.of();
 
-	ItemPage(String id) {
-		super(AdminTool.ITEMS.displayName(), AdminTool.ITEMS.icon(), View.Items.class);
+	ItemPage(ItemShelf shelf, String id) {
+		super(shelf.tool.displayName(), shelf.tool.icon(), View.Items.class);
+		this.shelf = shelf;
 		this.id = id;
 	}
 
@@ -60,7 +60,7 @@ final class ItemPage extends ViewPage<View.Items> {
 
 	@Override
 	public boolean visible() {
-		return ClientState.has(AdminTool.ITEMS.node());
+		return this.shelf.visible();
 	}
 
 	@Override
@@ -70,24 +70,24 @@ final class ItemPage extends ViewPage<View.Items> {
 
 	@Override
 	protected void watch() {
-		Watching.watch(WatchPayload.Kind.ITEMS, "", 1);
+		this.shelf.watch();
 	}
 
 	private void give() {
 		if (this.view() != null && this.item != null) {
-			ItemsPage.askGive(this.view(), this.item);
+			ItemsPage.askGive(this.shelf, this.view(), this.item);
 		}
 	}
 
 	private void copy() {
 		if (this.item != null) {
-			UiScreen.show(TextPopup.name(this.copy.getMessage(), this.item.name(), name -> Console.run("/omen item copy " + this.id + " " + name)));
+			UiScreen.show(TextPopup.name(this.copy.getMessage(), this.item.name(), name -> this.shelf.run("copy " + this.id + " " + name)));
 		}
 	}
 
 	private void rename() {
 		if (this.item != null) {
-			UiScreen.show(TextPopup.name(this.rename.getMessage(), this.item.name(), name -> Console.run("/omen item rename " + this.id + " " + name)));
+			UiScreen.show(TextPopup.name(this.rename.getMessage(), this.item.name(), name -> this.shelf.run("rename " + this.id + " " + name)));
 		}
 	}
 
@@ -114,9 +114,13 @@ final class ItemPage extends ViewPage<View.Items> {
 
 		Feature ability = kind == ItemKinds.ABILITY ? FeatureRegistry.get(item.values().getOrDefault(ItemKinds.ABILITY.ability.key(), "")) : null;
 
+		SavedItem values = SavedItem.shown(kind, item.id(), item.name(), item.values());
+		List<Setting<?>> shown = kind.page().settings().stream().filter(setting -> kind.matters(values, setting)).toList();
+
 		// Otherwise the rows stay, so that nobody is interrupted while typing.
-		if (this.settingRows.isEmpty() || ability != this.ability) {
+		if (this.settingRows.isEmpty() || ability != this.ability || !shown.equals(this.shown)) {
 			this.ability = ability;
+			this.shown = shown;
 			this.rebuild(kind);
 		}
 
@@ -135,6 +139,10 @@ final class ItemPage extends ViewPage<View.Items> {
 			all.add(new Heading(group.name()));
 
 			for (Setting<?> setting : group.settings()) {
+				if (!this.shown.contains(setting)) {
+					continue;
+				}
+
 				if (setting == ItemKinds.ABILITY.level && this.ability != null && this.ability.levels() == 1) {
 					continue;
 				}
@@ -170,8 +178,8 @@ final class ItemPage extends ViewPage<View.Items> {
 		String what = this.id + " " + setting.key();
 		SettingRow<T> row = new SettingRow<>(setting,
 			// There is no command for setting something to nothing.
-			value -> Console.run(value.isBlank() ? "/omen item reset " + what : "/omen item set " + what + " " + value),
-			() -> Console.run("/omen item reset " + what),
+			value -> this.shelf.run(value.isBlank() ? "reset " + what : "set " + what + " " + value),
+			() -> this.shelf.run("reset " + what),
 			setting == ItemKinds.ABILITY.options && this.ability != null ? (text, cursor) -> FeatureOptions.suggest(this.ability, new SuggestionsBuilder(text.substring(0, cursor), 0)) : null);
 		this.settingRows.add(row);
 		return row;

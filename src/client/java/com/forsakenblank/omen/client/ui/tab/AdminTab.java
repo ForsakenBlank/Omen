@@ -25,7 +25,7 @@ public final class AdminTab extends ListTab {
 	}
 
 	private static List<AdminTool> tools() {
-		return Arrays.stream(AdminTool.values()).filter(tool -> ClientState.has(tool.node())).toList();
+		return Arrays.stream(AdminTool.values()).filter(tool -> tool.hasPage() && ClientState.has(tool.node())).toList();
 	}
 
 	@Override

@@ -136,6 +136,18 @@ public final class BlockWatcher {
 		explosion = before;
 	}
 
+	/** Runs an explosion that was made by someone who is known already, also when they are offline by now. */
+	public static void explodeFor(LifeEntry.Person who, Runnable action) {
+		LifeEntry.Person before = explosion;
+		explosion = who;
+
+		try {
+			action.run();
+		} finally {
+			explosion = before;
+		}
+	}
+
 	private static LifeEntry.Person causeOf(OmenServer omen, ServerExplosion source) {
 		if (source.getIndirectSourceEntity() instanceof ServerPlayer player && !BotService.isBot(player)) {
 			return omen.identity.person(player);

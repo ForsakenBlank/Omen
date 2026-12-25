@@ -53,6 +53,11 @@ public abstract class SavedKind extends ItemKind {
 	protected void check(SavedItem item, Setting<?> changed) throws RefusedException {
 	}
 
+	/** If a setting does anything with the values that the item has now. The page in the UI only shows these. */
+	public boolean matters(SavedItem item, Setting<?> setting) {
+		return true;
+	}
+
 	/** See {@link ItemEntry#cooldown}. */
 	protected long cooldown(SavedItem item) {
 		return 0;

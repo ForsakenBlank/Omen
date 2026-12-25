@@ -101,7 +101,7 @@ public final class SearchPopup extends Popup {
 		}
 
 		for (AdminTool tool : AdminTool.values()) {
-			if (ClientState.has(tool.node())) {
+			if (tool.hasPage() && ClientState.has(tool.node())) {
 				results.add(Found.of(Picture.of(tool.icon()), tool.displayName(), Text.tr("ui.kind.admin", "Admin tool"), tool.id() + " " + tool.description().getString(), () -> Actions.openTool(tool)));
 			}
 		}

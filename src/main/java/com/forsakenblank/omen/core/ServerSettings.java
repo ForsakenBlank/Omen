@@ -15,6 +15,7 @@ import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.SettingPage;
 import com.forsakenblank.omen.setting.SettingRegistry;
 import com.forsakenblank.omen.setting.WholeType;
+import com.forsakenblank.omen.weapon.WeaponSettings;
 
 /** Server settings that do not belong to one feature. */
 public final class ServerSettings {
@@ -57,6 +58,7 @@ public final class ServerSettings {
 		SettingRegistry.register(STORAGE_PAGE);
 		ModerationSettings.register();
 		EventSettings.register();
+		WeaponSettings.register();
 		TemporarySettings.register();
 		RuleSettings.registerCommands();
 		SettingRegistry.register(CLIENT_MODE_PAGE);

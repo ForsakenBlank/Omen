@@ -1,11 +1,13 @@
 package com.forsakenblank.omen.items;
 
+import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.data.Problems;
 import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.SettingLayer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import com.google.gson.JsonObject;
 
@@ -29,6 +31,31 @@ public final class SavedItem implements ItemEntry {
 		this.key = key;
 		this.kind = kind;
 		this.name = name;
+	}
+
+	/**
+	 * What the server told about an item, for the page in the UI. Nothing can be done with it.
+	 *
+	 * @param values by setting key and written as text
+	 */
+	public static SavedItem shown(SavedKind kind, String id, String name, Map<String, String> values) {
+		SavedItem item = new SavedItem(id, "", kind, name);
+
+		for (Setting<?> setting : kind.page().settings()) {
+			if (values.containsKey(setting.key())) {
+				item.put(setting, values.get(setting.key()));
+			}
+		}
+
+		return item;
+	}
+
+	private <T> void put(Setting<T> setting, String text) {
+		try {
+			this.values.put(setting, setting.type().parse(text));
+		} catch (RefusedException e) {
+			// Then it has the default.
+		}
 	}
 
 	@Override
@@ -59,6 +86,11 @@ public final class SavedItem implements ItemEntry {
 	public <T> T get(Setting<T> setting) {
 		T value = this.values.get(setting);
 		return value == null ? setting.defaultValue() : value;
+	}
+
+	/** Everything that is not the default. Only for {@link SavedKind#check}, which can put right what does not fit anymore. */
+	public SettingLayer values() {
+		return this.values;
 	}
 
 	/** If it has a value of its own. */

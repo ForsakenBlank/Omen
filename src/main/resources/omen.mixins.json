@@ -141,7 +141,8 @@
 		"storage.PlayerEnderChestContainerMixin",
 		"storage.PlayerListAccessor",
 		"storage.PlayerListMixin",
-		"storage.ServerPlayerMixin"
+		"storage.ServerPlayerMixin",
+		"weapon.ServerExplosionInvoker"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -31,6 +31,8 @@ public enum AdminTool {
 	GRACE(Section.WORLD, "grace", "Grace period", "Start and stop a time in which players cannot hurt each other.", Items.WHITE_BANNER),
 	BORDER(Section.WORLD, "border", "World border", "Change the size and middle of the world border, and start its stages.", Items.BARRIER),
 	ITEMS(Section.ITEMS, "items", "Omen items", "Make items that use an ability, change them, and give them to players.", Items.BLAZE_ROD),
+	WEAPONS(Section.ITEMS, "weapons", "Super weapons", "Make super weapons, change them, give them to players, and stop everything that is in the air.", Items.FISHING_ROD),
+	FIRE_WEAPONS(Section.ITEMS, "fire_weapons", "Use super weapons", "Use super weapons that need a permission.", Items.FIRE_CHARGE),
 	RECIPES(Section.ITEMS, "recipes", "Custom recipes", "Make new recipes for crafting tables, furnaces, campfires and stonecutters.", Items.CRAFTING_TABLE),
 	MACES(Section.ITEMS, "maces", "Mace tracker", "See how many maces there are and where each one was last seen.", Items.MACE),
 	TEAMS(Section.EVENTS, "teams", "Teams", "Make teams, choose who is in them, and switch friendly fire on or off.", Items.WHITE_BANNER),
@@ -102,6 +104,11 @@ public enum AdminTool {
 
 	public Item icon() {
 		return this.icon;
+	}
+
+	/** If there is something to open. The others only are permissions. */
+	public boolean hasPage() {
+		return this != FIRE_WEAPONS;
 	}
 
 	public String node() {

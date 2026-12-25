@@ -219,7 +219,7 @@ public sealed interface PinTarget {
 		@Override
 		public boolean available() {
 			AdminTool tool = this.tool();
-			return tool != null && ClientState.has(tool.node());
+			return tool != null && tool.hasPage() && ClientState.has(tool.node());
 		}
 
 		@Override

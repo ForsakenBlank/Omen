@@ -1,5 +1,8 @@
 package com.forsakenblank.omen.items;
 
+import com.forsakenblank.omen.weapon.OrbitalCannon;
+import com.forsakenblank.omen.weapon.SkullCannon;
+
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -12,6 +15,8 @@ public final class ItemKinds {
 	private static final Map<String, ItemKind> KINDS = new LinkedHashMap<>();
 
 	public static final AbilityItem ABILITY = register(new AbilityItem());
+	public static final OrbitalCannon ORBITAL = register(new OrbitalCannon());
+	public static final SkullCannon SKULLS = register(new SkullCannon());
 
 	private ItemKinds() {
 	}

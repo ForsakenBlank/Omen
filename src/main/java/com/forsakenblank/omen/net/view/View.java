@@ -69,6 +69,7 @@ public sealed interface View {
 			case Polls view -> 29;
 			case Items view -> 30;
 			case OwnRecipes view -> 31;
+			case WeaponLog view -> 32;
 		};
 	}
 
@@ -106,6 +107,7 @@ public sealed interface View {
 			case 29 -> Polls.CODEC;
 			case 30 -> Items.CODEC;
 			case 31 -> OwnRecipes.CODEC;
+			case 32 -> WeaponLog.CODEC;
 			default -> throw new DecoderException("Unknown view " + number);
 		};
 	}
@@ -679,6 +681,18 @@ public sealed interface View {
 			LogLine.CODEC.apply(ByteBufCodecs.list()), Punishments::entries,
 			ByteBufCodecs.BOOL, Punishments::more,
 			Punishments::new);
+	}
+
+	/**
+	 * A page of who used super weapons, newest first.
+	 *
+	 * @param more if there are older ones
+	 */
+	record WeaponLog(List<LogLine> entries, boolean more) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, WeaponLog> CODEC = StreamCodec.composite(
+			LogLine.CODEC.apply(ByteBufCodecs.list()), WeaponLog::entries,
+			ByteBufCodecs.BOOL, WeaponLog::more,
+			WeaponLog::new);
 	}
 
 	/**

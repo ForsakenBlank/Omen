@@ -65,6 +65,7 @@ import com.forsakenblank.omen.rules.maces.Maces;
 import com.forsakenblank.omen.setting.PresetStore;
 import com.forsakenblank.omen.setting.SettingService;
 import com.forsakenblank.omen.storage.StorageService;
+import com.forsakenblank.omen.weapon.Weapons;
 
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -126,6 +127,7 @@ public final class OmenServer {
 	public final EnchantmentCaps enchantments;
 	public final RecipeRules recipes;
 	public final OmenItems items;
+	public final Weapons weapons;
 	/** The ones that admins made. {@link #recipes} has the rules for all of them. */
 	public final OwnRecipes ownRecipes;
 	public final DimensionLocks dimensions;
@@ -193,6 +195,7 @@ public final class OmenServer {
 		this.enchantments = new EnchantmentCaps(this);
 		this.recipes = new RecipeRules(this);
 		this.items = new OmenItems(this);
+		this.weapons = new Weapons(this);
 		this.ownRecipes = new OwnRecipes(this);
 		this.dimensions = new DimensionLocks(this);
 		this.grace = new GracePeriod(this);
@@ -252,6 +255,7 @@ public final class OmenServer {
 		this.guard("decoys", this.decoys::tick);
 		this.guard("fake players", this.bots::tick);
 		this.guard("test dummies", this.dummies::tick);
+		this.guard("super weapons", this.weapons::tick);
 		this.guard("footprints", this.footprints::tick);
 		this.guard("listening points", this.listeners::tick);
 		this.guard("replays", this.replays::tick);
@@ -376,6 +380,7 @@ public final class OmenServer {
 		this.maces.left(player);
 		this.itemLimits.left(player.getUUID());
 		this.items.left(player.getUUID());
+		this.weapons.left(player.getUUID());
 		this.grace.left(player);
 		this.freeze.left(player.getUUID());
 		this.adminChat.left(player.getUUID());
@@ -408,6 +413,7 @@ public final class OmenServer {
 			this.temporary.left(player);
 		}
 
+		this.weapons.stopAll();
 		this.rollbacks.stopping();
 		this.maces.stopping();
 		this.grace.stopping();
