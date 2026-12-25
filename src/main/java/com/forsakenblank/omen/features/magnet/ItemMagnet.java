@@ -6,6 +6,7 @@ import com.forsakenblank.omen.feature.Trait;
 import com.forsakenblank.omen.identity.IdentityService;
 import com.forsakenblank.omen.lives.LivesService;
 import com.forsakenblank.omen.mixin.magnet.ItemEntityAccessor;
+import com.forsakenblank.omen.rules.ItemLimits;
 import com.forsakenblank.omen.setting.DurationType;
 import com.forsakenblank.omen.setting.ListType;
 import com.forsakenblank.omen.setting.Setting;
@@ -137,7 +138,8 @@ public final class ItemMagnet extends Trait {
 
 	private static boolean hasRoom(ServerPlayer player, ItemStack stack) {
 		Inventory inventory = player.getInventory();
-		return player.hasInfiniteMaterials() || inventory.getFreeSlot() >= 0 || inventory.getSlotWithRemainingSpace(stack) >= 0;
+		return player.hasInfiniteMaterials()
+			|| (inventory.getFreeSlot() >= 0 || inventory.getSlotWithRemainingSpace(stack) >= 0) && ItemLimits.hasRoom(player, stack);
 	}
 
 	private static void pull(Entity thing, Vec3 goal) {

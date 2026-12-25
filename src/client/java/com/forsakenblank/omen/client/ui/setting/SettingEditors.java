@@ -1,6 +1,8 @@
 package com.forsakenblank.omen.client.ui.setting;
 
+import com.forsakenblank.omen.client.ui.Actions;
 import com.forsakenblank.omen.client.ui.layer.UiScreen;
+import com.forsakenblank.omen.client.ui.page.RecipesPage;
 import com.forsakenblank.omen.client.ui.pick.Entries;
 import com.forsakenblank.omen.client.ui.widget.Dropdown;
 import com.forsakenblank.omen.client.ui.widget.NumberField;
@@ -15,6 +17,7 @@ import com.forsakenblank.omen.setting.Choice;
 import com.forsakenblank.omen.setting.ChoiceType;
 import com.forsakenblank.omen.setting.ColourType;
 import com.forsakenblank.omen.setting.ListType;
+import com.forsakenblank.omen.setting.RecipeIdType;
 import com.forsakenblank.omen.setting.RegistryType;
 import com.forsakenblank.omen.setting.SettingType;
 import com.forsakenblank.omen.setting.TextType;
@@ -55,6 +58,7 @@ final class SettingEditors {
 				DebuffEditor editor = new DebuffEditor((Supplier<List<Debuff>>) value, (Consumer<List<Debuff>>) onChange);
 				yield new Editor(editor, editor::refresh);
 			}
+			case ListType<?> list when list.entry == RecipeIdType.INSTANCE -> recipesButton((Supplier<List<Object>>) value);
 			case ListType<?> list -> listButton((ListType<Object>) list, label, (Supplier<List<Object>>) value, (Consumer<List<Object>>) onChange);
 			default -> new Editor(textField(type, label, value, onChange));
 		};
@@ -77,6 +81,14 @@ final class SettingEditors {
 			button.setMessage(Entries.name(type, value.get()));
 			button.picture(Entries.picture(value.get()));
 		};
+		refresh.run();
+		return new Editor(button, refresh);
+	}
+
+	/** There are far too many for a popup, so they have a page of their own. */
+	private static Editor recipesButton(Supplier<List<Object>> value) {
+		UiButton button = new UiButton(Component.empty(), () -> Actions.open(new RecipesPage()));
+		Runnable refresh = () -> button.setMessage(Text.tr("ui.recipe.count", "%s switched off...", value.get().size()));
 		refresh.run();
 		return new Editor(button, refresh);
 	}

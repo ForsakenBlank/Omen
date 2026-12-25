@@ -17,6 +17,12 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(LivingEntity.class)
 public interface LivingEntityAccessor {
+	/** If something in the hand is being used. */
+	@Accessor("DATA_LIVING_ENTITY_FLAGS")
+	static EntityDataAccessor<Byte> omen$flags() {
+		throw new AssertionError();
+	}
+
 	@Accessor("DATA_EFFECT_PARTICLES")
 	static EntityDataAccessor<List<ParticleOptions>> omen$effectParticles() {
 		throw new AssertionError();

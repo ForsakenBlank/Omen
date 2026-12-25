@@ -16,6 +16,9 @@ import org.jspecify.annotations.Nullable;
 
 /** Who is doing something: a player, or the server console. */
 public final class Actor {
+	/** For what Omen does by itself, such as opening a dimension on its date. May do the same as the console. */
+	public static final Actor OMEN = new Actor(null, "Omen");
+
 	private final @Nullable ServerPlayer player;
 	private final String name;
 

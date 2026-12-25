@@ -13,8 +13,8 @@ import com.forsakenblank.omen.client.ui.widget.RowList;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
-import com.forsakenblank.omen.setting.ItemAmount;
-import com.forsakenblank.omen.setting.ItemAmountType;
+import com.forsakenblank.omen.setting.Counted;
+import com.forsakenblank.omen.setting.EnchantmentCap;
 import com.forsakenblank.omen.setting.ListType;
 
 import java.util.ArrayList;
@@ -102,7 +102,7 @@ final class ListPopup<E> extends Popup {
 		private EntryLine(E entry) {
 			this.name = Entries.name(ListPopup.this.type.entry, entry);
 			this.picture = Entries.picture(entry);
-			this.amount = entry instanceof ItemAmount item ? this.add(new UiButton(Text.plain("x " + item.count()), () -> this.askAmount(entry, item))) : null;
+			this.amount = entry instanceof Counted<?> counted ? this.add(new UiButton(amountText(counted), () -> this.askAmount(entry, counted))) : null;
 			this.remove = this.add(new UiButton(Text.tr("ui.remove", "Remove"), () -> {
 				ListPopup.this.entries.remove(entry);
 				ListPopup.this.refresh();
@@ -110,11 +110,20 @@ final class ListPopup<E> extends Popup {
 			this.setHeight(UiButton.HEIGHT + 2);
 		}
 
+		private static Component amountText(Counted<?> entry) {
+			if (!(entry instanceof EnchantmentCap)) {
+				return Text.plain("x " + entry.count());
+			}
+
+			return entry.count() == 0 ? Text.tr("ui.list.banned", "Banned") : Text.tr("ui.list.level", "Level %s", entry.count());
+		}
+
 		@SuppressWarnings("unchecked")
-		private void askAmount(E entry, ItemAmount item) {
-			UiScreen.show(new TextPopup(this.name, Text.tr("ui.list.amount", "How many"), String.valueOf(item.count()), 6, typed -> {
-				int count = ItemAmountType.COUNT.parse(typed);
-				ListPopup.this.entries.set(ListPopup.this.entries.indexOf(entry), (E) new ItemAmount(item.item(), count));
+		private void askAmount(E entry, Counted<?> counted) {
+			Component label = entry instanceof EnchantmentCap ? Text.tr("ui.list.highest", "Highest level, 0 bans it") : Text.tr("ui.list.amount", "How many");
+			UiScreen.show(new TextPopup(this.name, label, String.valueOf(counted.count()), 6, typed -> {
+				int count = counted.countType().parse(typed);
+				ListPopup.this.entries.set(ListPopup.this.entries.indexOf(entry), (E) counted.withCount(count));
 				ListPopup.this.refresh();
 			}));
 		}

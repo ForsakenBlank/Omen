@@ -10,9 +10,12 @@ import com.forsakenblank.omen.client.ui.layer.UiScreen;
 import com.forsakenblank.omen.client.ui.page.AccessPage;
 import com.forsakenblank.omen.client.ui.page.AdminConsolePage;
 import com.forsakenblank.omen.client.ui.page.AuditPage;
+import com.forsakenblank.omen.client.ui.page.BorderPage;
 import com.forsakenblank.omen.client.ui.page.DummiesPage;
+import com.forsakenblank.omen.client.ui.page.GracePage;
 import com.forsakenblank.omen.client.ui.page.LivesPage;
 import com.forsakenblank.omen.client.ui.page.LockdownPage;
+import com.forsakenblank.omen.client.ui.page.MacesPage;
 import com.forsakenblank.omen.client.ui.page.PlayersPage;
 import com.forsakenblank.omen.client.ui.page.PresetsPage;
 import com.forsakenblank.omen.client.ui.page.ReplaysPage;
@@ -99,6 +102,9 @@ public final class Actions {
 			case BOTS -> open(new DummiesPage());
 			case LIVES, REVEAL -> open(new LivesPage());
 			case REPLAY -> open(new ReplaysPage());
+			case MACES -> open(new MacesPage());
+			case GRACE -> open(new GracePage());
+			case BORDER -> open(new BorderPage());
 			case CONSOLE -> open(new AdminConsolePage());
 			case SEE_HIDDEN -> Console.run("/omen seehidden");
 			case USE_FOR -> {

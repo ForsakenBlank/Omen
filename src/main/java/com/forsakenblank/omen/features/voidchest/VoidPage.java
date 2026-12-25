@@ -1,8 +1,11 @@
 package com.forsakenblank.omen.features.voidchest;
 
+import com.forsakenblank.omen.rules.maces.MacePlace;
+import com.forsakenblank.omen.rules.maces.Maces;
 import com.forsakenblank.omen.storage.ItemSlots;
 
 import java.util.List;
+import java.util.UUID;
 
 import com.mojang.serialization.DynamicOps;
 
@@ -18,6 +21,7 @@ public final class VoidPage extends SimpleContainer {
 	static final int SLOTS = 54;
 	private static final String ITEMS = "Items";
 
+	private final UUID owner;
 	private final int number;
 	private final List<Tag> unreadable;
 	/** The name of the file it was in, when that could not be read. Told to the player once. */
@@ -25,8 +29,9 @@ public final class VoidPage extends SimpleContainer {
 	/** If something changed that is not on its way to the file yet. */
 	boolean dirty;
 
-	VoidPage(int number, @Nullable CompoundTag content, @Nullable String broken, DynamicOps<Tag> ops) {
+	VoidPage(UUID owner, int number, @Nullable CompoundTag content, @Nullable String broken, DynamicOps<Tag> ops) {
 		super(SLOTS);
+		this.owner = owner;
 		this.number = number;
 		this.broken = broken;
 		this.unreadable = content == null ? List.of() : ItemSlots.read(content.getListOrEmpty(ITEMS), this, ops, true);
@@ -40,6 +45,12 @@ public final class VoidPage extends SimpleContainer {
 	public void setChanged() {
 		super.setChanged();
 		this.dirty = true;
+		this.tellMaces();
+	}
+
+	/** Someone can have put a mace in it, or taken one out. */
+	void tellMaces() {
+		Maces.containerChanged(this, MacePlace.ofPlayer(MacePlace.Kind.VOID_CHEST, this.owner, this.number));
 	}
 
 	/** A copy of everything in it, ready for another thread. */

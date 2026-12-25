@@ -21,6 +21,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Loads pages of Void chests when they are used, and saves them. Everything that uses a page has to give it back. A page
  * stays loaded until nobody uses it and its file is really written, so nothing is lost when the disk is full.
@@ -99,7 +101,15 @@ public final class VoidChests {
 				+ ". It was kept as voidchest/" + key.owner + "/" + read.broken() + " and the page is empty instead.");
 		}
 
-		return new VoidPage(key.number, read.content(), read.broken(), this.ops());
+		VoidPage page = new VoidPage(key.owner, key.number, read.content(), read.broken(), this.ops());
+		page.tellMaces();
+		return page;
+	}
+
+	/** A page that is in memory right now, or null. Only for looking, because it can go away at any moment. */
+	public @Nullable VoidPage loaded(UUID owner, int number) {
+		Held held = this.pages.get(new Key(owner, number));
+		return held == null || !held.page.isDone() || held.page.isCompletedExceptionally() ? null : held.page.join();
 	}
 
 	/** The first so many pages, or none at all when one of them cannot be loaded. All of them have to be given back. */

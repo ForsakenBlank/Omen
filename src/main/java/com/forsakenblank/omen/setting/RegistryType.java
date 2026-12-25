@@ -20,8 +20,9 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potion;
 
-/** An item, effect or entity type, typed as its Minecraft ID. */
+/** An item, effect, potion or entity type, typed as its Minecraft ID. */
 public final class RegistryType<T> extends SettingType<T> {
 	public static final RegistryType<Item> ITEM = new RegistryType<>("item", BuiltInRegistries.ITEM,
 		Text.tr("type.item", "a Minecraft item such as diamond"), item -> item != Items.AIR);
@@ -29,6 +30,8 @@ public final class RegistryType<T> extends SettingType<T> {
 		Text.tr("type.effect", "a potion effect such as slowness"), effect -> true);
 	public static final RegistryType<EntityType<?>> ENTITY = new RegistryType<>("entity", BuiltInRegistries.ENTITY_TYPE,
 		Text.tr("type.entity", "an entity such as cow"), entity -> true);
+	public static final RegistryType<Potion> POTION = new RegistryType<>("potion", BuiltInRegistries.POTION,
+		Text.tr("type.potion", "a potion such as strong_strength"), potion -> !potion.getEffects().isEmpty());
 
 	private final Registry<T> registry;
 	private final Component description;

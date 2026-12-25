@@ -65,10 +65,17 @@ public record WatchPayload(int request, Kind kind, String target, int page) impl
 		/** Everyone the player who asks can watch. */
 		WATCHABLE,
 		/** The deaths that the player who asks can watch. */
-		REPLAYS;
+		REPLAYS,
+		/** Every mace, in pages. */
+		MACES,
+		/** The recipes of the server, in pages. The target is what to search for, after {@link #ONLY_OFF} for only the ones that are off. */
+		RECIPES,
+		GRACE,
+		BORDER;
 
 		public static final String ROLE = "role:";
 		public static final String PLAYER_PREFIX = "player:";
+		public static final String ONLY_OFF = "off:";
 		private static final StreamCodec<ByteBuf, Kind> CODEC = ByteBufCodecs.idMapper(
 			ByIdMap.continuous(Kind::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO), Kind::ordinal);
 	}

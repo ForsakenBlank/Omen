@@ -21,6 +21,11 @@ import com.forsakenblank.omen.permission.LockdownService;
 import com.forsakenblank.omen.permission.Nodes;
 import com.forsakenblank.omen.permission.PermissionService;
 import com.forsakenblank.omen.permission.Role;
+import com.forsakenblank.omen.rules.Border;
+import com.forsakenblank.omen.rules.BorderStageType;
+import com.forsakenblank.omen.rules.RecipeRules;
+import com.forsakenblank.omen.rules.RuleSettings;
+import com.forsakenblank.omen.rules.maces.Mace;
 import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.SettingPage;
 import com.forsakenblank.omen.setting.SettingRegistry;
@@ -38,6 +43,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
@@ -49,12 +55,14 @@ import net.minecraft.server.players.NameAndId;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.border.WorldBorder;
 
 import org.jspecify.annotations.Nullable;
 
 /** Sends players what they have open in the UI, and keeps it up to date. Checks their access every time. */
 public final class ViewService {
 	public static final int AUDIT_PAGE = 50;
+	private static final int LIST_PAGE = 50;
 	/** Some entries of the audit log hold a whole role or preset. The file has all of it. */
 	private static final int MAX_TEXT_LENGTH = 1500;
 	private static final char PAGE_END = ':';
@@ -222,6 +230,14 @@ public final class ViewService {
 					this.requireFeature(actor, Features.DEATH_REPLAY);
 				}
 			}
+			case MACES -> this.omen.permissions.require(actor, AdminTool.MACES);
+			case GRACE -> this.omen.permissions.require(actor, AdminTool.GRACE);
+			case BORDER -> this.omen.permissions.require(actor, AdminTool.BORDER);
+			case RECIPES -> {
+				if (!this.omen.settings.canSee(actor, RuleSettings.ITEMS)) {
+					throw new RefusedException(Text.tr("setting.hidden_page", "You do not have access to the settings of %s.", RuleSettings.ITEMS.name()));
+				}
+			}
 			case LIFE_LOG -> {
 				if (!this.omen.permissions.allowed(actor, AdminTool.REVEAL.node())) {
 					this.omen.permissions.require(actor, AdminTool.LIVES);
@@ -268,6 +284,10 @@ public final class ViewService {
 			case DUMMIES -> this.dummies();
 			case WATCHABLE -> this.watchable(Objects.requireNonNull(actor.player()));
 			case REPLAYS -> this.replays(Objects.requireNonNull(actor.player()));
+			case MACES -> this.maces(actor, watcher.asked.page());
+			case RECIPES -> this.recipes(watcher.asked);
+			case GRACE -> new View.Grace(this.omen.grace.left(), this.omen.settings.get(RuleSettings.GRACE_TIME));
+			case BORDER -> this.border();
 			case AUDIT, LIFE_LOG, NOTHING -> throw new IllegalStateException(watcher.asked.kind() + " has no view that follows along");
 		};
 	}
@@ -464,6 +484,45 @@ public final class ViewService {
 
 	private static String worldName(ResourceKey<Level> world) {
 		return world.identifier().toShortString();
+	}
+
+	// World rules
+
+	private static <T> List<T> page(Stream<T> all, int page) {
+		// One more than fits, to know if there is a next page.
+		return all.skip((Math.max(1, page) - 1L) * LIST_PAGE).limit(LIST_PAGE + 1L).toList();
+	}
+
+	private View maces(Actor actor, int page) {
+		List<Mace> maces = page(this.omen.maces.all().stream(), page);
+		return new View.Maces(this.omen.maces.count(), this.omen.maces.limit(),
+			maces.stream().limit(LIST_PAGE).map(mace -> new View.MaceInfo(mace.shortId(), this.omen.maces.describe(mace),
+				!this.showsWhenSeen(actor, mace) ? -1 : this.omen.maces.isSeenNow(mace) ? 0 : mace.seen())).toList(),
+			maces.size() > LIST_PAGE);
+	}
+
+	/** When a mace was seen would tell that its player is online, also to those who may not know that. */
+	public boolean showsWhenSeen(Actor actor, Mace mace) {
+		ServerPlayer holder = mace.place().kind().ofPlayer() ? this.omen.server.getPlayerList().getPlayer(mace.place().holder()) : null;
+		return holder == null || this.omen.identity.mayKnow(actor.player(), holder);
+	}
+
+	private View recipes(WatchPayload asked) {
+		boolean onlyOff = asked.target().startsWith(WatchPayload.Kind.ONLY_OFF);
+		String text = onlyOff ? asked.target().substring(WatchPayload.Kind.ONLY_OFF.length()) : asked.target();
+		List<RecipeRules.Entry> recipes = page(this.omen.recipes.find(text, onlyOff), asked.page());
+		return new View.Recipes(recipes.stream().limit(LIST_PAGE)
+			.map(recipe -> new View.RecipeInfo(recipe.key().identifier().toString(), recipe.result(), recipe.name(), recipe.station(), this.omen.recipes.isSwitchedOff(recipe)))
+			.toList(), this.omen.settings.get(RuleSettings.RECIPES_OFF).size(), recipes.size() > LIST_PAGE);
+	}
+
+	private View border() {
+		Border border = this.omen.border;
+		WorldBorder main = border.main();
+		return new View.Border((int) Math.round(main.getSize()), (int) Math.round(border.movingFor() > 0 ? main.getLerpTarget() : main.getSize()), border.movingFor(),
+			(int) Math.round(main.getCenterX()), (int) Math.round(main.getCenterZ()),
+			border.isRunning() ? border.stage() : 0, border.total(), border.untilNext(),
+			this.omen.settings.get(RuleSettings.BORDER_STAGES).stream().map(BorderStageType.INSTANCE::format).toList());
 	}
 
 	// Life log

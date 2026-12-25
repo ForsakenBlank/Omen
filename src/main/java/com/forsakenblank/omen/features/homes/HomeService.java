@@ -82,6 +82,8 @@ public final class HomeService {
 			throw new RefusedException(Text.tr("home.no_world", "The world of %s does not exist anymore.", home.name()));
 		}
 
+		this.omen.dimensions.requireOpen(level.dimension(), player);
+
 		// Blocks in places that are not loaded would not count.
 		level.getChunkAt(BlockPos.containing(home.place()));
 

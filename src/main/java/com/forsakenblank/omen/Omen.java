@@ -10,6 +10,9 @@ import com.forsakenblank.omen.features.spectate.DeadRules;
 import com.forsakenblank.omen.features.spectate.SpectateService;
 import com.forsakenblank.omen.lives.GhostRules;
 import com.forsakenblank.omen.net.OmenNetworking;
+import com.forsakenblank.omen.rules.GracePeriod;
+import com.forsakenblank.omen.rules.Mechanics;
+import com.forsakenblank.omen.rules.maces.Maces;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -32,6 +35,9 @@ public class Omen implements ModInitializer {
 		GhostRules.register();
 		DeadRules.register();
 		SpectateService.register();
+		Mechanics.register();
+		GracePeriod.register();
+		Maces.register();
 		OmenNetworking.register();
 		OmenLifecycle.register();
 		OmenCommands.register();

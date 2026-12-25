@@ -23,6 +23,7 @@ Under `com.forsakenblank.omen` in `src/main/java`:
 | `combat` | The fixed order of everything that changes a hit |
 | `command` | Command tree and argument types |
 | `net` | Payload records, handshake, rate limits |
+| `rules` | World rules that belong to no feature: mechanics, maces, item limits, enchantment caps, recipes, dimension locks, grace period, border, time and weather, commands |
 | `storage` | Container screens of Omen, and saving players together with what they trade items with |
 | `log` | Audit, life, block and punishment logs |
 | `bot` | `BotService` and the Carpet part behind it |
@@ -84,6 +85,8 @@ Everything is under `<world>/omen/`, so each singleplayer world has its own. The
 | --- | --- |
 | `settings.json`, `roles.json`, `presets/*.json`, `loadouts.json`, `teams.json`, `arenas/*.json` | JSON |
 | `lockdown.json` | JSON. Who is locked down, and if the panic button is held |
+| `maces.json` | JSON. Every known mace with its hidden ID and where it was last seen |
+| `grace.json`, `border.json`, `clock.json` | JSON. How far a grace period and the border stages are, and the time of day that was stopped |
 | `players/<uuid>.json` | Grants, own settings, lives, homes, cooldowns |
 | `voidchest/<uuid>/<page>.nbt`, `snapshots/*.nbt`, arena blocks | Compressed NBT with registry aware item codecs |
 | `logs/audit/`, `logs/lives/`, `logs/punishments/` | One JSON entry per line, one file per month |

@@ -23,7 +23,10 @@ public enum AdminTool {
 	USE_FOR("use_for", "Use for others", "Use a feature as another player.", Items.LEAD),
 	LIVES("lives", "Lives", "Give, take and set lives, read the life and health log, and undo entries of it.", Items.TOTEM_OF_UNDYING),
 	REVEAL("reveal", "Reveal person", "See who is really behind an entry of the life log that was made while cloaked or disguised.", Items.ENDER_EYE),
-	REPLAY("replay", "Death replays", "Watch the last seconds before anyone's death. Players can always see their own.", Items.RECOVERY_COMPASS);
+	REPLAY("replay", "Death replays", "Watch the last seconds before anyone's death. Players can always see their own.", Items.RECOVERY_COMPASS),
+	MACES("maces", "Mace tracker", "See how many maces there are and where each one was last seen.", Items.MACE),
+	GRACE("grace", "Grace period", "Start and stop a time in which players cannot hurt each other.", Items.WHITE_BANNER),
+	BORDER("border", "World border", "Change the size and middle of the world border, and start its stages.", Items.BARRIER);
 
 	private final String id;
 	private final String name;

@@ -31,6 +31,15 @@ import com.forsakenblank.omen.permission.AccessEditor;
 import com.forsakenblank.omen.permission.LockdownService;
 import com.forsakenblank.omen.permission.PermissionService;
 import com.forsakenblank.omen.permission.RoleStore;
+import com.forsakenblank.omen.rules.Border;
+import com.forsakenblank.omen.rules.CommandRules;
+import com.forsakenblank.omen.rules.DimensionLocks;
+import com.forsakenblank.omen.rules.EnchantmentCaps;
+import com.forsakenblank.omen.rules.GracePeriod;
+import com.forsakenblank.omen.rules.ItemLimits;
+import com.forsakenblank.omen.rules.RecipeRules;
+import com.forsakenblank.omen.rules.WorldClock;
+import com.forsakenblank.omen.rules.maces.Maces;
 import com.forsakenblank.omen.setting.PresetStore;
 import com.forsakenblank.omen.setting.SettingService;
 import com.forsakenblank.omen.storage.StorageService;
@@ -46,6 +55,7 @@ import org.jspecify.annotations.Nullable;
 /** Everything Omen keeps for one running world. Singleplayer makes a new one for every world that is opened. */
 public final class OmenServer {
 	private static final int SAVE_INTERVAL = 100;
+	private static final int TICKS_PER_SECOND = 20;
 	private static volatile @Nullable OmenServer current;
 
 	public final MinecraftServer server;
@@ -83,6 +93,15 @@ public final class OmenServer {
 	public final DeadRules dead;
 	public final SpectateService spectate;
 	public final ReplayService replays;
+	public final Maces maces;
+	public final ItemLimits itemLimits;
+	public final EnchantmentCaps enchantments;
+	public final RecipeRules recipes;
+	public final DimensionLocks dimensions;
+	public final GracePeriod grace;
+	public final Border border;
+	public final WorldClock clock;
+	public final CommandRules commandRules;
 
 	private OmenServer(MinecraftServer server) {
 		this.server = server;
@@ -116,12 +135,28 @@ public final class OmenServer {
 		this.dead = new DeadRules(this);
 		this.spectate = new SpectateService(this);
 		this.replays = new ReplayService(this);
+		this.maces = new Maces(this);
+		this.itemLimits = new ItemLimits(this);
+		this.enchantments = new EnchantmentCaps(this);
+		this.recipes = new RecipeRules(this);
+		this.dimensions = new DimensionLocks(this);
+		this.grace = new GracePeriod(this);
+		this.border = new Border(this);
+		this.clock = new WorldClock(this);
+		this.commandRules = new CommandRules(this);
 		this.scheduler.every(SAVE_INTERVAL, this.saves::flush);
+		this.scheduler.every(TICKS_PER_SECOND, () -> this.server.getPlayerList().getPlayers().forEach(this.enchantments::check));
 	}
 
 	/** The running server, or null when no world is open. */
 	public static @Nullable OmenServer get() {
 		return current;
+	}
+
+	/** The running server when this is its thread, and otherwise null. For values that can only be checked with what is in the world. */
+	public static @Nullable OmenServer ifOnThread() {
+		OmenServer omen = current;
+		return omen != null && omen.server.isSameThread() ? omen : null;
 	}
 
 	static void start(MinecraftServer server) {
@@ -145,6 +180,9 @@ public final class OmenServer {
 		this.footprints.tick();
 		this.listeners.tick();
 		this.replays.tick();
+		this.grace.tick();
+		this.border.tick();
+		this.clock.tick();
 
 		if (this.permissions.takeChanged()) {
 			for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
@@ -159,6 +197,8 @@ public final class OmenServer {
 		this.spectate.tick();
 		this.lives.tick();
 		this.identity.flush();
+		// After everything that moves items.
+		this.maces.tick();
 
 		this.sync.flush();
 		this.views.flush();
@@ -178,6 +218,7 @@ public final class OmenServer {
 		// Before the health is put back, because this can change the most health they have.
 		this.lives.joined(player);
 		Features.HEALTH.joined(player);
+		this.maces.joined(player);
 		this.sync.accessChanged(player);
 		this.sync.activityChanged(player);
 		this.views.changed();
@@ -214,6 +255,9 @@ public final class OmenServer {
 		this.spectate.left(player);
 		this.replays.left(player.getUUID());
 		this.features.left(player, false);
+		this.maces.left(player);
+		this.itemLimits.left(player.getUUID());
+		this.grace.left(player);
 		this.movement.forget(player.getUUID());
 		this.homes.left(player.getUUID());
 		this.identity.changed();
@@ -233,6 +277,9 @@ public final class OmenServer {
 			this.features.left(player, true);
 		}
 
+		this.maces.stopping();
+		this.grace.stopping();
+		this.border.stopping();
 		this.decoys.close();
 		this.dummies.close();
 		this.bots.close();

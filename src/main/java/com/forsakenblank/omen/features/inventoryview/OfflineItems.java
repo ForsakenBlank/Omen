@@ -1,6 +1,8 @@
 package com.forsakenblank.omen.features.inventoryview;
 
 import com.forsakenblank.omen.features.enderchest.EnderChestSize;
+import com.forsakenblank.omen.rules.maces.MacePlace;
+import com.forsakenblank.omen.rules.maces.Maces;
 import com.forsakenblank.omen.storage.ItemSlots;
 
 import java.io.IOException;
@@ -43,8 +45,8 @@ final class OfflineItems implements ViewedItems {
 	private final Path folder;
 	private final DynamicOps<Tag> ops;
 	private final CompoundTag content;
-	private final Box inventory = new Box(SLOTS);
-	private final Box enderChest = new Box(EnderChestSize.MOST_SLOTS);
+	private final Box inventory = new Box(SLOTS, MacePlace.Kind.INVENTORY);
+	private final Box enderChest = new Box(EnderChestSize.MOST_SLOTS, MacePlace.Kind.ENDER_CHEST);
 	private final List<Tag> unreadable;
 	private final List<Tag> unreadableEnder;
 	/** What is worn, by slot, when it cannot be read. */
@@ -55,14 +57,18 @@ final class OfflineItems implements ViewedItems {
 	boolean reported;
 
 	private final class Box extends SimpleContainer {
-		private Box(int slots) {
+		private final MacePlace.Kind kind;
+
+		private Box(int slots, MacePlace.Kind kind) {
 			super(slots);
+			this.kind = kind;
 		}
 
 		@Override
 		public void setChanged() {
 			super.setChanged();
 			OfflineItems.this.dirty = true;
+			Maces.containerChanged(this, MacePlace.ofPlayer(this.kind, OfflineItems.this.owner.id(), 0));
 		}
 	}
 

@@ -44,6 +44,10 @@ public sealed interface View {
 			case LifeLog view -> 10;
 			case Watchable view -> 11;
 			case Replays view -> 12;
+			case Maces view -> 13;
+			case Recipes view -> 14;
+			case Grace view -> 15;
+			case Border view -> 16;
 		};
 	}
 
@@ -62,6 +66,10 @@ public sealed interface View {
 			case 10 -> LifeLog.CODEC;
 			case 11 -> Watchable.CODEC;
 			case 12 -> Replays.CODEC;
+			case 13 -> Maces.CODEC;
+			case 14 -> Recipes.CODEC;
+			case 15 -> Grace.CODEC;
+			case 16 -> Border.CODEC;
 			default -> throw new DecoderException("Unknown view " + number);
 		};
 	}
@@ -379,5 +387,86 @@ public sealed interface View {
 			ByteBufCodecs.STRING_UTF8, ReplayInfo::world,
 			ByteBufCodecs.VAR_LONG, ReplayInfo::time,
 			ReplayInfo::new);
+	}
+
+	/**
+	 * @param count how many there are
+	 * @param limit how many there may be, or 0 when there is no limit
+	 */
+	record Maces(int count, int limit, List<MaceInfo> maces, boolean more) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Maces> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, Maces::count,
+			ByteBufCodecs.VAR_INT, Maces::limit,
+			MaceInfo.CODEC.apply(ByteBufCodecs.list()), Maces::maces,
+			ByteBufCodecs.BOOL, Maces::more,
+			Maces::new);
+	}
+
+	/**
+	 * @param seen in milliseconds, 0 when it is there right now, and -1 when that is not told
+	 */
+	record MaceInfo(String id, Component place, long seen) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, MaceInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, MaceInfo::id,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, MaceInfo::place,
+			ByteBufCodecs.VAR_LONG, MaceInfo::seen,
+			MaceInfo::new);
+	}
+
+	/**
+	 * A page of all recipes that were searched for.
+	 *
+	 * @param off  how many are switched off in total
+	 * @param more if there are pages after this one
+	 */
+	record Recipes(List<RecipeInfo> recipes, int off, boolean more) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Recipes> CODEC = StreamCodec.composite(
+			RecipeInfo.CODEC.apply(ByteBufCodecs.list()), Recipes::recipes,
+			ByteBufCodecs.VAR_INT, Recipes::off,
+			ByteBufCodecs.BOOL, Recipes::more,
+			Recipes::new);
+	}
+
+	/** @param station the block it is made in */
+	record RecipeInfo(String id, Item result, Component name, Item station, boolean off) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, RecipeInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, RecipeInfo::id,
+			ITEM_CODEC, RecipeInfo::result,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, RecipeInfo::name,
+			ITEM_CODEC, RecipeInfo::station,
+			ByteBufCodecs.BOOL, RecipeInfo::off,
+			RecipeInfo::new);
+	}
+
+	/** @param left how long the grace period still goes on, in milliseconds. 0 when there is none */
+	record Grace(long left, long normal) implements View {
+		private static final StreamCodec<ByteBuf, Grace> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_LONG, Grace::left,
+			ByteBufCodecs.VAR_LONG, Grace::normal,
+			Grace::new);
+	}
+
+	/**
+	 * The border of the Overworld. Times are in milliseconds.
+	 *
+	 * @param target    the size it is going to, or the same as the size
+	 * @param movingFor how long that still takes
+	 * @param stage     the number of the stage, or 0 when none are running
+	 * @param stages    how many are running
+	 * @param untilNext when the next stage starts, or 0
+	 * @param planned   the stages of the settings, as text
+	 */
+	record Border(int size, int target, long movingFor, int x, int z, int stage, int stages, long untilNext, List<String> planned) implements View {
+		private static final StreamCodec<ByteBuf, Border> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, Border::size,
+			ByteBufCodecs.VAR_INT, Border::target,
+			ByteBufCodecs.VAR_LONG, Border::movingFor,
+			ByteBufCodecs.VAR_INT, Border::x,
+			ByteBufCodecs.VAR_INT, Border::z,
+			ByteBufCodecs.VAR_INT, Border::stage,
+			ByteBufCodecs.VAR_INT, Border::stages,
+			ByteBufCodecs.VAR_LONG, Border::untilNext,
+			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), Border::planned,
+			Border::new);
 	}
 }

@@ -15,7 +15,7 @@ import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.scores.PlayerTeam;
 
 /** A copy of a player that needs no bot. To the games of players it is a normal mannequin. It is never saved in the world. */
-final class DecoyBody extends Mannequin {
+public final class DecoyBody extends Mannequin {
 	DecoyBody(OmenServer omen, ServerPlayer owner) {
 		super(EntityType.MANNEQUIN, owner.level());
 		GameProfile look = omen.identity.shownProfile(owner);

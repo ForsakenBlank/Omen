@@ -12,7 +12,7 @@ Tick a phase when it is finished and pushed.
 - [x] Phase 8: Bots and information abilities
 - [x] Phase 9: Lives, death and messages
 - [x] Phase 10: Spectating and replay
-- [ ] Phase 11: World rules
+- [x] Phase 11: World rules
 - [ ] Phase 12: Moderation
 - [ ] Phase 13: Role extras
 - [ ] Phase 14: Event tools
@@ -334,3 +334,51 @@ Known limits:
 - The player list shows a viewer in italics, like every spectator in Minecraft.
 - After going to another dimension, the picture needs a moment to load.
 - Someone who watches another player and is killed with `/kill` respawns at their spawn point, with their items and old game mode.
+
+### Phase 11: World rules
+
+Branch: `claude/adoring-newton-layvz0`. It compiles locally (without Carpet, whose download is blocked there) and builds on GitHub Actions. Nothing was tried in game yet. Every mixin target was compared with the bytecode of 1.21.11, but that does not replace trying it.
+
+What to know:
+
+- Server and players need this same build, because the network protocol number went up to 10.
+- Five new pages under Server settings: Combat, Items and recipes, Enchantments, World and dimensions, and Commands. Three new admin tools with their own permissions: Mace tracker (`admin.maces`), Grace period (`admin.grace`) and World border (`admin.border`).
+- Commands: `/omen maces`, `/omen maces forget <id>`, `/omen grace start [time]`, `/omen grace stop`, `/omen border size <blocks> [time]`, `/omen border centre <x> <z>`, `/omen border start` and `/omen border stop`. Everything else is a setting, also as `/omen settings combat`, `items`, `enchantments`, `world` and `commands`.
+- Everything here works for players without Omen, because the server does all of it.
+- **The owner and admins can enter a locked dimension.** To test a lock alone, use `/omen settings world enter_locked me set off`.
+- **Item limits do not count in creative mode.** Test them in survival.
+- The recipe list opens from Items and recipes, "Recipes that are off". The game of a player does not know the recipes, so the server searches.
+- Dates for dimension locks are on the clock of the server. `in 2h` works too. When the date comes, the lock and the date are both reset.
+- A grace period can be tried alone with a test dummy, which counts as a player.
+- Turning cheats off also works for the owner in singleplayer. `/omen` and the UI still work, so it can be switched on again.
+
+How the mace tracker works:
+
+- Each mace gets a hidden ID in its custom data. It is noticed in containers that change or get loaded, in entities that appear, and once a second in what players have. Shulker boxes and bundles are searched too.
+- A mace that is not where it was, although that place is loaded, is searched for in all loaded entities. After three seconds without a trace it does not count anymore. If it shows up later, it counts again.
+- A mace that was copied, for example with the middle mouse button in creative mode, gets an ID of its own.
+- Chests that nobody opened yet are left alone, because looking into them would fill them.
+
+Different from the plan, or decided here:
+
+- The plan says "hoppers into players". Minecraft has no hoppers that put items in a player. What they and droppers throw is picked up from the ground, and that follows the limit.
+- Only crafting is blocked by the mace limit. `/give`, creative mode and loot can go above it, and those maces count. 0 is no limit.
+- "Forget" for a mace is not in the feature list. It is for maces in a part of the world that was deleted, which would otherwise count forever.
+- Items above an item limit are never taken from players, for example when the limit gets lower. They only cannot get more. What lies on the cursor, in a crafting grid or in an anvil counts as carried. Items that are made while they are taken, such as in a crafting table, are only given when all of them fit. Admins who put items in someone's inventory and `/item` can go above it.
+- Item limits, commands that are off, and entering locked dimensions can differ per role and player.
+- Enchantments above the normal highest level come from combining two of the same level in an anvil, or from `/enchant`. Tables, loot and villagers stay at the normal level, because otherwise everyone could just buy them. The anvil still says "Too expensive" at 40 levels.
+- "Existing items" starts at Keep. Lower changes items for good, and only the ones that players carry, have in their Ender Chest, or look at in a container. Items given with `/give` are not new enchantments, so they only follow the caps with Lower.
+- Switched off potions can still be brewed. They do nothing.
+- Without end crystals, the dragon cannot be brought back. Crystals on the towers stay normal.
+- Locked dimensions let nothing through the portals, items and mobs too. Players who are inside go to their spawn point, which can be switched off. Homes in there do not work either.
+- A grace period and the border stages only count while the server runs. A restart goes on where it stopped.
+- Grace covers hits, arrows, pets, TNT, crystals and bad potion effects of players. Lava, fire and respawn anchors have nobody behind them in Minecraft, so they still hurt.
+- The border has the same size in every dimension by default. The Nether gets the matching middle, and the End keeps its island in the middle. Changing the size by hand stops stages that are running.
+- Sleeping, locked time and locked weather do not change the game rules of Minecraft. They come back as they were.
+- Commands that are off stay usable for the server console, command blocks and data packs. `/omen` cannot be switched off.
+
+Known limits:
+
+- Recipes that are off still show in Minecraft's own recipe book. Nothing comes out, and a message says why.
+- A mace that is put somewhere by another mod, in a kind of storage that Minecraft does not know, is only found when it comes back.
+- On the player's own game, a shield or pearl that is switched off shows for a moment before the server stops it.

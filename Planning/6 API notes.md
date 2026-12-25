@@ -281,3 +281,31 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - Invisible entities are see-through figures for spectators.
 - `updateAwaitingTeleport` in `handleMovePlayer` is the place to ignore where a player's game says it is, such as for freeze (MOD-01). A flying speed of 0 in `ClientboundPlayerAbilitiesPacket` stops a flying player in their own game.
 - Private messages do not go through `PlayerList`, but call `ServerPlayer#sendChatMessage` in `MsgCommand` and `TeamMsgCommand`.
+
+## World rules (phase 11)
+
+- All container clicks go through `AbstractContainerMenu#clicked`. Shift clicks end in `moveItemStackTo`, and everything that goes onto the cursor or into a bundle in `Slot#tryRemove`. Swapping with a number key, and swapping the cursor with a slot, ask neither.
+- `Inventory#add(ItemStack)` is for things that are picked up or given. It gives true when only a part fitted, and the rest stays in the stack. `placeItemBackInInventory` is for what a screen gives back.
+- Only `ResultContainer`, `MerchantResultSlot` and the last slot of the loom hold results. `Slot#allowModification` is false for them and for furnace results.
+- Every recipe is found by `RecipeManager#getRecipeFor`. Crafters remember recipes in the static `RecipeCache` of `CrafterBlock`. `ResultSlot#getRemainingItems` looks for the recipe a second time, and gives all ingredients back when there is none.
+- Players only know recipes through their recipe book and the stonecutter list in `ClientboundUpdateRecipesPacket`. What is picked in a stonecutter is only a number, so both sides need the same list.
+- `RecipeDisplay#result` with `SlotDisplayContext.fromLevel` tells what a recipe makes. Special recipes such as dyeing have no display.
+- `EnchantmentHelper#updateEnchantments` and `setEnchantments` are where all enchantments are put on items. The enchantment registry belongs to the world, so a setting can only check names on the server thread (`OmenServer.ifOnThread()`).
+- What is inside of shulker boxes and bundles cannot be changed in place. `ItemTree` in `storage` reads, counts and changes it.
+- `Level#blockEntityChanged` hears of every change in a container block, also from hoppers. `getItem` on a container with a loot table fills it, so check `getLootTable()` first.
+- An entity that is removed has a `getRemovalReason()` in `ENTITY_UNLOAD`. Null means that it only went out of sight. `isPositionEntityTicking` with `areEntitiesLoaded` tells that everything at a place is there.
+- The world border is saved per dimension now, and `lerpSizeBetween` counts in ticks. `PlayerList` sends its changes to players.
+- `GameRules#get` can be answered differently without changing the rule, see `WorldClock.rule`. The time packet has to follow, with `forceTimeSynchronization`.
+- `PortalProcessor#getPortalDestination` is the place to stop a portal before it makes one on the other side. `findRespawnPositionAndUseSpawnBlock` decides where dying leads.
+- `MinecraftServer#getProfilePermissions` decides the operator level of everyone in the game, and `sendPlayerPermissionLevel` tells them.
+- `Commands#performCommand` is where all commands of players end. `ParseResults#getContext` and `getChild` have the parts of `/execute ... run`. A new part starts at the root of the dispatcher.
+
+For later phases:
+
+- Items that are given to a player from code go through `ItemLimits` only with `Inventory#add`. Snapshots (EVT-07) should set the slots, so that nobody loses anything.
+- Every new storage of its own, such as the team chest (EVT-01), has to call `Maces.containerChanged(container, place)` when it is loaded and when it changes. A new kind of place is one more `MacePlace.Kind`.
+- Rollback (MOD-03) and arena reset (EVT-03) can bring back a mace that exists somewhere else. The tracker gives the second one a new ID by itself.
+- `Actor.OMEN` is for what Omen changes by itself, such as when a date comes.
+- `Announcements` in `rules` has titles and sounds for everyone, and can be the start of EVT-04.
+- `omen.grace` blocks damage in `ALLOW_DAMAGE` and bad effects in `addEffect`. Friendly fire (EVT-01) needs the same two places.
+- Lists with a number for each entry implement `Counted`. `MomentType` is a date and time, `CommandNameType` a command, and `RegistryType.POTION` a potion.
