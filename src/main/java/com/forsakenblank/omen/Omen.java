@@ -6,6 +6,7 @@ import com.forsakenblank.omen.core.OmenLifecycle;
 import com.forsakenblank.omen.core.OwnerIds;
 import com.forsakenblank.omen.core.ServerSettings;
 import com.forsakenblank.omen.features.Features;
+import com.forsakenblank.omen.lives.GhostRules;
 import com.forsakenblank.omen.net.OmenNetworking;
 
 import net.fabricmc.api.ModInitializer;
@@ -26,6 +27,7 @@ public class Omen implements ModInitializer {
 		ServerSettings.register();
 		Features.register();
 		BotService.register();
+		GhostRules.register();
 		OmenNetworking.register();
 		OmenLifecycle.register();
 		OmenCommands.register();

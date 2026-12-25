@@ -123,24 +123,31 @@ final class NameTeams {
 	private @Nullable Look look(ServerPlayer viewer, ServerPlayer target) {
 		Face face = this.identity.face(viewer, target);
 
-		if (viewer == target || face.hidden() || face.mob() != null && face.persona() == null) {
+		if (face.hidden()) {
 			return null;
 		}
 
 		Persona persona = face.persona();
+		ChatFormatting life = this.identity.colour(target.getUUID(), persona);
+
+		// Without a life colour, only other people need a made up team, and only for names that differ.
+		if (life == null && (viewer == target || face.mob() != null && persona == null)) {
+			return null;
+		}
+
 		String name = persona == null ? target.getScoreboardName() : persona.name();
 		// Who passes for someone else also passes for a member of their team.
 		PlayerTeam real = persona != null && persona.borrowed() ? this.omen.server.getScoreboard().getPlayersTeam(name) : target.getTeam();
 		boolean lostTeam = persona != null && !persona.borrowed() && real != null;
 
-		if (face.nameTag() && !lostTeam) {
+		if (face.nameTag() && !lostTeam && life == null) {
 			return null;
 		}
 
 		PlayerTeam base = real == null ? new PlayerTeam(NOWHERE, "") : real;
 		// The list is sorted by team first, so this keeps everyone where they were.
 		String team = base.getName() + " omen " + name.toLowerCase(Locale.ROOT) + " " + target.getId();
-		return new Look(team, name, base.getPlayerPrefix(), base.getPlayerSuffix(), base.getColor(),
+		return new Look(team, name, base.getPlayerPrefix(), base.getPlayerSuffix(), life == null ? base.getColor() : life,
 			face.nameTag() ? nameTag(base, viewer) : Team.Visibility.NEVER, base.getCollisionRule());
 	}
 

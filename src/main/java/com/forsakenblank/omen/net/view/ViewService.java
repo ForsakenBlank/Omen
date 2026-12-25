@@ -10,7 +10,9 @@ import com.forsakenblank.omen.feature.Feature;
 import com.forsakenblank.omen.features.Features;
 import com.forsakenblank.omen.features.dummy.Dummy;
 import com.forsakenblank.omen.features.voidchest.VoidSearch;
+import com.forsakenblank.omen.lives.LifeTexts;
 import com.forsakenblank.omen.log.AuditEntry;
+import com.forsakenblank.omen.log.LifeEntry;
 import com.forsakenblank.omen.permission.Access;
 import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.permission.Grants;
@@ -68,6 +70,8 @@ public final class ViewService {
 		/** The player it is about, if there is one. Only looked up once, because that can ask Mojang. */
 		private @Nullable NameAndId target;
 		private @Nullable View sent;
+		/** How many entries of the life log there were when it was read. */
+		private long lifeEntries;
 
 		private Watcher(WatchPayload asked) {
 			this.asked = asked;
@@ -106,6 +110,8 @@ public final class ViewService {
 
 		if (asked.kind() == WatchPayload.Kind.AUDIT) {
 			this.readAudit(player, watcher);
+		} else if (asked.kind() == WatchPayload.Kind.LIFE_LOG) {
+			this.readLifeLog(player, watcher);
 		} else if (isSearch(asked)) {
 			this.searchVoidChest(player, watcher);
 		} else {
@@ -119,7 +125,7 @@ public final class ViewService {
 
 	/** If it is sent again when something changes. Not for what is read from files. */
 	private static boolean followsAlong(WatchPayload asked) {
-		return asked.kind() != WatchPayload.Kind.AUDIT && !isSearch(asked);
+		return asked.kind() != WatchPayload.Kind.AUDIT && asked.kind() != WatchPayload.Kind.LIFE_LOG && !isSearch(asked);
 	}
 
 	private static @Nullable String targetPlayer(WatchPayload asked) {
@@ -145,6 +151,15 @@ public final class ViewService {
 			// A page of the audit log stays as it is, because new entries would move it.
 			if (player != null && followsAlong(entry.getValue().asked)) {
 				this.refresh(player, entry.getValue());
+			} else if (player != null && entry.getValue().asked.kind() == WatchPayload.Kind.LIFE_LOG
+				&& entry.getValue().lifeEntries != this.omen.lives.log.recorded()) {
+				try {
+					this.requireAccess(Actor.of(player), entry.getValue().asked);
+					this.readLifeLog(player, entry.getValue());
+				} catch (RefusedException e) {
+					this.send(player, entry.getValue(), new View.Refused(e.reason()));
+					this.watchers.remove(entry.getKey());
+				}
 			}
 		}
 	}
@@ -198,6 +213,11 @@ public final class ViewService {
 			case VOID_CHEST -> this.requireFeature(actor, Features.VOID_CHEST);
 			case HOMES -> this.requireFeature(actor, Features.HOMES);
 			case DUMMIES -> this.omen.permissions.require(actor, AdminTool.BOTS);
+			case LIFE_LOG -> {
+				if (!this.omen.permissions.allowed(actor, AdminTool.REVEAL.node())) {
+					this.omen.permissions.require(actor, AdminTool.LIVES);
+				}
+			}
 		}
 	}
 
@@ -237,7 +257,7 @@ public final class ViewService {
 			case VOID_CHEST -> this.voidChest(actor.requireId(), "", List.of());
 			case HOMES -> this.homes(actor.requireId());
 			case DUMMIES -> this.dummies();
-			case AUDIT, NOTHING -> throw new IllegalStateException(watcher.asked.kind() + " has no view that follows along");
+			case AUDIT, LIFE_LOG, NOTHING -> throw new IllegalStateException(watcher.asked.kind() + " has no view that follows along");
 		};
 	}
 
@@ -309,7 +329,8 @@ public final class ViewService {
 			version == null ? "" : version,
 			withRoles ? this.omen.roles.of(id).stream().filter(role -> !role.isDefault()).map(Role::id).toList() : List.of(),
 			Optional.ofNullable(lock).map(found -> new View.LockInfo(found.by(), found.since().toEpochMilli())),
-			online && this.omen.identity.seesThrough(actor) ? Optional.ofNullable(this.omen.identity.describe(player)) : Optional.empty());
+			online && this.omen.identity.seesThrough(actor) ? Optional.ofNullable(this.omen.identity.describe(player)) : Optional.empty(),
+			this.omen.lives.enabled() ? this.omen.lives.lives(id) : -1);
 	}
 
 	private static View.RoleTag tag(Role role) {
@@ -410,6 +431,37 @@ public final class ViewService {
 			dummy.hitsPerSecond(),
 			Dummy.SLOTS.stream().map(slot -> Optional.of(dummy.body().getItemBySlot(slot)).filter(item -> !item.isEmpty()).map(ItemStack::getItem)).toList(),
 			dummy.followedName())).toList());
+	}
+
+	// Life log
+
+	private void readLifeLog(ServerPlayer player, Watcher watcher) {
+		String name = watcher.asked.target().trim();
+		int skip = (int) Math.min(Integer.MAX_VALUE, (Math.max(1, watcher.asked.page()) - 1L) * AUDIT_PAGE);
+		UUID id = player.getUUID();
+		watcher.lifeEntries = this.omen.lives.log.recorded();
+
+		this.omen.lives.log.read(entry -> name.isEmpty() || entry.target().shown().equalsIgnoreCase(name) || entry.cause().shown().equalsIgnoreCase(name), skip, AUDIT_PAGE + 1)
+			.whenCompleteAsync((lines, error) -> {
+				ServerPlayer reader = this.omen.server.getPlayerList().getPlayer(id);
+
+				if (reader == null || this.watchers.get(id) != watcher) {
+					return;
+				}
+
+				if (error != null) {
+					Omen.LOGGER.error("Could not read the life log", error);
+					this.send(reader, watcher, new View.Refused(Text.tr("lives.log_failed", "The life log could not be read. The server log has the details.")));
+				} else {
+					this.send(reader, watcher, new View.LifeLog(lines.stream().limit(AUDIT_PAGE).map(line -> new View.LifeLine(
+						line.entry().id(),
+						line.entry().time().toEpochMilli(),
+						LifeTexts.describe(line.entry()),
+						LifeTexts.hidden(line.entry()),
+						line.undone(),
+						line.entry().kind() != LifeEntry.Kind.UNDO && !line.undone())).toList(), lines.size() > AUDIT_PAGE));
+				}
+			}, this.omen.server);
 	}
 
 	// Audit log

@@ -41,6 +41,7 @@ public final class OmenNetworking {
 		PayloadTypeRegistry.playS2C().register(ActivityPayload.TYPE, ActivityPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(ConsolePayload.TYPE, ConsolePayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(OpenPayload.TYPE, OpenPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(GiftPayload.TYPE, GiftPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(LetGoPayload.TYPE, LetGoPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(XSensePayload.TYPE, XSensePayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(TrackerPayload.TYPE, TrackerPayload.CODEC);

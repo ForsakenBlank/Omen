@@ -47,9 +47,14 @@ public final class PermissionService {
 		Access access = known.get(node);
 
 		if (access == null) {
-			access = this.omen.lockdown.isLocked(player) && !this.isOwner(player)
-				? new Access(false, Levels.NONE, false, Text.tr("access.lockdown", "being locked down"))
-				: this.decide(player, node);
+			if (this.omen.lockdown.isLocked(player) && !this.isOwner(player)) {
+				access = new Access(false, Levels.NONE, false, Text.tr("access.lockdown", "being locked down"));
+			} else if (node.startsWith(Nodes.FEATURE) && !this.isOwner(player) && this.omen.lives.isOut(player)) {
+				access = new Access(false, Levels.NONE, false, Text.tr("access.out_of_lives", "being out of lives"));
+			} else {
+				access = this.decide(player, node);
+			}
+
 			known.put(node, access);
 		}
 

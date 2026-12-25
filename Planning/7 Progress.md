@@ -10,7 +10,7 @@ Tick a phase when it is finished and pushed.
 - [x] Phase 6: Combat and survival
 - [x] Phase 7: Storage and utility
 - [x] Phase 8: Bots and information abilities
-- [ ] Phase 9: Lives, death and messages
+- [x] Phase 9: Lives, death and messages
 - [ ] Phase 10: Spectating and replay
 - [ ] Phase 11: World rules
 - [ ] Phase 12: Moderation
@@ -269,3 +269,32 @@ Known limits:
 - Eavesdrop does not hear music from jukeboxes, and nothing in places that are not loaded.
 - In the UI, the suggestions of Tracker do not list test dummies. Typing the name works.
 - Hitting a decoy of level 1 or 2 does not end a cloak, because it is not a player. Level 3 does.
+
+### Phase 9: Lives, death and messages
+
+Branch: `claude/charming-goodall-dm4u90`. It compiles locally (without Carpet, whose download is blocked there) and builds on GitHub Actions. Nothing was tried in game yet. Mixin targets were checked against the remapped jar, but that does not replace trying it.
+
+What to know:
+
+- Server and players need this same build, because the network protocol number went up to 8.
+- **Lives are on by default, with 3.** Dying while testing other things counts too. Switch off under Server settings, Lives and health, or use `/omen lives give <you> 10`.
+- Commands: `/omen lives` (your own), `/omen lives get, give, take, set, reset <player>`, `/omen lives log [page]` and `log player <name>`, `/omen lives undo <id>`, `/omen lives reveal <id>`, and `/gift <player>`.
+- In the UI: Admin, Lives is the log with Undo and Reveal. Admin, Players, the player has -1, +1 and Set.
+- New permissions: `admin.lives` and `admin.reveal`.
+- Message settings are under Server settings, Chat and messages.
+
+Different from the plan, or decided here:
+
+- Players who never lost or got a life follow "Lives per player", also when it is changed later. Giving, taking or a death fixes their number.
+- The owner and the singleplayer host become spectator where the rule is Kick or Temporary ban.
+- "Kick" kicks again at every join while they have no lives. "Temporary ban" uses Minecraft's ban list, lasts 1 hour by default, and they come back with 1 life. Both can be changed. A pardon of a vanilla operator is taken back at the next join while the time is not over, so give lives instead.
+- Ghosts are in adventure mode and invisible (a setting). They cannot break, place, use, hit, pick up, drop or move items, take no damage (the void and `/kill` still work), and mobs leave them alone. Spectators and ghosts cannot use abilities or traits, except for the owner.
+- Given back lives put spectators at their spawn point.
+- Life colours use the 16 colours of Minecraft, because name tags only have those. Someone disguised as another player has that player's colour.
+- A cloaked or disguised person in the log is shown as others saw them ("Someone", the mob, or the disguise). The player filter only finds those shown names.
+- Max hearts changes are logged from the value players actually have, so effects such as Health Boost show up too. Who caused it is only known for commands and the UI.
+- Undoing a heart change adds or takes half hearts that stay with the player. `/omen lives reset` removes them.
+- Own death and join texts know `{player}` and `{killer}`. "Disguised" puts 20 random letters in place of every player name.
+- "Roles that hear everything" is empty by default, also for admins, so that the range can be tested.
+- Message distance covers chat and `/me`. `/say`, `/msg`, team messages, joins, leaves, advancements and the gift announcement reach everyone.
+

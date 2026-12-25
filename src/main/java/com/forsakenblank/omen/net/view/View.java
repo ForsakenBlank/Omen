@@ -41,6 +41,7 @@ public sealed interface View {
 			case VoidChest view -> 7;
 			case Homes view -> 8;
 			case Dummies view -> 9;
+			case LifeLog view -> 10;
 		};
 	}
 
@@ -56,6 +57,7 @@ public sealed interface View {
 			case 7 -> VoidChest.CODEC;
 			case 8 -> Homes.CODEC;
 			case 9 -> Dummies.CODEC;
+			case 10 -> LifeLog.CODEC;
 			default -> throw new DecoderException("Unknown view " + number);
 		};
 	}
@@ -91,8 +93,9 @@ public sealed interface View {
 	 * @param version the Omen version on their game, or empty
 	 * @param look    what is different about how others see them. Empty for who may not know that
 	 * @param roles   the IDs of their roles, without Default
+	 * @param lives   the lives left, or -1 when lives are off
 	 */
-	record PlayerInfo(UUID id, String name, boolean online, boolean owner, String version, List<String> roles, Optional<LockInfo> lock, Optional<Component> look) {
+	record PlayerInfo(UUID id, String name, boolean online, boolean owner, String version, List<String> roles, Optional<LockInfo> lock, Optional<Component> look, int lives) {
 		private static final StreamCodec<RegistryFriendlyByteBuf, PlayerInfo> CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC, PlayerInfo::id,
 			ByteBufCodecs.STRING_UTF8, PlayerInfo::name,
@@ -102,6 +105,7 @@ public sealed interface View {
 			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), PlayerInfo::roles,
 			ByteBufCodecs.optional(LockInfo.CODEC), PlayerInfo::lock,
 			ComponentSerialization.TRUSTED_OPTIONAL_STREAM_CODEC, PlayerInfo::look,
+			ByteBufCodecs.VAR_INT, PlayerInfo::lives,
 			PlayerInfo::new);
 	}
 
@@ -299,5 +303,33 @@ public sealed interface View {
 			ByteBufCodecs.optional(ITEM_CODEC).apply(ByteBufCodecs.list()), DummyInfo::gear,
 			ByteBufCodecs.STRING_UTF8, DummyInfo::follows,
 			DummyInfo::new);
+	}
+
+	/**
+	 * A page of the life and health log, newest first.
+	 *
+	 * @param more if there are older ones
+	 */
+	record LifeLog(List<LifeLine> entries, boolean more) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, LifeLog> CODEC = StreamCodec.composite(
+			LifeLine.CODEC.apply(ByteBufCodecs.list()), LifeLog::entries,
+			ByteBufCodecs.BOOL, LifeLog::more,
+			LifeLog::new);
+	}
+
+	/**
+	 * @param time   in milliseconds
+	 * @param text   without the real names of anyone who was hidden
+	 * @param hidden if someone in it was hidden or disguised
+	 */
+	record LifeLine(String id, long time, Component text, boolean hidden, boolean undone, boolean undoable) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, LifeLine> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, LifeLine::id,
+			ByteBufCodecs.VAR_LONG, LifeLine::time,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, LifeLine::text,
+			ByteBufCodecs.BOOL, LifeLine::hidden,
+			ByteBufCodecs.BOOL, LifeLine::undone,
+			ByteBufCodecs.BOOL, LifeLine::undoable,
+			LifeLine::new);
 	}
 }

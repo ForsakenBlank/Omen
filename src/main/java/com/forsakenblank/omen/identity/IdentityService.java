@@ -4,6 +4,7 @@ import com.forsakenblank.omen.core.Actor;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.data.PlayerData;
+import com.forsakenblank.omen.log.LifeEntry;
 import com.forsakenblank.omen.mixin.identity.AbstractArrowInvoker;
 import com.forsakenblank.omen.mixin.identity.ChunkMapAccessor;
 import com.forsakenblank.omen.mixin.identity.EntityAccessor;
@@ -179,6 +180,11 @@ public final class IdentityService {
 	}
 
 	// Who sees what
+
+	/** The same message with random letters in place of every player name. */
+	public Component scrambled(Component message) {
+		return this.names.scrambled(message);
+	}
 
 	/** If this player sees everyone as they really are. They need the permission, and can switch it off for themselves. */
 	public boolean seesThrough(ServerPlayer viewer) {
@@ -456,6 +462,42 @@ public final class IdentityService {
 		return new Face(false, null, null, Face.Listing.SHOWN, true, false, this.state(player.getUUID()).cloak > 0, note);
 	}
 
+	/** How a player looks right now to someone who cannot see through anything, for the life log. */
+	public LifeEntry.Person person(ServerPlayer player) {
+		Face face = this.plainFace(player.getUUID());
+		String real = player.getGameProfile().name();
+		String shown = face.hidden() ? Text.tr("identity.someone", "Someone").getString()
+			: face.mob() != null ? face.mob().displayName().getString()
+			: face.persona() != null ? face.persona().name()
+			: real;
+		Component look = this.describe(player);
+		return new LifeEntry.Person(player.getUUID().toString(), real, shown, look == null ? "" : look.getString());
+	}
+
+	/** The colour that the name of someone has by their lives, as they are shown. Null when it has none. */
+	@Nullable ChatFormatting colour(UUID target, @Nullable Persona persona) {
+		return persona != null && persona.borrowed() ? this.omen.lives.colourByName(persona.name()) : this.omen.lives.colour(target);
+	}
+
+	/** The note behind a name in the list keeps its own copy of the colour, so it is sent again when lives change. */
+	void refreshNotes(List<ServerPlayer> players) {
+		for (ServerPlayer viewer : players) {
+			Map<UUID, Face> known = this.faces.get(viewer.getUUID());
+
+			if (known == null) {
+				continue;
+			}
+
+			known.forEach((id, face) -> {
+				ServerPlayer target = face.note() != null && face.hasRealEntry() ? this.online(id) : null;
+
+				if (target != null) {
+					this.send(viewer, TabEntries.note(target, face.note(), this.omen.lives.colour(id)));
+				}
+			});
+		}
+	}
+
 	/** What is different about a player, in words. Null when nothing is. */
 	public @Nullable Component describe(ServerPlayer player) {
 		State state = this.state(player.getUUID());
@@ -582,6 +624,7 @@ public final class IdentityService {
 		this.omen.server.getAllLevels().forEach(ServerLevel::updateSleepingPlayerList);
 		this.omen.server.invalidateStatus();
 		this.teams.update(players);
+		this.refreshNotes(players);
 		this.omen.views.changed();
 	}
 
@@ -618,7 +661,7 @@ public final class IdentityService {
 		}
 
 		if (next.hasRealEntry() && (newEntry ? next.note() != null : !Objects.equals(now.note(), next.note()))) {
-			this.send(viewer, TabEntries.note(target, next.note()));
+			this.send(viewer, TabEntries.note(target, next.note(), this.omen.lives.colour(id)));
 		}
 
 		if (body != null) {

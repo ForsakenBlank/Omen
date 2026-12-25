@@ -20,7 +20,9 @@ public enum AdminTool {
 	BOTS("bots", "Test dummies", "Make bots that can be hit, or that hit back, to try things out alone.", Items.TARGET),
 	CONSOLE("console", "Admin console", "Watch what admins do while it happens, with a command line under it.", Items.COMMAND_BLOCK),
 	SEE_HIDDEN("see_hidden", "See hidden players", "See who is cloaked or disguised, and the real names of everyone. Can be switched off to see what others see.", Items.SPYGLASS),
-	USE_FOR("use_for", "Use for others", "Use a feature as another player.", Items.LEAD);
+	USE_FOR("use_for", "Use for others", "Use a feature as another player.", Items.LEAD),
+	LIVES("lives", "Lives", "Give, take and set lives, read the life and health log, and undo entries of it.", Items.TOTEM_OF_UNDYING),
+	REVEAL("reveal", "Reveal person", "See who is really behind an entry of the life log that was made while cloaked or disguised.", Items.ENDER_EYE);
 
 	private final String id;
 	private final String name;

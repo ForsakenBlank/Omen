@@ -59,7 +59,9 @@ public record WatchPayload(int request, Kind kind, String target, int page) impl
 		/** The homes of the player who asks. */
 		HOMES,
 		/** Every test dummy. */
-		DUMMIES;
+		DUMMIES,
+		/** The life log in pages. The target is a player name, or empty for everyone. */
+		LIFE_LOG;
 
 		public static final String ROLE = "role:";
 		public static final String PLAYER_PREFIX = "player:";

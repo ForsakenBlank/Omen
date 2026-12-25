@@ -7,12 +7,15 @@ import com.forsakenblank.omen.client.ui.Actions;
 import com.forsakenblank.omen.client.ui.Area;
 import com.forsakenblank.omen.client.ui.Picture;
 import com.forsakenblank.omen.client.ui.Theme;
+import com.forsakenblank.omen.client.ui.layer.UiScreen;
+import com.forsakenblank.omen.client.ui.pick.TextPopup;
 import com.forsakenblank.omen.client.ui.widget.EntryRow;
 import com.forsakenblank.omen.client.ui.widget.Heading;
 import com.forsakenblank.omen.client.ui.widget.Label;
 import com.forsakenblank.omen.client.ui.widget.RowList;
 import com.forsakenblank.omen.client.ui.widget.Toggle;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
+import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.features.Features;
 import com.forsakenblank.omen.features.inventoryview.ViewPart;
@@ -95,6 +98,20 @@ public final class PlayerPage extends ViewPage<View.Players> {
 			all.add(new EntryRow(Features.INVENTORY_VIEW.icon(), Features.INVENTORY_VIEW.name(), Text.tr("ui.player.inventory.description", "See and change what this player has, also when they are offline."))
 				.button(new UiButton(ViewPart.INVENTORY.displayName(), () -> Actions.use(Features.INVENTORY_VIEW, 0, argument)))
 				.button(new UiButton(ViewPart.ENDER_CHEST.displayName(), () -> Actions.use(Features.INVENTORY_VIEW, 0, argument + " " + ViewPart.ENDER_CHEST.id()))));
+		}
+
+		if (ClientState.has(AdminTool.LIVES.node()) && player.lives() >= 0) {
+			all.add(new EntryRow(AdminTool.LIVES.icon(), AdminTool.LIVES.displayName(), Text.tr("ui.player.lives", "Lives left: %s", player.lives()))
+				.button(new UiButton(Text.plain("-1"), () -> Console.run("/omen lives take " + argument + " 1")))
+				.button(new UiButton(Text.plain("+1"), () -> Console.run("/omen lives give " + argument + " 1")))
+				.button(new UiButton(Text.tr("ui.player.set_lives", "Set"), () -> UiScreen.show(new TextPopup(AdminTool.LIVES.displayName(),
+					Text.tr("ui.player.set_lives.label", "Number"), String.valueOf(player.lives()), 4, typed -> {
+						if (!typed.trim().matches("\\d{1,4}")) {
+							throw new RefusedException(Text.tr("ui.player.set_lives.wrong", "That is not a number."));
+						}
+
+						Console.run("/omen lives set " + argument + " " + typed.trim());
+					})))));
 		}
 
 		if (ClientState.has(AdminTool.LOCKDOWN.node())) {

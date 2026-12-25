@@ -255,3 +255,14 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 - `FeatureOption` types are asked for suggestions on the client in the UI, and on the server in commands.
 - `ClientData` is `client.json`. Call `ClientData.changed()` after changing it.
 - New UI text needs its key in `en_us.json` too.
+
+## Lives and messages (phase 9)
+
+- `omen.lives` decides lives, out of lives rules and colours. `apply(player)` can be called any time. `omen.lives.isOut(id)` and `LivesService.isGhost(entity)` are for restrictions, such as SPC-03 in phase 10. `omen.lives.log` is the life and health log.
+- `omen.identity.person(player)` is how someone looks right now, for logs that may later need the real name.
+- Death messages are sent in `ServerPlayer#die`, by `broadcastSystemMessage`, `broadcastSystemToTeam` or `broadcastSystemToAllExceptTeam`. Join is in `PlayerList#placeNewPlayer`, leave in `ServerGamePacketListenerImpl#removePlayerFromWorld`, advancements in the lambda `method_53637` of `PlayerAdvancements`. All chat to everyone ends in the private `PlayerList#broadcastChatMessage`.
+- A player who does not get a signed chat message at all is fine, as long as `sendPlayerChatMessage` is not called for them.
+- `UserBanList` entries have a source and end date, and Minecraft lifts expired ones itself.
+- A player's name colour in name tags and the list comes from the team, so only `ChatFormatting` colours work. `NameTeams` now also makes a team for players themselves.
+- `cdn.modrinth.com` can be blocked in the cloud, so Carpet cannot be downloaded. For a local compile check, copy the project elsewhere, drop the Carpet lines from `build.gradle` and replace `bot/CarpetBots.java` with an empty `BotMaker`.
+

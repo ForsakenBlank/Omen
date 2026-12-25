@@ -3,6 +3,8 @@ package com.forsakenblank.omen.core;
 import com.forsakenblank.omen.features.enderchest.EnderChestSize;
 import com.forsakenblank.omen.features.hearts.MaxHearts;
 import com.forsakenblank.omen.identity.NameSettings;
+import com.forsakenblank.omen.lives.LivesSettings;
+import com.forsakenblank.omen.messages.MessageSettings;
 import com.forsakenblank.omen.setting.ChoiceType;
 import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.SettingPage;
@@ -41,7 +43,9 @@ public final class ServerSettings {
 	}
 
 	public static void register() {
+		LivesSettings.register();
 		SettingRegistry.register(LIVES_PAGE);
+		MessageSettings.register();
 		NameSettings.register();
 		SettingRegistry.register(STORAGE_PAGE);
 		SettingRegistry.register(CLIENT_MODE_PAGE);

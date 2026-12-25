@@ -64,6 +64,8 @@ final class CommandTools {
 			return 0;
 		}
 
+		omen.lives.actedBy(actor);
+
 		try {
 			body.run(new CommandCall(omen, actor, context));
 			return Command.SINGLE_SUCCESS;

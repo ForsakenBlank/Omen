@@ -4,6 +4,7 @@ import com.forsakenblank.omen.feature.LimitState;
 import com.forsakenblank.omen.feature.SavedAbility;
 import com.forsakenblank.omen.features.homes.Home;
 import com.forsakenblank.omen.features.voidchest.PageLabel;
+import com.forsakenblank.omen.lives.OutState;
 import com.forsakenblank.omen.permission.Grants;
 import com.forsakenblank.omen.setting.SettingLayer;
 
@@ -36,6 +37,14 @@ public final class PlayerData implements Savable {
 	public final Map<String, Home> homes = new TreeMap<>();
 	/** If they see through cloaks and disguises. Only counts with the permission for it. */
 	public boolean seesHidden = true;
+	/** The lives left, or null when they never gained or lost one and have the starting number. */
+	public @Nullable Integer lives;
+	/** What was done to them because they are out of lives, or null. */
+	public @Nullable OutState out;
+	/** The most health they had when it was last looked at, in half hearts. 0 before the first look. */
+	public double maxHealth;
+	/** Half hearts that were given or taken by undoing entries of the life log. */
+	public double heartChange;
 	private final JsonFile file;
 
 	PlayerData(UUID id, JsonFile file, Problems problems) {
@@ -66,6 +75,18 @@ public final class PlayerData implements Savable {
 				json.getAsJsonObject("homes").entrySet().forEach(entry -> this.homes.put(entry.getKey(), Home.read(entry.getValue().getAsJsonObject())));
 			}
 
+			// Not in files from before phase 9.
+			if (json.has("lives")) {
+				this.lives = json.get("lives").getAsInt();
+			}
+
+			if (json.has("out")) {
+				this.out = OutState.read(json.getAsJsonObject("out"));
+			}
+
+			this.maxHealth = json.has("maxHealth") ? json.get("maxHealth").getAsDouble() : 0;
+			this.heartChange = json.has("heartChange") ? json.get("heartChange").getAsDouble() : 0;
+
 			json.getAsJsonObject("restore").entrySet().forEach(entry -> this.restore.put(entry.getKey(), SavedAbility.read(entry.getValue().getAsJsonObject())));
 		} catch (RuntimeException e) {
 			this.grants.clear();
@@ -76,6 +97,10 @@ public final class PlayerData implements Savable {
 			this.voidPages.clear();
 			this.homes.clear();
 			this.seesHidden = true;
+			this.lives = null;
+			this.out = null;
+			this.maxHealth = 0;
+			this.heartChange = 0;
 			file.keepBroken();
 		}
 	}
@@ -111,6 +136,16 @@ public final class PlayerData implements Savable {
 		this.homes.forEach((id, home) -> homeJson.add(id, home.write()));
 		json.add("homes", homeJson);
 
+		if (this.lives != null) {
+			json.addProperty("lives", this.lives);
+		}
+
+		if (this.out != null) {
+			json.add("out", this.out.write());
+		}
+
+		json.addProperty("maxHealth", this.maxHealth);
+		json.addProperty("heartChange", this.heartChange);
 		json.addProperty("seesHidden", this.seesHidden);
 		this.file.save(json);
 	}

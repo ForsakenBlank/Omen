@@ -16,7 +16,9 @@ import com.forsakenblank.omen.features.homes.HomeService;
 import com.forsakenblank.omen.features.inventoryview.OfflineInventories;
 import com.forsakenblank.omen.features.voidchest.VoidChests;
 import com.forsakenblank.omen.identity.IdentityService;
+import com.forsakenblank.omen.lives.LivesService;
 import com.forsakenblank.omen.log.AuditLog;
+import com.forsakenblank.omen.messages.Messages;
 import com.forsakenblank.omen.movement.MovementService;
 import com.forsakenblank.omen.net.ConsoleService;
 import com.forsakenblank.omen.net.Handshake;
@@ -73,6 +75,8 @@ public final class OmenServer {
 	public final SyncService sync;
 	public final ConsoleService console;
 	public final ViewService views;
+	public final LivesService lives;
+	public final Messages messages;
 
 	private OmenServer(MinecraftServer server) {
 		this.server = server;
@@ -101,6 +105,8 @@ public final class OmenServer {
 		this.sync = new SyncService(this);
 		this.console = new ConsoleService(this);
 		this.views = new ViewService(this);
+		this.lives = new LivesService(this);
+		this.messages = new Messages(this);
 		this.scheduler.every(SAVE_INTERVAL, this.saves::flush);
 	}
 
@@ -140,6 +146,7 @@ public final class OmenServer {
 			this.identity.changed();
 		}
 
+		this.lives.tick();
 		this.identity.flush();
 
 		this.sync.flush();
@@ -156,6 +163,8 @@ public final class OmenServer {
 		this.players.joined(player);
 		MaxHearts.refresh(player);
 		this.features.joined(player);
+		// Before the health is put back, because this can change the most health they have.
+		this.lives.joined(player);
 		Features.HEALTH.joined(player);
 		this.sync.accessChanged(player);
 		this.sync.activityChanged(player);
@@ -175,6 +184,7 @@ public final class OmenServer {
 	void respawned(ServerPlayer old, ServerPlayer player, boolean alive) {
 		MaxHearts.refresh(player);
 		this.features.respawned(player);
+		this.lives.respawned(player);
 		Features.HEALTH.respawned(old, player, alive);
 		this.movement.respawned(player);
 	}

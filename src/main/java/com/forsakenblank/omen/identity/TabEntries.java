@@ -8,7 +8,9 @@ import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action;
@@ -89,10 +91,13 @@ final class TabEntries {
 	}
 
 	/** Puts a note behind the name in the list, or takes it away. */
-	static Packet<?> note(ServerPlayer target, @Nullable Component note) {
-		Component name = note == null ? target.getTabListDisplayName() : Component.empty()
-			.append(PlayerTeam.formatNameForTeam(target.getTeam(), target.getName()))
-			.append(note);
+	static Packet<?> note(ServerPlayer target, @Nullable Component note, @Nullable ChatFormatting colour) {
+		Component name = target.getTabListDisplayName();
+
+		if (note != null) {
+			MutableComponent own = PlayerTeam.formatNameForTeam(target.getTeam(), target.getName());
+			name = Component.empty().append(colour == null ? own : own.withStyle(colour)).append(note);
+		}
 		return packet(EnumSet.of(Action.UPDATE_DISPLAY_NAME), List.of(new Entry(
 			target.getUUID(), null, true, target.connection.latency(), target.gameMode(), name, true, 0, null)));
 	}

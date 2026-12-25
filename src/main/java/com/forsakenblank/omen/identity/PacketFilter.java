@@ -94,7 +94,8 @@ final class PacketFilter {
 		}
 
 		if (this.identity.isPlain(viewer)) {
-			return null;
+			// Names in messages and teams still get life colours.
+			return this.identity.omen().lives.coloursOn() ? this.coloured(viewer, packet) : null;
 		}
 
 		return switch (packet) {
@@ -123,6 +124,19 @@ final class PacketFilter {
 			case ClientboundSetTitleTextPacket title -> this.text(viewer, title.text(), ClientboundSetTitleTextPacket::new);
 			case ClientboundSetSubtitleTextPacket title -> this.text(viewer, title.text(), ClientboundSetSubtitleTextPacket::new);
 			case ClientboundSetActionBarTextPacket bar -> this.text(viewer, bar.text(), ClientboundSetActionBarTextPacket::new);
+			case ClientboundDisguisedChatPacket chat -> this.chat(viewer, chat);
+			case ClientboundPlayerChatPacket chat -> this.signedChat(viewer, chat);
+			default -> null;
+		};
+	}
+
+	/** Only what has names in it. */
+	private @Nullable List<Packet<?>> coloured(ServerPlayer viewer, Packet<?> packet) {
+		return switch (packet) {
+			case ClientboundBundlePacket bundle -> this.bundle(viewer, bundle);
+			case ClientboundSetPlayerTeamPacket team -> this.identity.teams.filter(viewer, team);
+			case ClientboundSystemChatPacket chat -> this.text(viewer, chat.content(), text -> new ClientboundSystemChatPacket(text, chat.overlay()));
+			case ClientboundPlayerCombatKillPacket kill -> this.text(viewer, kill.message(), text -> new ClientboundPlayerCombatKillPacket(kill.playerId(), text));
 			case ClientboundDisguisedChatPacket chat -> this.chat(viewer, chat);
 			case ClientboundPlayerChatPacket chat -> this.signedChat(viewer, chat);
 			default -> null;

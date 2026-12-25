@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentContents;
@@ -119,7 +120,7 @@ final class SpokenNames {
 		boolean self = player.equals(reader.getUUID());
 
 		if (self && !own) {
-			return text;
+			return coloured(text, this.identity.colour(player, null));
 		}
 
 		Face face = self ? this.identity.plainFace(player) : this.identity.face(reader, player);
@@ -132,7 +133,44 @@ final class SpokenNames {
 			return face.mob().displayName();
 		}
 
-		return face.persona() == null ? text : this.ofPersona(player, face.persona());
+		Persona persona = face.persona();
+		return coloured(persona == null ? text : this.ofPersona(player, persona), this.identity.colour(player, persona));
+	}
+
+	/** The name in the colour of the lives. Gives the same component when it has that colour already, or none is wanted. */
+	private static Component coloured(Component name, @Nullable ChatFormatting colour) {
+		if (colour == null) {
+			return name;
+		}
+
+		Style wanted = name.getStyle().withColor(colour);
+		return wanted.equals(name.getStyle()) ? name : name.copy().setStyle(wanted);
+	}
+
+	/** Every player name replaced by random letters, for messages that are disguised. */
+	Component scrambled(Component message) {
+		UUID player = playerIn(message);
+
+		if (player != null) {
+			return Component.literal(this.randomLetters());
+		}
+
+		ComponentContents contents = message.getContents();
+
+		if (contents instanceof TranslatableContents translated) {
+			Object[] parts = translated.getArgs();
+			Object[] changed = new Object[parts.length];
+
+			for (int i = 0; i < parts.length; i++) {
+				changed[i] = parts[i] instanceof Component part ? this.scrambled(part) : parts[i];
+			}
+
+			contents = new TranslatableContents(translated.getKey(), translated.getFallback(), changed);
+		}
+
+		MutableComponent result = MutableComponent.create(contents).setStyle(message.getStyle());
+		message.getSiblings().forEach(sibling -> result.append(this.scrambled(sibling)));
+		return result;
 	}
 
 	/** The name someone is shown with, the way Minecraft shows the names of players. */
@@ -149,17 +187,21 @@ final class SpokenNames {
 
 	private Component randomName(Component hidden) {
 		if (hidden != this.lastHidden) {
-			StringBuilder name = new StringBuilder();
-
-			for (int i = 0; i < RANDOM_LENGTH; i++) {
-				name.append(LETTERS.charAt(this.random.nextInt(LETTERS.length())));
-			}
-
 			this.lastHidden = hidden;
-			this.lastRandom = Component.literal(name.toString());
+			this.lastRandom = Component.literal(this.randomLetters());
 		}
 
 		return this.lastRandom;
+	}
+
+	private String randomLetters() {
+		StringBuilder name = new StringBuilder();
+
+		for (int i = 0; i < RANDOM_LENGTH; i++) {
+			name.append(LETTERS.charAt(this.random.nextInt(LETTERS.length())));
+		}
+
+		return name.toString();
 	}
 
 	private static @Nullable UUID playerIn(Component name) {

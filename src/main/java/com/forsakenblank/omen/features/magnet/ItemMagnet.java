@@ -4,6 +4,7 @@ import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.feature.FeatureInfo;
 import com.forsakenblank.omen.feature.Trait;
 import com.forsakenblank.omen.identity.IdentityService;
+import com.forsakenblank.omen.lives.LivesService;
 import com.forsakenblank.omen.mixin.magnet.ItemEntityAccessor;
 import com.forsakenblank.omen.setting.DurationType;
 import com.forsakenblank.omen.setting.ListType;
@@ -107,7 +108,7 @@ public final class ItemMagnet extends Trait {
 
 	private List<Entity> find(OmenServer omen, ServerPlayer player, int level) {
 		// Things that fly to someone hidden would show where they are.
-		if (!player.isAlive() || player.isSpectator() || IdentityService.isHidden(player)) {
+		if (!player.isAlive() || player.isSpectator() || IdentityService.isHidden(player) || LivesService.isGhost(player)) {
 			return List.of();
 		}
 
