@@ -1,12 +1,14 @@
 package com.forsakenblank.omen.net.view;
 
 import com.forsakenblank.omen.Omen;
+import com.forsakenblank.omen.bot.BotService;
 import com.forsakenblank.omen.core.Actor;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.feature.Feature;
 import com.forsakenblank.omen.features.Features;
+import com.forsakenblank.omen.features.dummy.Dummy;
 import com.forsakenblank.omen.features.voidchest.VoidSearch;
 import com.forsakenblank.omen.log.AuditEntry;
 import com.forsakenblank.omen.permission.Access;
@@ -40,6 +42,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 
 import org.jspecify.annotations.Nullable;
 
@@ -193,6 +197,7 @@ public final class ViewService {
 			case PRESETS -> this.omen.permissions.require(actor, AdminTool.PRESETS);
 			case VOID_CHEST -> this.requireFeature(actor, Features.VOID_CHEST);
 			case HOMES -> this.requireFeature(actor, Features.HOMES);
+			case DUMMIES -> this.omen.permissions.require(actor, AdminTool.BOTS);
 		}
 	}
 
@@ -231,6 +236,7 @@ public final class ViewService {
 			case PRESETS -> this.presets();
 			case VOID_CHEST -> this.voidChest(actor.requireId(), "", List.of());
 			case HOMES -> this.homes(actor.requireId());
+			case DUMMIES -> this.dummies();
 			case AUDIT, NOTHING -> throw new IllegalStateException(watcher.asked.kind() + " has no view that follows along");
 		};
 	}
@@ -391,6 +397,19 @@ public final class ViewService {
 		return new View.Homes(Features.HOMES.most(this.omen, player), this.omen.players.get(player).homes.values().stream()
 			.map(home -> new View.HomeInfo(home.name(), home.worldName(), BlockPos.containing(home.place())))
 			.toList());
+	}
+
+	// Test dummies
+
+	private View dummies() {
+		return new View.Dummies(BotService.available(), this.omen.dummies.all().stream().map(dummy -> new View.DummyInfo(
+			dummy.body().getUUID(),
+			dummy.name(),
+			Mth.ceil(dummy.body().getHealth()),
+			dummy.hearts(),
+			dummy.hitsPerSecond(),
+			Dummy.SLOTS.stream().map(slot -> Optional.of(dummy.body().getItemBySlot(slot)).filter(item -> !item.isEmpty()).map(ItemStack::getItem)).toList(),
+			dummy.followedName())).toList());
 	}
 
 	// Audit log

@@ -1,11 +1,16 @@
 package com.forsakenblank.omen.core;
 
+import com.forsakenblank.omen.bot.BotService;
 import com.forsakenblank.omen.data.IoThread;
 import com.forsakenblank.omen.data.PlayerStore;
 import com.forsakenblank.omen.data.Problems;
 import com.forsakenblank.omen.data.SaveQueue;
 import com.forsakenblank.omen.feature.FeatureService;
 import com.forsakenblank.omen.features.Features;
+import com.forsakenblank.omen.features.decoy.DecoyService;
+import com.forsakenblank.omen.features.dummy.DummyService;
+import com.forsakenblank.omen.features.eavesdrop.ListenerService;
+import com.forsakenblank.omen.features.footprints.FootprintService;
 import com.forsakenblank.omen.features.hearts.MaxHearts;
 import com.forsakenblank.omen.features.homes.HomeService;
 import com.forsakenblank.omen.features.inventoryview.OfflineInventories;
@@ -59,6 +64,11 @@ public final class OmenServer {
 	public final VoidChests voidChests;
 	public final OfflineInventories offlineItems;
 	public final HomeService homes;
+	public final BotService bots;
+	public final DecoyService decoys;
+	public final DummyService dummies;
+	public final FootprintService footprints;
+	public final ListenerService listeners;
 	public final Handshake handshake;
 	public final SyncService sync;
 	public final ConsoleService console;
@@ -82,6 +92,11 @@ public final class OmenServer {
 		this.voidChests = new VoidChests(this);
 		this.offlineItems = new OfflineInventories(this);
 		this.homes = new HomeService(this);
+		this.bots = new BotService(this);
+		this.decoys = new DecoyService(this);
+		this.dummies = new DummyService(this);
+		this.footprints = new FootprintService(this);
+		this.listeners = new ListenerService(this);
 		this.handshake = new Handshake(this);
 		this.sync = new SyncService(this);
 		this.console = new ConsoleService(this);
@@ -109,6 +124,11 @@ public final class OmenServer {
 		this.features.tick();
 		this.movement.tick();
 		this.homes.tick();
+		this.decoys.tick();
+		this.bots.tick();
+		this.dummies.tick();
+		this.footprints.tick();
+		this.listeners.tick();
 
 		if (this.permissions.takeChanged()) {
 			for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
@@ -179,6 +199,9 @@ public final class OmenServer {
 			this.features.left(player, true);
 		}
 
+		this.decoys.close();
+		this.dummies.close();
+		this.bots.close();
 		this.saves.flush();
 		this.voidChests.flush();
 		this.offlineItems.flush();

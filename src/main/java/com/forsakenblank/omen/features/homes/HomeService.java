@@ -124,6 +124,11 @@ public final class HomeService {
 		this.trips.remove(player);
 	}
 
+	/** For bots, which never come back. */
+	public void forget(UUID bot) {
+		this.fights.remove(bot);
+	}
+
 	private void cancel(ServerPlayer player, Component reason) {
 		this.trips.remove(player.getUUID());
 		player.displayClientMessage(Text.bad(reason), true);

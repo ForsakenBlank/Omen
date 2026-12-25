@@ -6,9 +6,12 @@ import com.forsakenblank.omen.features.berserk.Berserk;
 import com.forsakenblank.omen.features.blink.Blink;
 import com.forsakenblank.omen.features.cloak.Cloak;
 import com.forsakenblank.omen.features.dash.Dash;
+import com.forsakenblank.omen.features.decoy.DecoyAbility;
 import com.forsakenblank.omen.features.disguise.DisguiseAbility;
 import com.forsakenblank.omen.features.doublejump.DoubleJump;
+import com.forsakenblank.omen.features.eavesdrop.Eavesdrop;
 import com.forsakenblank.omen.features.elements.ElementalAffinity;
+import com.forsakenblank.omen.features.footprints.Footprints;
 import com.forsakenblank.omen.features.freezetouch.FreezeTouch;
 import com.forsakenblank.omen.features.hearts.Health;
 import com.forsakenblank.omen.features.homes.Homes;
@@ -21,9 +24,11 @@ import com.forsakenblank.omen.features.silentstep.SilentStep;
 import com.forsakenblank.omen.features.stations.EnchantingStation;
 import com.forsakenblank.omen.features.stations.Station;
 import com.forsakenblank.omen.features.swap.Swap;
+import com.forsakenblank.omen.features.tracker.Tracker;
 import com.forsakenblank.omen.features.voidchest.VoidChest;
 import com.forsakenblank.omen.features.wallclimb.WallClimb;
 import com.forsakenblank.omen.features.waterwalker.WaterWalker;
+import com.forsakenblank.omen.features.xsense.XSense;
 
 import java.util.List;
 
@@ -35,6 +40,11 @@ public final class Features {
 	public static final Blink BLINK = FeatureRegistry.register(new Blink());
 	public static final Swap SWAP = FeatureRegistry.register(new Swap());
 	public static final FreezeTouch FREEZE_TOUCH = FeatureRegistry.register(new FreezeTouch());
+	public static final DecoyAbility DECOY = FeatureRegistry.register(new DecoyAbility());
+	public static final XSense X_SENSE = FeatureRegistry.register(new XSense());
+	public static final Tracker TRACKER = FeatureRegistry.register(new Tracker());
+	public static final Footprints FOOTPRINTS = FeatureRegistry.register(new Footprints());
+	public static final Eavesdrop EAVESDROP = FeatureRegistry.register(new Eavesdrop());
 
 	public static final DoubleJump DOUBLE_JUMP = FeatureRegistry.register(new DoubleJump());
 	public static final Dash DASH = FeatureRegistry.register(new Dash());
@@ -70,5 +80,7 @@ public final class Features {
 		DISGUISE.registerRules();
 		FREEZE_TOUCH.registerRules();
 		SCAVENGER.registerRules();
+		DECOY.registerRules();
+		EAVESDROP.registerRules();
 	}
 }

@@ -43,6 +43,7 @@ public final class OmenCommands {
 				new HelpLine(AccessCommands.build(), "access <player> [allow, deny, clear or check]", Text.tr("help.access", "Manage the access of one player")),
 				new HelpLine(IdentityCommands.identity(), "identity <player> [name, skin, offlist, hidetag or reset]", Text.tr("help.identity", "See and change the name and looks of one player")),
 				new HelpLine(IdentityCommands.seeHidden(), "seehidden [on or off]", Text.tr("help.seehidden", "See cloaked and disguised players as they really are, or not")),
+				new HelpLine(DummyCommands.build(registries), "dummy <list, spawn, remove, health, armour, hold, offhand, rate, follow or copy>", Text.tr("help.dummy", "Make test dummies and change them")),
 				new HelpLine(SafetyCommands.lockdown(), "lockdown <player> [off]", Text.tr("help.lockdown", "Stop a player from using anything in Omen")),
 				new HelpLine(SafetyCommands.panic(), "panic [hold or release]", Text.tr("help.panic", "Turn off every ability for everyone")),
 				new HelpLine(SafetyCommands.audit(), "audit [page], or audit player <player> [page]", Text.tr("help.audit", "See what admins did")));

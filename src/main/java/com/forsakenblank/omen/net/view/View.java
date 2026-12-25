@@ -40,6 +40,7 @@ public sealed interface View {
 			case Presets view -> 6;
 			case VoidChest view -> 7;
 			case Homes view -> 8;
+			case Dummies view -> 9;
 		};
 	}
 
@@ -54,6 +55,7 @@ public sealed interface View {
 			case 6 -> Presets.CODEC;
 			case 7 -> VoidChest.CODEC;
 			case 8 -> Homes.CODEC;
+			case 9 -> Dummies.CODEC;
 			default -> throw new DecoderException("Unknown view " + number);
 		};
 	}
@@ -270,5 +272,32 @@ public sealed interface View {
 			ByteBufCodecs.STRING_UTF8, HomeInfo::world,
 			BlockPos.STREAM_CODEC, HomeInfo::place,
 			HomeInfo::new);
+	}
+
+	/** @param available false when Carpet could not be loaded */
+	record Dummies(boolean available, List<DummyInfo> dummies) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Dummies> CODEC = StreamCodec.composite(
+			ByteBufCodecs.BOOL, Dummies::available,
+			DummyInfo.CODEC.apply(ByteBufCodecs.list()), Dummies::dummies,
+			Dummies::new);
+	}
+
+	/**
+	 * @param id            for its face, which the game only has while it is near
+	 * @param health        the half hearts it has now
+	 * @param hitsPerSecond 0 when it does not hit back
+	 * @param gear          in the order of {@code Dummy.SLOTS}
+	 * @param follows       the name of a player, or empty
+	 */
+	record DummyInfo(UUID id, String name, int health, int hearts, double hitsPerSecond, List<Optional<Item>> gear, String follows) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, DummyInfo> CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, DummyInfo::id,
+			ByteBufCodecs.STRING_UTF8, DummyInfo::name,
+			ByteBufCodecs.VAR_INT, DummyInfo::health,
+			ByteBufCodecs.VAR_INT, DummyInfo::hearts,
+			ByteBufCodecs.DOUBLE, DummyInfo::hitsPerSecond,
+			ByteBufCodecs.optional(ITEM_CODEC).apply(ByteBufCodecs.list()), DummyInfo::gear,
+			ByteBufCodecs.STRING_UTF8, DummyInfo::follows,
+			DummyInfo::new);
 	}
 }

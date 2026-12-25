@@ -15,6 +15,7 @@ import net.minecraft.resources.Identifier;
 public final class OmenHud {
 	private static final Identifier STRIP = Omen.id("strip");
 	private static final Identifier CONSOLE = Omen.id("console");
+	private static final Identifier TRACKER = Omen.id("tracker");
 
 	private OmenHud() {
 	}
@@ -22,6 +23,7 @@ public final class OmenHud {
 	public static void register() {
 		// Before chat, so that chat stays readable.
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, STRIP, whenVisible((graphics, delta) -> HudStrip.draw(graphics)));
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, TRACKER, whenVisible(TrackerArrow::draw));
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, CONSOLE, whenVisible((graphics, delta) -> {
 			// The debug screen uses the same corner.
 			if (ClientData.consoleOnHud && !Minecraft.getInstance().getDebugOverlay().showDebugScreen()) {

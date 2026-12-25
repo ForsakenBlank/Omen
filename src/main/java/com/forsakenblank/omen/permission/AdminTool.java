@@ -17,6 +17,7 @@ public enum AdminTool {
 	PANIC("panic", "Panic button", "Turn off every ability for everyone.", Items.BELL),
 	PRESETS("presets", "Settings presets", "Save all settings under a name, and switch between them.", Items.BUNDLE),
 	AUDIT("audit", "Audit log", "Read what admins did.", Items.WRITABLE_BOOK),
+	BOTS("bots", "Test dummies", "Make bots that can be hit, or that hit back, to try things out alone.", Items.TARGET),
 	CONSOLE("console", "Admin console", "Watch what admins do while it happens, with a command line under it.", Items.COMMAND_BLOCK),
 	SEE_HIDDEN("see_hidden", "See hidden players", "See who is cloaked or disguised, and the real names of everyone. Can be switched off to see what others see.", Items.SPYGLASS),
 	USE_FOR("use_for", "Use for others", "Use a feature as another player.", Items.LEAD);

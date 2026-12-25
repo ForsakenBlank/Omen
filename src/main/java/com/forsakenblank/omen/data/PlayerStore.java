@@ -34,6 +34,11 @@ public final class PlayerStore {
 		return data;
 	}
 
+	/** Forgets a bot. Its data was never changed, so there is no file either. */
+	public void drop(UUID id) {
+		this.loaded.remove(id);
+	}
+
 	public Collection<PlayerData> loaded() {
 		return this.loaded.values();
 	}

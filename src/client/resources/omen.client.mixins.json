@@ -4,7 +4,9 @@
 	"compatibilityLevel": "JAVA_21",
 	"client": [
 		"movement.LocalPlayerMixin",
-		"movement.PlayerMixin"
+		"movement.PlayerMixin",
+		"xsense.EntityRendererMixin",
+		"xsense.MinecraftMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

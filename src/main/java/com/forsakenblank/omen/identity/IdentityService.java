@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -209,6 +210,36 @@ public final class IdentityService {
 		return viewer == null || viewer == target || !this.face(viewer, target).hidden();
 	}
 
+	/** If someone can tell that this is a player. Not when they are hidden, or look like a mob. */
+	public boolean looksLikePlayer(ServerPlayer viewer, ServerPlayer target) {
+		Face face = this.face(viewer, target);
+		return !face.hidden() && face.mob() == null;
+	}
+
+	/** Who someone looks like to another player. Changes when they become or stop being someone else, and tells nothing more. */
+	public UUID look(ServerPlayer viewer, ServerPlayer target) {
+		Persona persona = this.face(viewer, target).persona();
+		return persona == null ? target.getUUID() : persona.id();
+	}
+
+	/** The name that a player knows someone by. */
+	public String nameFor(ServerPlayer viewer, ServerPlayer target) {
+		Persona persona = this.face(viewer, target).persona();
+		return persona == null ? target.getGameProfile().name() : persona.name();
+	}
+
+	/** An ID for who a player looks like to everyone who cannot see through things. */
+	public UUID plainLook(ServerPlayer player) {
+		Persona persona = this.plainFace(player.getUUID()).persona();
+		return persona == null ? player.getUUID() : persona.id();
+	}
+
+	/** If nobody can tell that this is a player, because they are hidden or look like a mob. */
+	public boolean isUnseen(ServerPlayer player) {
+		Face face = this.plainFace(player.getUUID());
+		return face.hidden() || face.mob() != null;
+	}
+
 	/** Players who are here, as far as this person may know. */
 	public List<ServerPlayer> known(Actor actor) {
 		return this.omen.server.getPlayerList().getPlayers().stream().filter(player -> this.mayKnow(actor.player(), player)).toList();
@@ -338,6 +369,10 @@ public final class IdentityService {
 			}
 		}
 
+		for (ServerPlayer bot : this.omen.bots.bodies()) {
+			result.put(bot.getUUID(), botFace());
+		}
+
 		for (ServerPlayer player : players) {
 			Face face = this.plainFace(player, taken);
 
@@ -347,6 +382,22 @@ public final class IdentityService {
 		}
 
 		return result;
+	}
+
+	/** Bots look the same to everyone. They are never in the list. */
+	private static Face botFace() {
+		return new Face(false, null, null, Face.Listing.OFF, true, false, false, null);
+	}
+
+	/** The name and skin that others know a player by. Tells nothing about a cloak or about being disguised as a mob. */
+	public GameProfile shownProfile(ServerPlayer player) {
+		Persona persona = this.state(player.getUUID()).disguise instanceof Disguise.AsPlayer as ? as.persona() : this.givenPersona(player);
+		return persona == null ? player.getGameProfile() : persona.profile();
+	}
+
+	/** If a name is above the head of this player, for everyone who can see them. */
+	public boolean showsNameTag(ServerPlayer player) {
+		return !this.omen.settings.get(NameSettings.HIDE_NAME_TAGS, player.getUUID());
 	}
 
 	private Face plainFace(ServerPlayer player, Set<String> taken) {
@@ -478,7 +529,18 @@ public final class IdentityService {
 			this.setFace(player, other.getUUID(), this.wantedFace(player, seesThrough, other).withoutNote());
 		}
 
+		this.omen.bots.bodies().forEach(bot -> this.setFace(player, bot.getUUID(), botFace()));
+
 		this.changed();
+	}
+
+	/** Before a bot enters the world. Bots do not look at anything themselves, so only the others have to know. */
+	public void botJoins(ServerPlayer bot) {
+		Map<UUID, Face> all = new HashMap<>(this.plain);
+		all.put(bot.getUUID(), botFace());
+		this.plain = all;
+		this.entityIds.put(bot.getId(), bot.getUUID());
+		this.omen.server.getPlayerList().getPlayers().forEach(viewer -> this.setFace(viewer, bot.getUUID(), botFace()));
 	}
 
 	/** Tells everyone's game what changed. Called at the end of every tick. */
@@ -608,6 +670,7 @@ public final class IdentityService {
 	private void forgetMissing(List<ServerPlayer> players) {
 		Set<UUID> online = new HashSet<>();
 		players.forEach(player -> online.add(player.getUUID()));
+		this.omen.bots.bodies().forEach(bot -> online.add(bot.getUUID()));
 		this.faces.keySet().retainAll(online);
 		this.faces.values().forEach(known -> known.keySet().retainAll(online));
 		this.faces.values().removeIf(Map::isEmpty);
@@ -686,8 +749,10 @@ public final class IdentityService {
 		return id == null || id.equals(viewer.getUUID()) ? null : id;
 	}
 
+	/** Bots count too, because their bodies are shown in the same way. */
 	@Nullable ServerPlayer online(UUID player) {
-		return this.omen.server.getPlayerList().getPlayer(player);
+		ServerPlayer online = this.omen.server.getPlayerList().getPlayer(player);
+		return online == null ? this.omen.bots.body(player) : online;
 	}
 
 	@Nullable ServerPlayer online(String name) {

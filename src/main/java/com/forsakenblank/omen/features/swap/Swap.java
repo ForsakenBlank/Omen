@@ -127,7 +127,8 @@ public final class Swap extends Ability {
 	private void swapLater(Activation activation, UUID targetId) {
 		OmenServer omen = activation.omen();
 		ServerPlayer player = omen.server.getPlayerList().getPlayer(activation.player().getUUID());
-		ServerPlayer target = omen.server.getPlayerList().getPlayer(targetId);
+		ServerPlayer online = omen.server.getPlayerList().getPlayer(targetId);
+		ServerPlayer target = online == null ? omen.bots.body(targetId) : online;
 
 		if (player == null || player != activation.player() || !player.isAlive() || player.isSpectator()) {
 			return;

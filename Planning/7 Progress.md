@@ -9,7 +9,7 @@ Tick a phase when it is finished and pushed.
 - [x] Phase 5: Movement
 - [x] Phase 6: Combat and survival
 - [x] Phase 7: Storage and utility
-- [ ] Phase 8: Bots and information abilities
+- [x] Phase 8: Bots and information abilities
 - [ ] Phase 9: Lives, death and messages
 - [ ] Phase 10: Spectating and replay
 - [ ] Phase 11: World rules
@@ -232,3 +232,40 @@ Known limits:
 - The items in Ender Chest rows 4 to 6 are in Minecraft's own player file. Without Omen, Minecraft deletes them the next time it saves the player. Empty those rows before removing Omen.
 - The crafting grid and the cursor of the other player are not shown in Inventory view.
 - Suggestions in the UI for `/home` do not list the names of homes. In chat and the console they do.
+
+### Phase 8: Bots and information abilities
+
+Branch: `claude/festive-feynman-u2drr4`. It builds locally, and every push builds on GitHub Actions. Nothing was tried in game yet. Every mixin target was compared with the code of 1.21.11 and with the mixins of Carpet, but that does not replace trying it.
+
+What to know:
+
+- Server and players need this same build, because the network protocol number went up to 7.
+- Carpet 1.4.194 is inside the Omen jar, so it does not have to be installed. Its own commands, such as `/carpet` and `/player`, come with it. Only operators can use `/player`. Bots made with that command are not bots of Omen, and count as normal players.
+- Commands: `/decoy [level]`, `/xsense [level]`, `/tracker [level] <player>`, `/footprints [level]`, `/eavesdrop [level] [place, remove or clear]`.
+- Test dummies: Admin, Test dummies in the UI, or `/omen dummy` with `list`, `spawn [name]`, `remove <name or all>`, `health`, `armour`, `hold`, `offhand`, `rate`, `follow` and `copy`. The permission is `admin.bots`.
+- A test dummy counts as a player for hits, cloaks, traits and abilities. When it runs out of health, it shows a death message and comes back with all of it. It does not hit back until its rate is higher than 0.
+- Minecraft commands find a dummy by its name, such as `/effect give Dummy`. Bots are never part of `@a`, and `@e` does find them.
+- Bots are never in the player list and never saved. They do not count for sleeping or the number of players, never drop or pick up anything, and do not go through portals.
+- **The owner and admins see through cloaks by default**, so X-Sense, Tracker and Footprints find hidden players for them. Use `/omen seehidden off` to test what others get.
+
+Different from the plan, or decided here:
+
+- Decoys last 30 seconds, one at a time, with 16 half hearts. When there are too many, the oldest one bursts. The copied armour and items only look real: no protection, no enchantments and nothing inside.
+- A level 3 decoy fights whoever hit it last, and otherwise the nearest player. That includes test dummies. It never fights its owner, and nobody who is cloaked. Its damage is a setting, 2 half hearts by default, whatever it holds.
+- A decoy looks like the name and skin that others see. For someone disguised as a mob, it is their normal look.
+- Decoys and listeners go away when their owner dies, leaves, is locked down or loses access, and with the panic button.
+- Healing from a decoy does not work with Lifesteal, because someone could hit their own.
+- Players who are disguised as a mob are not found by X-Sense, Tracker and Footprints either, because that would tell who they are.
+- With "Finds Cloak 3" on, X-Sense shows a box and not an outline for them, because the player's game does not know that they exist.
+- When someone who is tracked gets hidden, disguised or leaves, the tracker always says the same: "You lost track of".
+- At levels 1 and 2 the tracker shows no distance, and the game only gets the direction.
+- Footprints that were made during Cloak 3 or a disguise as a mob stay hidden, also after it ends. Older ones stay visible.
+- Eavesdrop plays sounds around the player, from the direction and distance they have from the listener. What the player hears by themselves is not played twice. Chat near a listener is shown with its number. Until message distance (phase 9) everyone reads all chat anyway, so it mostly tells where someone is. It can be switched off.
+- Removing a listener is free and starts no cooldown.
+
+Known limits:
+
+- Chunks around a bot stay loaded, like around a player.
+- Eavesdrop does not hear music from jukeboxes, and nothing in places that are not loaded.
+- In the UI, the suggestions of Tracker do not list test dummies. Typing the name works.
+- Hitting a decoy of level 1 or 2 does not end a cloak, because it is not a player. Level 3 does.

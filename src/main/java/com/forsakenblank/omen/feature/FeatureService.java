@@ -1,6 +1,7 @@
 package com.forsakenblank.omen.feature;
 
 import com.forsakenblank.omen.Omen;
+import com.forsakenblank.omen.bot.BotService;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
@@ -194,7 +195,11 @@ public final class FeatureService {
 	/** Steps 3 to 6: the client part, cooldown, charges and cost, and the feature's own check. */
 	private void requireReady(Activation activation) throws RefusedException {
 		this.requireClient(activation.player(), activation.feature());
-		this.limits.check(activation);
+
+		if (!activation.feature().isFree(activation)) {
+			this.limits.check(activation);
+		}
+
 		activation.feature().canActivate(activation);
 	}
 
@@ -208,6 +213,12 @@ public final class FeatureService {
 	private void launch(Activation activation) throws RefusedException {
 		ServerPlayer player = activation.player();
 		Feature feature = activation.feature();
+
+		if (feature.isFree(activation)) {
+			this.begin(activation);
+			return;
+		}
+
 		this.limits.pay(activation);
 		this.begin(activation);
 
@@ -320,7 +331,24 @@ public final class FeatureService {
 			this.removeTraits(player);
 		}
 
-		return running.size();
+		return running.size() + this.takeBack(player, reason);
+	}
+
+	/** Ends what is still there of abilities that were over right away, such as a decoy. Gives how many had something. */
+	private int takeBack(ServerPlayer player, StopReason reason) {
+		int count = 0;
+
+		for (Feature feature : FeatureRegistry.all()) {
+			try {
+				if (feature instanceof Ability ability && ability.takeBack(this.omen, player, reason)) {
+					count++;
+				}
+			} catch (RuntimeException e) {
+				Omen.LOGGER.error("{} failed to end for {}", feature.id(), player.getGameProfile().name(), e);
+			}
+		}
+
+		return count;
 	}
 
 	private boolean isRunning(Activation activation) {
@@ -407,6 +435,10 @@ public final class FeatureService {
 
 	/** The level of a trait that counts for a player, or 0 when they do not have it or turned it off. */
 	public int traitLevel(ServerPlayer player, Trait trait) {
+		if (BotService.isBot(player)) {
+			return 0;
+		}
+
 		int allowed = this.omen.permissions.levels(player.getUUID(), trait);
 
 		if (allowed == Levels.NONE || trait.needsClient() && !this.omen.handshake.hasOmen(player.getUUID())) {
@@ -673,6 +705,7 @@ public final class FeatureService {
 			this.stop(activation, reason, reason.endDebuffs() && !restore);
 		}
 
+		this.takeBack(player, serverStops ? StopReason.SERVER_STOP : StopReason.LOGOUT);
 		this.removeTraits(player);
 		FeatureRegistry.all().forEach(feature -> feature.forget(player.getUUID()));
 	}

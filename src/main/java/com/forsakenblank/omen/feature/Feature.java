@@ -125,6 +125,11 @@ public abstract sealed class Feature permits Ability, Trait, Tool {
 	protected void canActivate(Activation activation) throws RefusedException {
 	}
 
+	/** If this use costs nothing and starts no cooldown, such as taking back something that was put somewhere before. */
+	protected boolean isFree(Activation activation) {
+		return false;
+	}
+
 	/** Called when a player leaves, after everything is off. Forget anything that is remembered about them. */
 	protected void forget(UUID player) {
 	}

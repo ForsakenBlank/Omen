@@ -57,7 +57,9 @@ public record WatchPayload(int request, Kind kind, String target, int page) impl
 		/** The pages of the player who asks. The target is what to search for, or empty. What was found does not follow along. */
 		VOID_CHEST,
 		/** The homes of the player who asks. */
-		HOMES;
+		HOMES,
+		/** Every test dummy. */
+		DUMMIES;
 
 		public static final String ROLE = "role:";
 		public static final String PLAYER_PREFIX = "player:";

@@ -1,5 +1,9 @@
 package com.forsakenblank.omen.feature;
 
+import com.forsakenblank.omen.core.OmenServer;
+
+import net.minecraft.server.level.ServerPlayer;
+
 /** Something a player activates. It either happens at once, or stays on until it is stopped. */
 public abstract non-sealed class Ability extends Feature {
 	private final boolean sustained;
@@ -26,6 +30,14 @@ public abstract non-sealed class Ability extends Feature {
 
 	/** The only way out. Must always leave the player completely normal, whatever the reason. */
 	protected void stop(Activation activation, StopReason reason) {
+	}
+
+	/**
+	 * For abilities that are over right away but leave something behind, such as a decoy. Takes all of it back, for the same
+	 * reasons that end an ability that stays on. Gives false when there was nothing.
+	 */
+	protected boolean takeBack(OmenServer omen, ServerPlayer player, StopReason reason) {
+		return false;
 	}
 
 	/** Every tick while it is on. */

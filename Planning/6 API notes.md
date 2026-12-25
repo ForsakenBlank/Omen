@@ -137,6 +137,31 @@ Source: https://github.com/neoforged/.github/blob/main/primers/1.21.11/index.md
 ## Carpet
 
 - 1.4.194 is the newest for 1.21.11, MIT licence. Modrinth version ID `HzPcczDK`, file `fabric-carpet-1.21.11-1.4.194+v251223.jar`. Page: https://modrinth.com/mod/carpet
+- It comes from the Modrinth Maven, `maven.modrinth:carpet:<version ID>`, and is in the jar with `include`. Readable source is at https://masa.dy.fi/maven/carpet/fabric-carpet/, only for the build `v260107` of the same version.
+- `EntityPlayerMPFake.createFake` looks up a real account and joins like a player. `respawnFake` only makes the body, and `new NetHandlerPlayServerFake(...)` gives it a connection. That is what Omen uses.
+- `EntityPlayerActionPack` sets `zza` of a bot again every tick, so moving goes through `setForward`. Jumping works with `setJumping`.
+- `EntityPlayerMPFake#kill` goes through `onDisconnect`, which closes a singleplayer world when the name is the one of the host. `mixin/bot/ServerGamePacketListenerImplMixin` stops that.
+
+## Bots, for later phases
+
+- `omen.bots` makes and removes bots. A `Bot.Life` says what it does and what happens without health. `BotService.isBot(entity)` is quick. Only `CarpetBots` may use Carpet.
+- Bots are not in `PlayerList`, so everything that goes through `getPlayerList().getPlayers()` leaves them out by itself. That is right for lives, teams, polls, saving and snapshots. `ServerLevel#players()` and `@e` do have them.
+- Things that happen to a `ServerPlayer` can be about a bot, such as damage. Bots never really die: `ALLOW_DEATH` stops it, so `AFTER_DEATH` never comes for them. Lives (phase 9) are safe because of that.
+- `getPlayerList().getPlayer(id)` is null for a bot. Use `omen.bots.body(id)` too when a target can be one.
+- `omen.dummies` has the test dummies, and `omen.decoys` the decoys. Decoys of level 1 and 2 are a `DecoyBody`, a mannequin that is never saved. The replay ghost of phase 10 can work the same way. `MannequinInvoker` sets the profile and hides the text under the name.
+- `Walker` moves any body: `walkTo`, `stroll`, `face` and `stand`.
+- `Seen.by(omen, viewer)` gives everyone who looks like a player to someone, decoys and dummies too. Use it for everything that finds players.
+- `omen.identity.shownProfile`, `nameFor`, `look` and `looksLikePlayer` tell how someone looks without telling who they are.
+- `Ability#takeBack` is for abilities that are over right away but leave something behind. It runs for death, logout, panic and lockdown. Check `isStillAllowed` now and then for lost access. `Feature#isFree` is for uses without cost, such as removing something.
+- `ListenerService#sent` gets every sound in the world. Private chat of phase 9 and 12 does not reach it, because it only hears `CHAT_MESSAGE` and `COMMAND_MESSAGE`.
+
+## Sounds, outlines and lines in the world
+
+- Every sound near a place goes through `PlayerList#broadcast`. Breaking blocks is level event 2001, and 1000 to 1099 are only sounds. Explosions go around it, in `ServerLevel#explode`.
+- `Minecraft#shouldEntityAppearGlowing` gives an entity an outline, and `getTeamColor` in `EntityRenderer#extractRenderState` is its colour.
+- `Gizmos` made in `END_CLIENT_TICK` are drawn until the next tick, and `setAlwaysOnTop` shows them through walls. Can be used for arena outlines (EVT-02).
+- `ServerLevel#sendParticles(player, ...)` with `true` as the first flag reaches further than 32 blocks.
+- `ServerPlayer` cannot be hurt until its game has loaded. `connection.handleAcceptPlayerLoad` skips that.
 
 ## Omen framework, for later phases
 

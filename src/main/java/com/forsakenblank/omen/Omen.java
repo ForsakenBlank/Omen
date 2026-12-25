@@ -1,5 +1,6 @@
 package com.forsakenblank.omen;
 
+import com.forsakenblank.omen.bot.BotService;
 import com.forsakenblank.omen.command.OmenCommands;
 import com.forsakenblank.omen.core.OmenLifecycle;
 import com.forsakenblank.omen.core.OwnerIds;
@@ -24,6 +25,7 @@ public class Omen implements ModInitializer {
 		OwnerIds.check();
 		ServerSettings.register();
 		Features.register();
+		BotService.register();
 		OmenNetworking.register();
 		OmenLifecycle.register();
 		OmenCommands.register();

@@ -2,11 +2,13 @@ package com.forsakenblank.omen.client;
 
 import com.forsakenblank.omen.client.console.Console;
 import com.forsakenblank.omen.client.hud.OmenHud;
+import com.forsakenblank.omen.client.hud.TrackerArrow;
 import com.forsakenblank.omen.client.movement.ClientMovement;
 import com.forsakenblank.omen.client.net.ClientNetworking;
 import com.forsakenblank.omen.client.state.ClientData;
 import com.forsakenblank.omen.client.state.ClientState;
 import com.forsakenblank.omen.client.state.OnlinePlayers;
+import com.forsakenblank.omen.client.state.XSenseView;
 import com.forsakenblank.omen.core.OnlineNames;
 import com.forsakenblank.omen.features.Features;
 import com.forsakenblank.omen.features.waterwalker.WaterWalker;
@@ -32,6 +34,8 @@ public class OmenClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
 			OmenKeys.tick(minecraft);
 			ClientState.tick(minecraft);
+			XSenseView.tick(minecraft);
+			TrackerArrow.tick();
 			ClientData.tick();
 		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> ClientData.close());

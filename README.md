@@ -13,3 +13,5 @@ Omen is still being built in phases. The plan and the progress are in the [Plann
 ## License
 
 CC0. See [LICENSE](LICENSE).
+
+The jar also contains [Carpet](https://github.com/gnembon/fabric-carpet) by gnembon, under the MIT licence. Its text is in the jar, in `licenses/LICENSE_carpet`.

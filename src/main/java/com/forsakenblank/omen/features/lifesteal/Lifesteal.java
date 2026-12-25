@@ -35,6 +35,11 @@ public final class Lifesteal extends Trait {
 			.describe("How much of the damage is healed, as a percentage. Never heals above the hearts the player has, or above Max hearts."));
 	}
 
+	/** A decoy is not worth anything, so that nobody can heal with their own. */
+	private static boolean isPlayer(OmenServer omen, LivingEntity victim) {
+		return victim instanceof Player && !omen.decoys.isDecoy(victim);
+	}
+
 	/** @param damage the half hearts that the victim lost */
 	public void heal(ServerPlayer player, LivingEntity victim, float damage) {
 		OmenServer omen = OmenServer.get();
@@ -46,7 +51,7 @@ public final class Lifesteal extends Trait {
 
 		int level = omen.features.traitLevel(player, this);
 
-		if (level == 0 || !(victim instanceof Player) && !omen.settings.get(this.mobs, player.getUUID())) {
+		if (level == 0 || !isPlayer(omen, victim) && !omen.settings.get(this.mobs, player.getUUID())) {
 			return;
 		}
 
