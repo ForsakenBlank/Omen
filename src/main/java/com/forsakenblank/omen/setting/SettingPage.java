@@ -27,6 +27,11 @@ public final class SettingPage {
 		return new SettingPage(id, name, false);
 	}
 
+	/** For things that each have values of their own, such as saved items. Not a page of the server, so it is never registered. */
+	public static SettingPage saved(String id, String name) {
+		return new SettingPage(id, name, false);
+	}
+
 	/** A feature's page has the same ID as the feature. */
 	public static SettingPage feature(String id, String name) {
 		return new SettingPage(id, name, true);
@@ -67,6 +72,11 @@ public final class SettingPage {
 		List<Setting<?>> settings = new ArrayList<>();
 		this.groups.forEach(group -> settings.addAll(group.settings()));
 		return settings;
+	}
+
+	/** Finds a setting of this page by its full ID. */
+	public @Nullable Setting<?> find(String id) {
+		return id.startsWith(this.id + ".") ? this.setting(id.substring(this.id.length() + 1)) : null;
 	}
 
 	public @Nullable Setting<?> setting(String key) {

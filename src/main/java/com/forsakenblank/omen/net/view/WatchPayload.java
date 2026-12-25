@@ -99,7 +99,11 @@ public record WatchPayload(int request, Kind kind, String target, int page) impl
 		ROLE_DRAW,
 		SNAPSHOTS,
 		/** The polls for the player who asks, or all of them for whoever may start polls. */
-		POLLS;
+		POLLS,
+		/** Every saved Omen item with its settings. */
+		ITEMS,
+		/** Every custom recipe, and the Omen items that can go in one. */
+		OWN_RECIPES;
 
 		public static final String ROLE = "role:";
 		public static final String PLAYER_PREFIX = "player:";

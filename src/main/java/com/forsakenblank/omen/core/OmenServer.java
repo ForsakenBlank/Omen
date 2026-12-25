@@ -29,6 +29,8 @@ import com.forsakenblank.omen.features.spectate.DeadRules;
 import com.forsakenblank.omen.features.spectate.SpectateService;
 import com.forsakenblank.omen.features.voidchest.VoidChests;
 import com.forsakenblank.omen.identity.IdentityService;
+import com.forsakenblank.omen.items.OmenItems;
+import com.forsakenblank.omen.items.recipe.OwnRecipes;
 import com.forsakenblank.omen.lives.LivesService;
 import com.forsakenblank.omen.log.AuditLog;
 import com.forsakenblank.omen.log.BlockLog;
@@ -123,6 +125,9 @@ public final class OmenServer {
 	public final ItemLimits itemLimits;
 	public final EnchantmentCaps enchantments;
 	public final RecipeRules recipes;
+	public final OmenItems items;
+	/** The ones that admins made. {@link #recipes} has the rules for all of them. */
+	public final OwnRecipes ownRecipes;
 	public final DimensionLocks dimensions;
 	public final GracePeriod grace;
 	public final Border border;
@@ -187,6 +192,8 @@ public final class OmenServer {
 		this.itemLimits = new ItemLimits(this);
 		this.enchantments = new EnchantmentCaps(this);
 		this.recipes = new RecipeRules(this);
+		this.items = new OmenItems(this);
+		this.ownRecipes = new OwnRecipes(this);
 		this.dimensions = new DimensionLocks(this);
 		this.grace = new GracePeriod(this);
 		this.border = new Border(this);
@@ -231,7 +238,10 @@ public final class OmenServer {
 			old.close();
 		}
 
-		current = new OmenServer(server);
+		OmenServer omen = new OmenServer(server);
+		current = omen;
+		// Minecraft loaded its recipes before this.
+		omen.ownRecipes.load();
 	}
 
 	void tick() {
@@ -314,6 +324,7 @@ public final class OmenServer {
 		this.lives.joined(player);
 		Features.HEALTH.joined(player);
 		this.maces.joined(player);
+		this.ownRecipes.joined(player);
 		this.teams.joined(player);
 		// After everything that belongs to how they left, because this replaces it.
 		this.snapshots.appeared(player);
@@ -364,6 +375,7 @@ public final class OmenServer {
 		this.features.left(player, false);
 		this.maces.left(player);
 		this.itemLimits.left(player.getUUID());
+		this.items.left(player.getUUID());
 		this.grace.left(player);
 		this.freeze.left(player.getUUID());
 		this.adminChat.left(player.getUUID());

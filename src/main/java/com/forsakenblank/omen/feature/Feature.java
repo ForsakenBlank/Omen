@@ -131,6 +131,11 @@ public abstract sealed class Feature permits Ability, Trait, Tool {
 		return player == null ? FeatureOptions.suggest(this, builder) : this.suggest(omen, player, builder);
 	}
 
+	/** Refuses options that this cannot be used with. */
+	public final void checkOptions(String text) throws RefusedException {
+		FeatureOptions.parse(this, text);
+	}
+
 	/** The last check before anything is paid. Refuse here when it cannot work right now. */
 	protected void canActivate(Activation activation) throws RefusedException {
 	}

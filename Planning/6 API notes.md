@@ -423,3 +423,36 @@ These names were looked up in Mojang's mapping file for 1.21.11, so they exist. 
 - `NaturalSpawner#isValidSpawnPostitionForType` and `spawnCategoryForPosition` are candidates for how often a mob spawns. The spelling mistake is Minecraft's.
 - `PlayerList#canPlayerLogin(address, nameAndId)` gives a message when someone may not join. Candidate for maintenance mode.
 - `Display.TextDisplay` and `Interaction` exist, for floating leaderboards and NPCs.
+
+## Phase 1: Items, ability items and recipes
+
+Minecraft:
+
+- `CustomData` only gives copies of its tag. `CustomDataAccessor` reads it without copying, for places that are asked very often.
+- `ServerPlayerGameMode#useItemOn` first asks the block with the item, then the block without it when the answer is `TRY_WITH_EMPTY_HAND`, and then `ItemStack#useOn`. After a use on a block that did something on the player's own game, no `UseItem` packet comes, so both have to be handled.
+- A left click in the air is only a `ServerboundSwingPacket`. The same packet comes for hits, mining, dropping and most right clicks, right after the packet for those.
+- A button that is held down clicks every 4 ticks.
+- On the player's own game, `UseItemCallback` only tells the server when it gives exactly `InteractionResult.SUCCESS`. `UseBlockCallback` does for everything that consumes the action.
+- `stack.remove(type)` also takes off what a vanilla item has by default, such as `CONSUMABLE` or `DEATH_PROTECTION`. Then the game of a player without Omen does not try to use it either.
+- `UseCooldown` with a group shows a cooldown on all items of that group. `ItemCooldowns#addCooldown(group, ticks)` starts it.
+- `AbstractContainerMenu#doClick` asks `Slot#mayPlace` nearly everywhere, but for an empty slot it calls `safeInsert` right away.
+- `RecipeManager#finalizeRecipeLoading` is called for every new manager and can be called again. Own recipes are put in at its start. After that send `ClientboundUpdateRecipesPacket` and `sendInitialRecipeBook`, because the recipe book tells recipes apart by their place in the list.
+- `SERVER_STARTING` comes before a dedicated server has a player list.
+- `ServerPlayer#triggerRecipeCrafted` comes once for everything taken out of a crafting table or stonecutter, also in a shift click. For furnaces it comes when the result is taken, and `setRecipeUsed` when something is done.
+- Furnaces always add one item to a result that is there already, whatever the recipe makes. `AbstractFurnaceBlockEntityMixin` changes that.
+- `RecipeInput` has `getItem` and `size` for every kind of recipe.
+- `cdn.modrinth.com` was blocked again, so the local build was without Carpet.
+
+For later phases:
+
+- **A new kind of Omen item** extends `ItemKind` and is registered in `ItemKinds`. It says which entries there are and what `use` does. Uses, cooldown, look, keeping up with changes, and everything the item must not be used for come by themselves. `keeps()` keeps parts of the vanilla item, such as `DEATH_PROTECTION` for the Totem of Null or `INSTRUMENT` for a goat horn. Items that are not saved by an admin, such as task books, only need an `ItemEntry` with a key.
+- **Kinds that admins make, such as super weapons,** extend `SavedKind`. The settings are defined on its `page`, like those of a feature. `new ItemStore(omen, "weapons.json", tool)` is a whole file with create, copy, rename, change and delete, and `ItemCommands.common` makes the commands for it. `ItemPage` builds itself from the settings, but it and `ItemsPage` only ask for `items.json` now.
+- `use` gives `USED`, `STARTED` for something that the same item can end, or `FREE`. Throw a `RefusedException` and nothing is taken. For `STARTED`, `isWaiting` in `OmenItems` has to know when it is over, and `ended` breaks what has no uses left.
+- `omen.items.give`, `create`, `hand` and `entries()` are for shops, rewards and loot. `hand` puts any stack in an inventory or at the feet. `require("weapon.nuke")` finds an entry for commands, and `ItemEntry#key` is what to save, not the ID.
+- `ItemRules.isOmenItem` is quick. Everything that takes items from players, such as tasks and trades, should ask it.
+- Entries of all kinds can be the result and an ingredient of custom recipes without doing anything for it. Call `omen.ownRecipes.itemsChanged()` when entries outside of an `ItemStore` change.
+- `FeatureService#useItem` with an `ItemPass` uses an ability without the permission. `requireNotStopped` is public now, and silence (ABL-16) belongs in there. It covers all Omen items.
+- `SettingPage.saved` is for values that belong to one saved thing. `SettingLayer#read` can get its settings from there, and `SettingRow` shows one.
+- `AdminTool` needs a `Section`, and the order in the enum is the order in the tab.
+- `SettingService#change` is for tools that change a setting with a permission of their own.
+- `LinesType` is text with several lines, `EnchantmentLevelType.LIST` enchantments on an item, and `ListPopup` can be used outside of settings.

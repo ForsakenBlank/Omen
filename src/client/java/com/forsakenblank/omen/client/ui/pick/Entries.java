@@ -3,9 +3,13 @@ package com.forsakenblank.omen.client.ui.pick;
 import com.forsakenblank.omen.client.ui.Picture;
 import com.forsakenblank.omen.client.ui.layer.UiScreen;
 import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.feature.Feature;
+import com.forsakenblank.omen.items.AbilityType;
 import com.forsakenblank.omen.setting.CommandNameType;
 import com.forsakenblank.omen.setting.EnchantmentCap;
 import com.forsakenblank.omen.setting.EnchantmentCapType;
+import com.forsakenblank.omen.setting.EnchantmentLevel;
+import com.forsakenblank.omen.setting.EnchantmentLevelType;
 import com.forsakenblank.omen.setting.ItemAmount;
 import com.forsakenblank.omen.setting.ItemAmountType;
 import com.forsakenblank.omen.setting.RegistryType;
@@ -52,7 +56,9 @@ public final class Entries {
 			case EntityType<?> entity -> entity.getDescription();
 			case Potion potion -> Text.tr("ui.entry.potion", "%s (%s)", PotionContents.createItemStack(Items.POTION, BuiltInRegistries.POTION.wrapAsHolder(potion)).getHoverName(),
 				String.valueOf(BuiltInRegistries.POTION.getKey(potion).getPath()));
-			case EnchantmentCap cap -> enchantment(cap.enchantment()).<Component>map(found -> found.value().description()).orElseGet(() -> Text.plain(cap.enchantment().toString()));
+			case EnchantmentCap cap -> enchantmentName(cap.enchantment());
+			case EnchantmentLevel level -> enchantmentName(level.enchantment());
+			case Feature feature -> feature.name();
 			default -> Text.plain(type.format(value));
 		};
 	}
@@ -66,8 +72,14 @@ public final class Entries {
 			case EntityType<?> entity -> Picture.of(entity);
 			case Potion potion -> Picture.of(Items.POTION);
 			case EnchantmentCap cap -> Picture.of(Items.ENCHANTED_BOOK);
+			case EnchantmentLevel level -> Picture.of(Items.ENCHANTED_BOOK);
+			case Feature feature -> Picture.of(feature.icon());
 			default -> null;
 		};
+	}
+
+	private static Component enchantmentName(Identifier id) {
+		return enchantment(id).<Component>map(found -> found.value().description()).orElseGet(() -> Text.plain(id.toString()));
 	}
 
 	private static Optional<Holder.Reference<Enchantment>> enchantment(Identifier id) {
@@ -115,6 +127,11 @@ public final class Entries {
 			UiScreen.show(new ItemPopup(title, item -> onPick.accept((T) new ItemAmount(item, 1))));
 		} else if (type == EnchantmentCapType.INSTANCE) {
 			UiScreen.show(new PickPopup<>(title, false, enchantments(), cap -> onPick.accept((T) cap)));
+		} else if (type instanceof EnchantmentLevelType) {
+			UiScreen.show(new PickPopup<>(title, false, enchantments(), cap -> onPick.accept((T) new EnchantmentLevel(cap.enchantment(), cap.count()))));
+		} else if (type == AbilityType.INSTANCE) {
+			UiScreen.show(new PickPopup<>(title, false, AbilityType.all()
+				.map(ability -> PickPopup.Choice.of(ability, ability.name(), ability.id(), Picture.of(ability.icon()))).toList(), ability -> onPick.accept((T) ability)));
 		} else if (type == CommandNameType.INSTANCE) {
 			UiScreen.show(new PickPopup<>(title, false, commands(), name -> onPick.accept((T) name)));
 		} else if (type instanceof RegistryType<T> registry) {

@@ -190,6 +190,11 @@ public final class SettingService implements Savable {
 		this.apply(actor, setting, scope, value);
 	}
 
+	/** Another tool with a permission of its own changes a value of the server. It has to check that permission first. */
+	public <T> void change(Actor actor, Setting<T> setting, T value) {
+		this.apply(actor, setting, SettingScope.SERVER, value);
+	}
+
 	/** A player picks something for themselves that a feature lets them pick. The feature decides if they may. */
 	public <T> void choose(ServerPlayer player, Setting<T> setting, T value) {
 		Actor actor = Actor.of(player);

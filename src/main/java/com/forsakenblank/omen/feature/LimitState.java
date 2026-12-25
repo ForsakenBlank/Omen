@@ -22,7 +22,12 @@ public final class LimitState {
 		}
 	}
 
-	void use(long now) {
+	/** How long someone still has to wait, in milliseconds. */
+	public long cooldownLeft(long now, long cooldown) {
+		return Math.max(0, Math.min(this.lastUsed, now) + cooldown - now);
+	}
+
+	public void use(long now) {
 		if (this.chargesUsed == 0) {
 			this.refillFrom = now;
 		}

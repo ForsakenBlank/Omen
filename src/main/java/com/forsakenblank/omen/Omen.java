@@ -12,6 +12,7 @@ import com.forsakenblank.omen.event.team.TeamChat;
 import com.forsakenblank.omen.features.Features;
 import com.forsakenblank.omen.features.spectate.DeadRules;
 import com.forsakenblank.omen.features.spectate.SpectateService;
+import com.forsakenblank.omen.items.ItemClicks;
 import com.forsakenblank.omen.lives.GhostRules;
 import com.forsakenblank.omen.moderation.AdminChat;
 import com.forsakenblank.omen.moderation.FreezeRules;
@@ -47,6 +48,8 @@ public class Omen implements ModInitializer {
 		GhostRules.register();
 		DeadRules.register();
 		SpectateService.register();
+		// Before Minecraft or a rule about a vanilla item gets to see the click.
+		ItemClicks.register();
 		Mechanics.register();
 		Attacks.register();
 		Maces.register();

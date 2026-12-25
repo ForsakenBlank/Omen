@@ -2,6 +2,7 @@ package com.forsakenblank.omen.features.footprints;
 
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.features.Features;
+import com.forsakenblank.omen.items.ItemKinds;
 import com.forsakenblank.omen.permission.Levels;
 
 import java.util.HashMap;
@@ -87,7 +88,8 @@ public final class FootprintService {
 		}
 
 		this.recording = this.omen.server.getPlayerList().getPlayers().stream()
-			.anyMatch(player -> this.omen.permissions.levels(player.getUUID(), Features.FOOTPRINTS) != Levels.NONE);
+			.anyMatch(player -> this.omen.permissions.levels(player.getUUID(), Features.FOOTPRINTS) != Levels.NONE)
+			|| ItemKinds.ABILITY.isUsed(this.omen, Features.FOOTPRINTS);
 
 		if (!this.recording) {
 			this.tracks.clear();

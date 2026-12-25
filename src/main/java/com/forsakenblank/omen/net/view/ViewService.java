@@ -17,6 +17,10 @@ import com.forsakenblank.omen.features.Features;
 import com.forsakenblank.omen.features.dummy.Dummy;
 import com.forsakenblank.omen.features.spectate.SpectateService;
 import com.forsakenblank.omen.features.voidchest.VoidSearch;
+import com.forsakenblank.omen.items.SavedItem;
+import com.forsakenblank.omen.items.recipe.OwnRecipe;
+import com.forsakenblank.omen.items.recipe.Part;
+import com.forsakenblank.omen.items.recipe.Result;
 import com.forsakenblank.omen.lives.LifeTexts;
 import com.forsakenblank.omen.log.AuditEntry;
 import com.forsakenblank.omen.log.FlagEntry;
@@ -310,6 +314,8 @@ public final class ViewService {
 					this.requireFeature(actor, Features.POLLS);
 				}
 			}
+			case ITEMS -> this.omen.permissions.require(actor, AdminTool.ITEMS);
+			case OWN_RECIPES -> this.omen.permissions.require(actor, AdminTool.RECIPES);
 			case RECIPES -> {
 				if (!this.omen.settings.canSee(actor, RuleSettings.ITEMS)) {
 					throw new RefusedException(Text.tr("setting.hidden_page", "You do not have access to the settings of %s.", RuleSettings.ITEMS.name()));
@@ -386,6 +392,8 @@ public final class ViewService {
 			case REPLAYS -> this.replays(Objects.requireNonNull(actor.player()));
 			case MACES -> this.maces(actor, watcher.asked.page());
 			case RECIPES -> this.recipes(watcher.asked);
+			case ITEMS -> new View.Items(this.omen.items.saved.all().stream().map(ViewService::savedItem).toList(), this.groups());
+			case OWN_RECIPES -> this.ownRecipes();
 			case GRACE -> new View.Grace(this.omen.grace.left(), this.omen.settings.get(RuleSettings.GRACE_TIME));
 			case BORDER -> this.border();
 			case FROZEN -> this.frozen(actor);
@@ -702,6 +710,37 @@ public final class ViewService {
 		return new View.Recipes(recipes.stream().limit(LIST_PAGE)
 			.map(recipe -> new View.RecipeInfo(recipe.key().identifier().toString(), recipe.result(), recipe.name(), recipe.station(), this.omen.recipes.isSwitchedOff(recipe)))
 			.toList(), this.omen.settings.get(RuleSettings.RECIPES_OFF).size(), recipes.size() > LIST_PAGE);
+	}
+
+	private static View.ItemInfo savedItem(SavedItem item) {
+		Map<String, String> values = new HashMap<>();
+		List<String> changed = new ArrayList<>();
+
+		for (Setting<?> setting : item.kind().page().settings()) {
+			values.put(setting.key(), valueText(item, setting));
+
+			if (item.isChanged(setting)) {
+				changed.add(setting.key());
+			}
+		}
+
+		return new View.ItemInfo(item.id(), item.kind().id(), item.name(), item.look().item(), item.kind().summary(item), values, changed);
+	}
+
+	private static <T> String valueText(SavedItem item, Setting<T> setting) {
+		return setting.type().format(item.get(setting));
+	}
+
+	private View ownRecipes() {
+		return new View.OwnRecipes(
+			this.omen.ownRecipes.all().stream().map(recipe -> {
+				OwnRecipe.Plan plan = recipe.plan();
+				return new View.OwnRecipeInfo(recipe.id(), plan.name(), plan.kind(), plan.parts().stream().map(View.PartInfo::of).toList(),
+					plan.result() instanceof Result.OfItem item ? item.stack() : ItemStack.EMPTY,
+					plan.result() instanceof Result.OfOmen of ? Optional.of(of.omen()) : Optional.empty(),
+					plan.time(), plan.experience(), plan.limit(), recipe.made(), this.omen.ownRecipes.isOn(recipe), Optional.ofNullable(this.omen.ownRecipes.problem(recipe)));
+			}).toList(),
+			this.omen.items.entries().map(entry -> new View.OmenItem(new Part.OmenRef(entry.kind().id(), entry.key()), entry.name(), entry.look().item())).toList());
 	}
 
 	private View border() {

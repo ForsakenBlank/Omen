@@ -6,13 +6,13 @@ import com.forsakenblank.omen.client.state.Quick;
 import com.forsakenblank.omen.client.ui.Actions;
 import com.forsakenblank.omen.client.ui.Draw;
 import com.forsakenblank.omen.client.ui.home.Pins;
-import com.forsakenblank.omen.client.ui.widget.EntryRow;
 import com.forsakenblank.omen.client.ui.widget.RowList;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
 import com.forsakenblank.omen.core.Text;
 
 import java.util.List;
 
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 
@@ -25,7 +25,7 @@ public abstract class ListTab extends Tab {
 		this.list = this.add(new RowList(emptyText));
 	}
 
-	protected abstract List<EntryRow> rows();
+	protected abstract List<? extends AbstractWidget> rows();
 
 	@Override
 	public void refresh() {

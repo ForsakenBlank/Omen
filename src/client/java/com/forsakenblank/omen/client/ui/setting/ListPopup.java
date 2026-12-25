@@ -15,6 +15,7 @@ import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.setting.Counted;
 import com.forsakenblank.omen.setting.EnchantmentCap;
+import com.forsakenblank.omen.setting.EnchantmentLevel;
 import com.forsakenblank.omen.setting.ListType;
 
 import java.util.ArrayList;
@@ -27,7 +28,7 @@ import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /** Changes a list, such as items that are ignored. Nothing changes until Save. */
-final class ListPopup<E> extends Popup {
+public final class ListPopup<E> extends Popup {
 	private static final int WIDTH = 270;
 	private static final int HEIGHT = 190;
 
@@ -37,7 +38,7 @@ final class ListPopup<E> extends Popup {
 	private final List<E> entries;
 	private final RowList rows = this.add(new RowList(Text.tr("ui.list.empty", "There is nothing in this list.")));
 
-	ListPopup(Component title, ListType<E> type, List<E> entries, Consumer<List<E>> onSave) {
+	public ListPopup(Component title, ListType<E> type, List<E> entries, Consumer<List<E>> onSave) {
 		super(title, WIDTH);
 		this.title = title;
 		this.type = type;
@@ -111,6 +112,10 @@ final class ListPopup<E> extends Popup {
 		}
 
 		private static Component amountText(Counted<?> entry) {
+			if (entry instanceof EnchantmentLevel) {
+				return Text.tr("ui.list.level", "Level %s", entry.count());
+			}
+
 			if (!(entry instanceof EnchantmentCap)) {
 				return Text.plain("x " + entry.count());
 			}
@@ -120,7 +125,11 @@ final class ListPopup<E> extends Popup {
 
 		@SuppressWarnings("unchecked")
 		private void askAmount(E entry, Counted<?> counted) {
-			Component label = entry instanceof EnchantmentCap ? Text.tr("ui.list.highest", "Highest level, 0 bans it") : Text.tr("ui.list.amount", "How many");
+			Component label = switch (entry) {
+				case EnchantmentCap cap -> Text.tr("ui.list.highest", "Highest level, 0 bans it");
+				case EnchantmentLevel level -> Text.tr("ui.list.item_level", "Level, up to 255");
+				default -> Text.tr("ui.list.amount", "How many");
+			};
 			UiScreen.show(new TextPopup(this.name, label, String.valueOf(counted.count()), 6, typed -> {
 				int count = counted.countType().parse(typed);
 				ListPopup.this.entries.set(ListPopup.this.entries.indexOf(entry), (E) counted.withCount(count));

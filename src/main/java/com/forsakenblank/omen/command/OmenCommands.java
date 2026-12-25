@@ -49,6 +49,8 @@ public final class OmenCommands {
 				new HelpLine(DummyCommands.build(registries), "dummy <list, spawn, remove, health, armour, hold, offhand, rate, follow or copy>", Text.tr("help.dummy", "Make test dummies and change them")),
 				new HelpLine(LivesCommands.lives(), "lives [get, give, take, set, reset, log, undo or reveal]", Text.tr("help.lives", "See and change lives, and read the life log")),
 				new HelpLine(LivesCommands.gift("gift"), "gift <player>", Text.tr("help.gift", "Give one of your lives to another player")),
+				new HelpLine(ItemCommands.build(), "item <list, info, create, set, reset, copy, rename, delete or give>", Text.tr("help.item", "Items that use an ability, and giving them to players")),
+				new HelpLine(RecipeCommands.build(), "recipe <list, info, create, from-hand, time, xp, limit, reset, on, off or delete>", Text.tr("help.recipe", "New recipes for crafting tables, furnaces, campfires and stonecutters")),
 				new HelpLine(RuleCommands.maces(), "maces [list or forget]", Text.tr("help.maces", "See how many maces there are and where they were last seen")),
 				new HelpLine(RuleCommands.grace(), "grace [start or stop] [time]", Text.tr("help.grace", "Start and stop a time in which players cannot hurt each other")),
 				new HelpLine(RuleCommands.border(), "border [size, centre, start or stop]", Text.tr("help.border", "See and change the world border, and start its stages")),

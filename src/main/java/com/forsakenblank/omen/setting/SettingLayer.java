@@ -6,6 +6,7 @@ import com.forsakenblank.omen.data.Problems;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -60,8 +61,13 @@ public final class SettingLayer {
 	}
 
 	public void read(JsonObject json, String owner, Problems problems) {
+		this.read(json, SettingRegistry::setting, owner, problems);
+	}
+
+	/** @param settings finds a setting by its full ID, for settings that are on none of the pages of the server */
+	public void read(JsonObject json, Function<String, @Nullable Setting<?>> settings, String owner, Problems problems) {
 		for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
-			Setting<?> setting = SettingRegistry.setting(entry.getKey());
+			Setting<?> setting = settings.apply(entry.getKey());
 
 			if (setting == null) {
 				this.unusable.put(entry.getKey(), entry.getValue());

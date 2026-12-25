@@ -77,6 +77,58 @@ public final class FeatureService {
 		this.launch(activation);
 	}
 
+	/** What came of using an ability through an item. */
+	public enum ItemUse {
+		/** It happened, or it is on now. */
+		DONE,
+		/** It happened, and it is one of the uses that cost nothing. */
+		FREE,
+		/** It was on already, and is off now. */
+		TURNED_OFF
+	}
+
+	/** Uses an ability through an item. Using the same item again turns off what it turned on. */
+	public ItemUse useItem(ServerPlayer player, Ability ability, int requestedLevel, String optionText, ItemPass pass) throws RefusedException {
+		Activation running = this.active(player.getUUID(), ability);
+
+		if (running != null) {
+			boolean sameItem = running.pass() != null && running.pass().entry().equals(pass.entry());
+
+			if (sameItem || requestedLevel == running.level() && optionText.trim().equals(running.options().text())) {
+				this.stop(running, StopReason.TURNED_OFF);
+				return ItemUse.TURNED_OFF;
+			}
+		}
+
+		this.requireNotStopped(player);
+		int level = pass.needsAccess() ? this.chooseLevel(player, ability, requestedLevel) : requireLevel(ability, requestedLevel);
+		Activation activation = new Activation(this.omen, player, ability, level, FeatureOptions.parse(ability, optionText), pass);
+		this.requireReady(activation);
+		boolean free = ability.isFree(activation);
+
+		if (running != null) {
+			this.stop(running, StopReason.REPLACED);
+		}
+
+		this.launch(activation);
+		return free ? ItemUse.FREE : ItemUse.DONE;
+	}
+
+	/** An item takes the place of a permission, but not of what takes all permissions away. */
+	private boolean mayUseItems(ServerPlayer player) {
+		UUID id = player.getUUID();
+		return this.omen.permissions.isOwner(id) || !this.omen.lockdown.isLocked(id) && !this.omen.lives.isOut(id);
+	}
+
+	/** If something is on, for anyone, that was turned on with this item. */
+	public boolean isOnThrough(UUID item) {
+		return this.active.keySet().stream().anyMatch(player -> this.isOnThrough(player, item));
+	}
+
+	private boolean isOnThrough(UUID player, UUID item) {
+		return this.active(player).stream().anyMatch(activation -> activation.pass() != null && activation.pass().item().equals(item));
+	}
+
 	/** Lets a trait do its thing. Goes through the same checks as using an ability. */
 	public void trigger(ServerPlayer player, Trait trait) throws RefusedException {
 		this.requireNotStopped(player);
@@ -152,12 +204,16 @@ public final class FeatureService {
 			return false;
 		}
 
-		return !this.omen.arenas.blocks(player, activation.feature())
-			&& Levels.has(this.omen.permissions.levels(player.getUUID(), activation.feature()), activation.level());
+		return !this.omen.arenas.blocks(player, activation.feature()) && this.hasAccess(activation);
 	}
 
-	/** Step 1: the panic button, lockdown and freeze. */
-	private void requireNotStopped(ServerPlayer player) throws RefusedException {
+	private boolean hasAccess(Activation activation) {
+		return activation.isWithoutAccess() ? this.mayUseItems(activation.player())
+			: Levels.has(this.omen.permissions.levels(activation.player().getUUID(), activation.feature()), activation.level());
+	}
+
+	/** Step 1: the panic button, lockdown and freeze. Also for items of Omen that are no ability. */
+	public void requireNotStopped(ServerPlayer player) throws RefusedException {
 		if (this.omen.lockdown.isHeld()) {
 			throw new RefusedException(Text.tr("feature.held", "An admin has turned off all abilities for now."));
 		}
@@ -183,15 +239,21 @@ public final class FeatureService {
 			return Levels.has(allowed, feature.defaultLevel()) ? feature.defaultLevel() : Levels.highest(allowed);
 		}
 
-		if (requested < 1 || requested > feature.levels()) {
-			throw new RefusedException(Text.tr("feature.level_range", "%s has levels 1 to %s.", feature.name(), feature.levels()));
-		}
+		requireLevel(feature, requested);
 
 		if (!Levels.has(allowed, requested)) {
 			throw new RefusedException(Text.tr("feature.level_denied", "You cannot use level %s of %s. You can use: %s.", requested, feature.name(), Levels.format(allowed)));
 		}
 
 		return requested;
+	}
+
+	private static int requireLevel(Feature feature, int level) throws RefusedException {
+		if (level < 1 || level > feature.levels()) {
+			throw new RefusedException(Text.tr("feature.level_range", "%s has levels 1 to %s.", feature.name(), feature.levels()));
+		}
+
+		return level;
 	}
 
 	private static RefusedException noAccess(Feature feature) {
@@ -236,8 +298,14 @@ public final class FeatureService {
 		}
 
 		this.limits.used(activation);
-		Debuffs.apply(this.omen, player, feature, Debuff.When.ON_USE);
+		this.applyDebuffs(activation, Debuff.When.ON_USE);
 		this.omen.sync.activityChanged(player);
+	}
+
+	private void applyDebuffs(Activation activation, Debuff.When when) {
+		if (activation.hasExtras()) {
+			Debuffs.apply(this.omen, activation.player(), activation.feature(), when);
+		}
 	}
 
 	/** Runs the feature's own code. A bug in it must never take the server down or leave a player half changed. */
@@ -298,7 +366,7 @@ public final class FeatureService {
 		this.runStop(activation, reason);
 
 		if (endDebuffs) {
-			Debuffs.apply(this.omen, player, activation.feature(), Debuff.When.ON_END);
+			this.applyDebuffs(activation, Debuff.When.ON_END);
 		}
 
 		Component message = switch (reason) {
@@ -312,6 +380,10 @@ public final class FeatureService {
 
 		if (message != null) {
 			this.tell(player, message);
+		}
+
+		if (activation.pass() != null) {
+			this.omen.items.ended(player);
 		}
 
 		this.omen.sync.activityChanged(player);
@@ -626,14 +698,14 @@ public final class FeatureService {
 		}
 
 		if (this.isRunning(activation) && now > activation.startedAt && (now - activation.startedAt) % TICKS_PER_SECOND == 0) {
-			Debuffs.apply(this.omen, activation.player(), activation.feature(), Debuff.When.EVERY_SECOND);
+			this.applyDebuffs(activation, Debuff.When.EVERY_SECOND);
 		}
 	}
 
 	/** Access changed. Ends what is no longer allowed and gives or takes traits. */
 	public void recheck(ServerPlayer player) {
 		for (Activation activation : List.copyOf(this.active(player.getUUID()))) {
-			if (!Levels.has(this.omen.permissions.levels(player.getUUID(), activation.feature()), activation.level())) {
+			if (!this.hasAccess(activation)) {
 				this.stop(activation, StopReason.PERMISSION_LOST);
 			}
 		}
@@ -695,8 +767,14 @@ public final class FeatureService {
 		}
 
 		this.requireNotStopped(player);
-		int level = this.chooseLevel(player, ability, saved.level());
-		Activation activation = new Activation(this.omen, player, ability, level, FeatureOptions.parse(ability, saved.options()));
+		ItemPass pass = saved.pass();
+
+		if (pass != null && !this.mayUseItems(player)) {
+			return null;
+		}
+
+		int level = pass != null && !pass.needsAccess() ? requireLevel(ability, saved.level()) : this.chooseLevel(player, ability, saved.level());
+		Activation activation = new Activation(this.omen, player, ability, level, FeatureOptions.parse(ability, saved.options()), pass);
 		this.requireClient(player, ability);
 		this.omen.arenas.requireWorks(player, ability);
 		ability.canActivate(activation);
@@ -730,7 +808,7 @@ public final class FeatureService {
 			boolean restore = activation.setting(Objects.requireNonNull(ability.limits().restoreOnLogin));
 
 			if (restore) {
-				data.restore.put(ability.id(), new SavedAbility(activation.level(), activation.options().text(), activation.ticksLeft()));
+				data.restore.put(ability.id(), new SavedAbility(activation.level(), activation.options().text(), activation.ticksLeft(), activation.pass()));
 				this.omen.players.changed(data);
 			}
 

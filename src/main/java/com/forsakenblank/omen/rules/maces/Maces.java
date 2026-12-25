@@ -215,6 +215,13 @@ public final class Maces implements Savable {
 		return data == null ? null : data.copyTag().read(TAG, UUIDUtil.CODEC).orElse(null);
 	}
 
+	/** Makes it a mace that nobody has seen yet, for copies that are made from a saved one. */
+	public static void takeId(ItemStack stack) {
+		if (idOf(stack) != null) {
+			CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(TAG));
+		}
+	}
+
 	private static UUID giveId(ItemStack stack) {
 		UUID id = UUID.randomUUID();
 		CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.store(TAG, UUIDUtil.CODEC, id));

@@ -1,5 +1,7 @@
 package com.forsakenblank.omen.net.view;
 
+import com.forsakenblank.omen.items.recipe.Part;
+import com.forsakenblank.omen.items.recipe.RecipeKind;
 import com.forsakenblank.omen.permission.Grant;
 import com.forsakenblank.omen.setting.SettingType;
 
@@ -21,7 +23,11 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ByIdMap;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+import org.jspecify.annotations.Nullable;
 
 /** Something on the server that is shown in the UI. Made by {@link ViewService}, and only holds what the player may see. */
 public sealed interface View {
@@ -61,6 +67,8 @@ public sealed interface View {
 			case Draw view -> 27;
 			case Snapshots view -> 28;
 			case Polls view -> 29;
+			case Items view -> 30;
+			case OwnRecipes view -> 31;
 		};
 	}
 
@@ -96,6 +104,8 @@ public sealed interface View {
 			case 27 -> Draw.CODEC;
 			case 28 -> Snapshots.CODEC;
 			case 29 -> Polls.CODEC;
+			case 30 -> Items.CODEC;
+			case 31 -> OwnRecipes.CODEC;
 			default -> throw new DecoderException("Unknown view " + number);
 		};
 	}
@@ -518,6 +528,93 @@ public sealed interface View {
 			ITEM_CODEC, RecipeInfo::station,
 			ByteBufCodecs.BOOL, RecipeInfo::off,
 			RecipeInfo::new);
+	}
+
+	/** @param groups who items can be given to at once */
+	record Items(List<ItemInfo> items, List<GroupInfo> groups) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Items> CODEC = StreamCodec.composite(
+			ItemInfo.CODEC.apply(ByteBufCodecs.list()), Items::items,
+			GroupInfo.CODEC.apply(ByteBufCodecs.list()), Items::groups,
+			Items::new);
+	}
+
+	/**
+	 * @param kind    the ID of the {@code SavedKind}, which knows what the settings are
+	 * @param about   what it does, in one line
+	 * @param values  by setting key and written as text
+	 * @param changed the keys of the settings that differ from the defaults
+	 */
+	record ItemInfo(String id, String kind, String name, Item icon, Component about, Map<String, String> values, List<String> changed) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, ItemInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, ItemInfo::id,
+			ByteBufCodecs.STRING_UTF8, ItemInfo::kind,
+			ByteBufCodecs.STRING_UTF8, ItemInfo::name,
+			ITEM_CODEC, ItemInfo::icon,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, ItemInfo::about,
+			ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.stringUtf8(SettingType.MAX_TEXT)), ItemInfo::values,
+			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), ItemInfo::changed,
+			ItemInfo::new);
+	}
+
+	/** @param items every Omen item, of all kinds */
+	record OwnRecipes(List<OwnRecipeInfo> recipes, List<OmenItem> items) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, OwnRecipes> CODEC = StreamCodec.composite(
+			OwnRecipeInfo.CODEC.apply(ByteBufCodecs.list()), OwnRecipes::recipes,
+			OmenItem.CODEC.apply(ByteBufCodecs.list()), OwnRecipes::items,
+			OwnRecipes::new);
+	}
+
+	/** An Omen item that recipes can ask for and make. */
+	record OmenItem(Part.OmenRef ref, String name, Item icon) {
+		private static final StreamCodec<ByteBuf, Part.OmenRef> REF_CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, Part.OmenRef::kind,
+			ByteBufCodecs.STRING_UTF8, Part.OmenRef::key,
+			Part.OmenRef::new);
+		private static final StreamCodec<RegistryFriendlyByteBuf, OmenItem> CODEC = StreamCodec.composite(
+			REF_CODEC, OmenItem::ref,
+			ByteBufCodecs.STRING_UTF8, OmenItem::name,
+			ITEM_CODEC, OmenItem::icon,
+			OmenItem::new);
+	}
+
+	/**
+	 * @param places  what goes in each place. Nothing at all is an empty place
+	 * @param result  the item it makes, or empty when it makes an Omen item
+	 * @param makes   the Omen item it makes
+	 * @param problem why it cannot be made, apart from being switched off
+	 */
+	record OwnRecipeInfo(String id, String name, RecipeKind kind, List<PartInfo> places, ItemStack result, Optional<Part.OmenRef> makes,
+			int time, float experience, int limit, int made, boolean on, Optional<Component> problem) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, OwnRecipeInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, OwnRecipeInfo::id,
+			ByteBufCodecs.STRING_UTF8, OwnRecipeInfo::name,
+			ByteBufCodecs.idMapper(ByIdMap.continuous(RecipeKind::ordinal, RecipeKind.values(), ByIdMap.OutOfBoundsStrategy.ZERO), RecipeKind::ordinal), OwnRecipeInfo::kind,
+			PartInfo.CODEC.apply(ByteBufCodecs.list()), OwnRecipeInfo::places,
+			ItemStack.OPTIONAL_STREAM_CODEC, OwnRecipeInfo::result,
+			ByteBufCodecs.optional(OmenItem.REF_CODEC), OwnRecipeInfo::makes,
+			ByteBufCodecs.VAR_INT, OwnRecipeInfo::time,
+			ByteBufCodecs.FLOAT, OwnRecipeInfo::experience,
+			ByteBufCodecs.VAR_INT, OwnRecipeInfo::limit,
+			ByteBufCodecs.VAR_INT, OwnRecipeInfo::made,
+			ByteBufCodecs.BOOL, OwnRecipeInfo::on,
+			ComponentSerialization.TRUSTED_OPTIONAL_STREAM_CODEC, OwnRecipeInfo::problem,
+			OwnRecipeInfo::new);
+	}
+
+	record PartInfo(List<Item> items, Optional<Part.OmenRef> omen) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, PartInfo> CODEC = StreamCodec.composite(
+			ITEM_CODEC.apply(ByteBufCodecs.list()), PartInfo::items,
+			ByteBufCodecs.optional(OmenItem.REF_CODEC), PartInfo::omen,
+			PartInfo::new);
+
+		static PartInfo of(@Nullable Part part) {
+			return part == null ? new PartInfo(List.of(), Optional.empty()) : new PartInfo(part.items(), Optional.ofNullable(part.omen()));
+		}
+
+		/** Null for an empty place. */
+		public @Nullable Part part() {
+			return this.items.isEmpty() && this.omen.isEmpty() ? null : new Part(this.items, this.omen.orElse(null));
+		}
 	}
 
 	/** @param left how long the grace period still goes on, in milliseconds. 0 when there is none */

@@ -42,6 +42,8 @@ public final class EnchantmentCaps {
 
 	public void changed() {
 		this.read = false;
+		// The recipe book shows what own recipes make.
+		this.omen.ownRecipes.capsChanged();
 	}
 
 	private void readSettings() {

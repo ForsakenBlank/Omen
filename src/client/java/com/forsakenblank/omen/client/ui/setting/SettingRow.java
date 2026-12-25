@@ -6,6 +6,7 @@ import com.forsakenblank.omen.client.ui.Theme;
 import com.forsakenblank.omen.client.ui.widget.Group;
 import com.forsakenblank.omen.client.ui.widget.Label;
 import com.forsakenblank.omen.client.ui.widget.Row;
+import com.forsakenblank.omen.client.ui.widget.Suggester;
 import com.forsakenblank.omen.client.ui.widget.Toggle;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
 import com.forsakenblank.omen.core.RefusedException;
@@ -41,9 +42,14 @@ public final class SettingRow<T> extends Group implements Row {
 	 * @param onReset  goes back to the default
 	 */
 	public SettingRow(Setting<T> setting, Consumer<String> onChange, Runnable onReset) {
+		this(setting, onChange, onReset, null);
+	}
+
+	/** @param suggestions for a text whose type does not know what can be typed */
+	public SettingRow(Setting<T> setting, Consumer<String> onChange, Runnable onReset, Suggester.@Nullable Source suggestions) {
 		this.setting = setting;
 		this.value = setting.defaultValue();
-		this.editor = SettingEditors.create(setting.type(), setting.name(), () -> this.value, value -> onChange.accept(setting.type().format(value)));
+		this.editor = SettingEditors.create(setting.type(), setting.name(), () -> this.value, value -> onChange.accept(setting.type().format(value)), suggestions);
 		this.reset = new UiButton(Text.tr("ui.reset", "Reset"), onReset)
 			.hint(Text.tr("setting.default", "Default: %s", setting.type().format(setting.defaultValue())));
 		this.add(this.editor.widget());

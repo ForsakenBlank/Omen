@@ -4,6 +4,7 @@ import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.data.PlayerData;
+import com.forsakenblank.omen.items.ItemRules;
 import com.forsakenblank.omen.setting.DurationType;
 import com.forsakenblank.omen.setting.ItemAmount;
 
@@ -13,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 /** Checks and takes cooldowns, charges and costs. */
 public final class LimitService {
@@ -61,6 +63,16 @@ public final class LimitService {
 			return;
 		}
 
+		if (activation.usesLimits()) {
+			this.checkTime(activation);
+		}
+
+		if (activation.hasExtras()) {
+			checkCost(activation.player(), activation.feature(), activation.setting(limits.costLevels), activation.setting(limits.costItems), activation.setting(limits.costHunger), 1);
+		}
+	}
+
+	private void checkTime(Activation activation) throws RefusedException {
 		Status status = this.status(activation);
 
 		if (status.cooldownLeft > 0) {
@@ -70,8 +82,6 @@ public final class LimitService {
 		if (status.maxCharges > 0 && status.chargesLeft == 0) {
 			throw new RefusedException(Text.tr("limit.charges", "%s has no charges left. The next one is ready in %s.", activation.feature().name(), DurationType.secondsLeft(status.nextCharge)));
 		}
-
-		checkCost(activation.player(), activation.feature(), activation.setting(limits.costLevels), activation.setting(limits.costItems), activation.setting(limits.costHunger), 1);
 	}
 
 	/**
@@ -106,7 +116,7 @@ public final class LimitService {
 		FeatureLimits limits = activation.feature().limits();
 		ServerPlayer player = activation.player();
 
-		if (limits == null || player.hasInfiniteMaterials()) {
+		if (limits == null || !activation.hasExtras() || player.hasInfiniteMaterials()) {
 			return;
 		}
 
@@ -121,7 +131,7 @@ public final class LimitService {
 
 	/** Starts the cooldown and uses up a charge. */
 	void used(Activation activation) {
-		if (activation.feature().limits() == null) {
+		if (activation.feature().limits() == null || !activation.usesLimits()) {
 			return;
 		}
 
@@ -132,7 +142,12 @@ public final class LimitService {
 
 	private static int countItems(Player player, Item item) {
 		// A limit of 0 only counts and takes nothing.
-		return player.getInventory().clearOrCountMatchingItems(stack -> stack.is(item), 0, player.inventoryMenu.getCraftSlots());
+		return player.getInventory().clearOrCountMatchingItems(stack -> isPayment(stack, item), 0, player.inventoryMenu.getCraftSlots());
+	}
+
+	/** Omen items only look like the item they are made of, so they never pay for anything. */
+	private static boolean isPayment(ItemStack stack, Item item) {
+		return stack.is(item) && !ItemRules.isOmenItem(stack);
 	}
 
 	/** Takes up to this many items from everything the player carries. */
@@ -141,7 +156,7 @@ public final class LimitService {
 			return;
 		}
 
-		player.getInventory().clearOrCountMatchingItems(stack -> stack.is(item), count, player.inventoryMenu.getCraftSlots());
+		player.getInventory().clearOrCountMatchingItems(stack -> isPayment(stack, item), count, player.inventoryMenu.getCraftSlots());
 		player.containerMenu.broadcastChanges();
 		player.inventoryMenu.slotsChanged(player.getInventory());
 	}
