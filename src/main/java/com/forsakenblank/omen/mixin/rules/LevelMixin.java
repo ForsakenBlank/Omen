@@ -1,6 +1,6 @@
 package com.forsakenblank.omen.mixin.rules;
 
-import com.forsakenblank.omen.rules.maces.Maces;
+import com.forsakenblank.omen.rules.tracking.ItemTracker;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -15,9 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class LevelMixin {
 	/** Every change to what is in a block comes here, also from hoppers. */
 	@Inject(method = "blockEntityChanged", at = @At("HEAD"))
-	private void omen$lookForMaces(BlockPos pos, CallbackInfo callback) {
+	private void omen$tellTrackers(BlockPos pos, CallbackInfo callback) {
 		if ((Object) this instanceof ServerLevel level) {
-			Maces.blockChanged(level, pos);
+			ItemTracker.blockChanged(level, pos);
 		}
 	}
 }

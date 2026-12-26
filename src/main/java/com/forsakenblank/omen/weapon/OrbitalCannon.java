@@ -8,6 +8,7 @@ import com.forsakenblank.omen.setting.BooleanType;
 import com.forsakenblank.omen.setting.ChoiceType;
 import com.forsakenblank.omen.setting.DecimalType;
 import com.forsakenblank.omen.setting.DurationType;
+import com.forsakenblank.omen.setting.ItemAmount;
 import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.SettingLayer;
 import com.forsakenblank.omen.setting.WholeType;
@@ -20,11 +21,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 /** SWP-02: TNT that falls from the sky on the spot that is looked at. */
 public final class OrbitalCannon extends WeaponKind {
-	private static final int MOST_RADIUS = 100;
 	private static final int MOST_LENGTH = 200;
 	/** How far apart TNT lies in a row, in blocks. */
 	private static final double ROW_SPACING = 2.5;
@@ -32,10 +33,12 @@ public final class OrbitalCannon extends WeaponKind {
 	/** How many come down together in a scatter shot. */
 	private static final int SCATTER_GROUP = 4;
 
-	private final Setting<StrikeShape> shape;
-	private final Setting<Integer> amount;
-	private final Setting<Integer> rings;
-	private final Setting<Integer> size;
+	/** The page with the pictures of the formations asks for these. */
+	public final Setting<StrikeShape> shape;
+	public final Setting<Formation> formation;
+	public final Setting<Integer> amount;
+	public final Setting<Integer> rings;
+	public final Setting<Integer> size;
 	private final Setting<Integer> width;
 	private final Setting<Integer> height;
 	private final Setting<Long> fuse;
@@ -45,10 +48,13 @@ public final class OrbitalCannon extends WeaponKind {
 	private final Setting<Boolean> fire;
 
 	public OrbitalCannon() {
-		super("orbital", "Orbital strike cannon");
+		super("orbital", "Orbital strike cannon", true, new ItemAmount(Items.TNT, 64));
 		this.shape = this.what.add(Setting.of("shape", new ChoiceType<>(StrikeShape.class), StrikeShape.NUKE)
 			.name("Shape")
 			.describe("Nuke: rings that open up and go off from the middle outwards. Stab: a narrow column that digs down to bedrock. Line: a row away from the shooter. Scatter: anywhere in a circle. Changing it also puts the numbers below to what fits to it."));
+		this.formation = this.what.add(Setting.of("formation", new ChoiceType<>(Formation.class), Formation.ORIGINAL)
+			.name("Formation")
+			.describe("How the TNT of a nuke lies. Original: clean rings. Rings: broken rings. Double rings: the same, but twice as wide. Flower: lines from the middle outwards."));
 		this.amount = this.what.add(Setting.of("amount", new WholeType(1, 5000), 400)
 			.name("Amount of TNT")
 			.describe("How much TNT one shot has. More than the server allows at once comes down later."));
@@ -116,15 +122,15 @@ public final class OrbitalCannon extends WeaponKind {
 	protected void check(SavedItem weapon, Setting<?> changed) throws RefusedException {
 		if (changed == this.shape) {
 			this.fill(weapon.values(), weapon.get(this.shape));
-		} else if (weapon.get(this.shape) != StrikeShape.LINE && weapon.get(this.size) > MOST_RADIUS) {
-			throw new RefusedException(Text.tr("weapon.radius", "The radius can be at most %s. Only a line can be longer.", MOST_RADIUS));
+		} else if (weapon.get(this.shape) != StrikeShape.LINE && weapon.get(this.size) > Formation.MOST_RADIUS) {
+			throw new RefusedException(Text.tr("weapon.radius", "The radius can be at most %s. Only a line can be longer.", Formation.MOST_RADIUS));
 		}
 	}
 
 	@Override
 	public boolean matters(SavedItem weapon, Setting<?> setting) {
 		StrikeShape shape = weapon.get(this.shape);
-		return setting == this.rings ? shape == StrikeShape.NUKE
+		return setting == this.rings || setting == this.formation ? shape == StrikeShape.NUKE
 			: setting == this.size ? shape != StrikeShape.STAB
 			: setting == this.width ? shape == StrikeShape.LINE || shape == StrikeShape.STAB
 			: super.matters(weapon, setting);
@@ -134,7 +140,9 @@ public final class OrbitalCannon extends WeaponKind {
 	public Component summary(SavedItem weapon) {
 		int amount = weapon.get(this.amount);
 		return switch (weapon.get(this.shape)) {
-			case NUKE -> Text.tr("weapon.nuke", "%s TNT in %s rings, %s blocks around", amount, weapon.get(this.rings), weapon.get(this.size));
+			case NUKE -> weapon.get(this.formation) == Formation.FLOWER
+				? Text.tr("weapon.flower", "%s TNT like a flower, %s blocks around", amount, weapon.get(this.size))
+				: Text.tr("weapon.nuke", "%s TNT in %s rings, %s blocks around", amount, weapon.get(this.rings), (int) weapon.get(this.formation).reach(weapon.get(this.size)));
 			case STAB -> Text.tr("weapon.stab", "%s TNT straight down to bedrock", amount);
 			case LINE -> Text.tr("weapon.line", "%s TNT in a row of %s x %s blocks", amount, weapon.get(this.size), weapon.get(this.width));
 			case SCATTER -> Text.tr("weapon.scatter", "%s TNT anywhere within %s blocks", amount, weapon.get(this.size));
@@ -145,7 +153,8 @@ public final class OrbitalCannon extends WeaponKind {
 	protected Zone.Size size(SavedItem weapon) {
 		double reach = weapon.get(this.power);
 		return switch (weapon.get(this.shape)) {
-			case NUKE, SCATTER -> new Zone.Size(weapon.get(this.size), 0, reach);
+			case NUKE -> new Zone.Size(weapon.get(this.formation).reach(weapon.get(this.size)), 0, reach);
+			case SCATTER -> new Zone.Size(weapon.get(this.size), 0, reach);
 			case STAB -> new Zone.Size(weapon.get(this.width) / 2.0, 0, reach);
 			case LINE -> new Zone.Size(weapon.get(this.width) / 2.0, weapon.get(this.size), reach);
 		};
@@ -158,7 +167,7 @@ public final class OrbitalCannon extends WeaponKind {
 		int gap = weapon.get(this.gap);
 		RandomSource random = use.player().getRandom();
 		List<TntSalvo.Round> rounds = switch (shape) {
-			case NUKE -> nuke(aim.place(), amount, weapon.get(this.rings), weapon.get(this.size), gap, random);
+			case NUKE -> nuke(aim.place(), weapon.get(this.formation).places(amount, weapon.get(this.rings), weapon.get(this.size), random), gap);
 			case STAB -> stab(aim.block(), amount, weapon.get(this.width), gap);
 			case LINE -> line(zone, amount, gap);
 			case SCATTER -> scatter(aim.place(), amount, weapon.get(this.size), gap, random);
@@ -167,26 +176,9 @@ public final class OrbitalCannon extends WeaponKind {
 		return new TntSalvo(rounds, weapon.get(this.height), ticks(weapon.get(this.fuse)), blast, shape == StrikeShape.STAB ? weapon.get(this.width) : 0);
 	}
 
-	private static List<TntSalvo.Round> nuke(Vec3 middle, int amount, int rings, double radius, int gap, RandomSource random) {
+	private static List<TntSalvo.Round> nuke(Vec3 middle, List<Formation.Spot> spots, int gap) {
 		List<TntSalvo.Round> rounds = new ArrayList<>();
-		// One in the middle, and the others so that they are equally far apart in every ring.
-		int parts = rings * (rings - 1) / 2;
-		int given = 0;
-
-		for (int ring = 0; ring < rings; ring++) {
-			int until = rings == 1 ? amount : 1 + (int) Math.round((amount - 1.0) * ring * (ring + 1) / 2 / parts);
-			int count = Math.min(amount, until) - given;
-			double distance = rings == 1 ? radius : radius * ring / (rings - 1);
-			double turn = random.nextDouble() * Mth.TWO_PI;
-
-			for (int i = 0; i < count; i++) {
-				double angle = turn + Mth.TWO_PI * i / count;
-				rounds.add(new TntSalvo.Round(ring * gap, middle.x + Math.cos(angle) * distance, middle.z + Math.sin(angle) * distance, true, 0));
-			}
-
-			given += count;
-		}
-
+		spots.forEach(spot -> rounds.add(new TntSalvo.Round(spot.ring() * gap, middle.x + spot.x(), middle.z + spot.z(), true, 0)));
 		return rounds;
 	}
 

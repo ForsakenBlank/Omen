@@ -10,6 +10,7 @@ import com.forsakenblank.omen.identity.Quiet;
 import com.forsakenblank.omen.moderation.blocks.Inspector;
 import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.rules.Mechanics;
+import com.forsakenblank.omen.rules.tracking.ItemTracker;
 import com.forsakenblank.omen.setting.DurationType;
 
 import java.util.ArrayList;
@@ -53,6 +54,8 @@ public final class OmenItems {
 	private static final int HELD_TICKS = 5;
 	/** How long after a right click the arm can still swing because of it. */
 	private static final int SWING_TICKS = 2;
+	/** The durability of a new fishing rod. An item with one use left has 1 of it. */
+	private static final int ALMOST_BROKEN = 64;
 
 	/**
 	 * Everything in Minecraft's items that does something by itself, or that a player's own game would already show before the
@@ -124,6 +127,7 @@ public final class OmenItems {
 	/** Something was made, changed or deleted. Items in the world follow when someone has them. */
 	void entriesChanged() {
 		this.omen.ownRecipes.itemsChanged();
+		this.omen.weapons.tracker.weaponsChanged();
 		this.omen.views.changed();
 	}
 
@@ -131,7 +135,12 @@ public final class OmenItems {
 
 	/** A new item. */
 	public ItemStack create(ItemEntry entry) {
-		return this.build(entry.kind(), entry.look(), entry.cooldown(), ItemTag.fresh(entry));
+		return this.create(entry, false);
+	}
+
+	/** @param once if it breaks after one use, whatever the entry says */
+	private ItemStack create(ItemEntry entry, boolean once) {
+		return this.build(entry.kind(), entry.look(), entry.cooldown(), ItemTag.fresh(entry, once));
 	}
 
 	private ItemStack build(@Nullable ItemKind kind, ItemLook look, long cooldown, ItemTag tag) {
@@ -160,6 +169,10 @@ public final class OmenItems {
 			stack.set(DataComponents.USE_COOLDOWN, new UseCooldown(cooldown / 1000F, Optional.of(cooldownGroup(tag))));
 		}
 
+		if (kind != null && kind.showsUses() && !tag.isDead() && tag.left() != ItemTag.NO_LIMIT) {
+			showUses(stack, tag);
+		}
+
 		tag.write(stack);
 
 		if (kind != null && !tag.isDead()) {
@@ -167,6 +180,16 @@ public final class OmenItems {
 		}
 
 		return stack;
+	}
+
+	/** The uses that are left are the durability of the item. With the last one, it looks like a tool that is about to break. */
+	private static void showUses(ItemStack stack, ItemTag tag) {
+		// Those would take some of it in a fight or while mining.
+		stack.remove(DataComponents.TOOL);
+		stack.remove(DataComponents.WEAPON);
+		int most = tag.left() <= 1 ? ALMOST_BROKEN : Math.max(tag.of(), tag.left());
+		stack.set(DataComponents.MAX_DAMAGE, most);
+		stack.set(DataComponents.DAMAGE, most - Math.max(1, tag.left()));
 	}
 
 	private static Component uses(@Nullable ItemKind kind, int left) {
@@ -186,11 +209,24 @@ public final class OmenItems {
 		return Omen.id("item/" + tag.kind() + "/" + tag.key());
 	}
 
-	/** Gives someone new items. What does not fit lies at their feet, and nobody else can take it. */
+	/** Refuses when there cannot be this many more of something. Everything that gives items has to ask this first. */
+	public void requireRoom(ItemEntry entry, int more) throws RefusedException {
+		this.omen.weapons.tracker.requireRoom(entry, more);
+	}
+
+	/** Gives someone new items. What does not fit lies at their feet, and nobody else can take it. See {@link #requireRoom}. */
 	public void give(ServerPlayer player, ItemEntry entry, int count) {
+		this.give(player, entry, count, false);
+	}
+
+	/** @param once if each of them breaks after one use, whatever the entry says */
+	public void give(ServerPlayer player, ItemEntry entry, int count, boolean once) {
 		for (int i = 0; i < count; i++) {
-			this.hand(player, this.create(entry));
+			this.hand(player, this.create(entry, once));
 		}
+
+		// Before anyone else can get one.
+		ItemTracker.crafted(player, ItemStack.EMPTY);
 	}
 
 	/** Puts a stack in someone's inventory, and what does not fit at their feet. */
@@ -227,7 +263,7 @@ public final class OmenItems {
 			return tag.isDead() ? stack : this.dead(stack, tag);
 		}
 
-		if (tag.left() == 0 && entry.uses() != 0 && !entry.kind().isWaiting(this.omen, player, tag.id())) {
+		if (tag.left() == 0 && (tag.once() || entry.uses() != 0) && !entry.kind().isWaiting(this.omen, player, tag.id())) {
 			return ItemStack.EMPTY;
 		}
 

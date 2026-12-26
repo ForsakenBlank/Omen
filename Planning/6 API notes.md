@@ -622,3 +622,25 @@ For later phases:
 - A `Scene` can do more than showing something now: `isOnlyWatched` false for something that the player controls, `wayBack` for coming out somewhere else, and `over` for what happens after that.
 - `Landing.find` looks for a good place for a player on the ground, near something or far below it. `Ground` in `bot.brain` is public for that.
 - `omen.arenas.requireMove(player, from, to)` is for something that a player moves and that is not the player.
+
+## Phase 8 part 1: Ammo, limits and storms
+
+Minecraft:
+
+- `AbstractArrow#setOwner` with a player makes the arrow one that can be picked up, so set `pickup` after it. The damage is `baseDamage` times the speed at the hit, rounded up.
+- A projectile that goes through a portal is made again from its type, so an own subclass turns into the normal one. `Entity#canUsePortal` stops that. `StrikeSkull` does not have it yet.
+- `LightningBolt#tick` cleans copper and powers rods also when it is only visual. The game of a player shows the bolt by itself, so the server can do something else in `tick`. `Entity#thunderHit` has fixed damage and no attacker.
+- `AnvilMenu#onTake` damages and removes the anvil at its end. For a normal click its stack is what goes onto the cursor, and for a shift click it is empty.
+- `ItemStack#isDamageableItem` needs `MAX_DAMAGE` and `DAMAGE` and no `UNBREAKABLE`. The components `TOOL` and `WEAPON` are what makes an item wear off.
+- `cdn.modrinth.com` was blocked again. A local compile without Carpet works, see phase 15 of 1.0.0 above.
+
+For later phases:
+
+- **New weapons:** `new WeaponKind(id, name, breaks, ammo)` is a fishing rod from the sky, and `Shared` is for everything else. `breaks` false leaves out the settings about blocks. Ammo, limit, tracker, durability and "for one use" come by themselves.
+- `Strike#asShooter` runs something that changes blocks and counts it for the shooter. Ask `Weapons#mayChange` and `ArenaRules.spare` first.
+- **Everything that gives Omen items** (shops, rewards, loot, tasks) has to call `omen.items.requireRoom(entry, count)` before it takes a price. `omen.items.give` counts new ones at once.
+- `ItemTracker.containerChanged`, `crafted` and `blockChanged` tell every tracker. A new storage only has to call them once, like before with `Maces`.
+- `tracker.hasRoomFor(stack)` is for anything that copies an item with everything in it.
+- `ItemKind#showsUses` shows the uses of an item as its durability.
+- `FormationTile` draws its picture from the same code as the real thing, in the UI. Good for other weapons with a pattern too.
+- To see a pattern without the game, a small Java class with the compiled classes and the Minecraft jar in the class path can draw it.

@@ -6,6 +6,7 @@ import com.forsakenblank.omen.identity.Quiet;
 import com.forsakenblank.omen.items.ItemUse;
 import com.forsakenblank.omen.items.SavedItem;
 import com.forsakenblank.omen.setting.ChoiceType;
+import com.forsakenblank.omen.setting.ItemAmount;
 import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.WholeType;
 import com.forsakenblank.omen.weapon.Aim;
@@ -13,6 +14,7 @@ import com.forsakenblank.omen.weapon.Salvo;
 import com.forsakenblank.omen.weapon.Strike;
 import com.forsakenblank.omen.weapon.Zone;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import net.minecraft.core.particles.ParticleTypes;
@@ -33,7 +35,7 @@ public final class NullHorn extends NullCaller {
 	private final Setting<HornSound> sound;
 
 	public NullHorn() {
-		super("null_horn", "Null horn", Items.GOAT_HORN, new Shared(false, false, TimeUnit.SECONDS.toMillis(3), "How long it takes until they appear."));
+		super("null_horn", "Null horn", Items.GOAT_HORN, new Shared(false, false, false, TimeUnit.SECONDS.toMillis(3), "How long it takes until they appear.", List.of(new ItemAmount(Items.ECHO_SHARD, 8))));
 		this.distance = this.what.add(Setting.of("distance", new WholeType(2, 32), 5)
 			.name("Distance")
 			.describe("How many blocks around the user they appear."));

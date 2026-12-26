@@ -8,6 +8,7 @@ import com.forsakenblank.omen.client.ui.pick.TextPopup;
 import com.forsakenblank.omen.client.ui.widget.EntryRow;
 import com.forsakenblank.omen.client.ui.widget.RowList;
 import com.forsakenblank.omen.client.ui.widget.TextField;
+import com.forsakenblank.omen.client.ui.widget.Toggle;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.items.AbilityType;
@@ -63,7 +64,7 @@ public class ItemsPage extends ViewPage<View.Items> {
 	protected final void show(View.Items view) {
 		this.rows.setRows(view.items().stream().map(item -> new EntryRow(item.icon(), Text.plain(item.name()), item.about())
 			.button(new UiButton(Text.tr("ui.items.give", "Give..."), () -> askGive(this.shelf, view, item)))
-			.button(new UiButton(Text.tr("ui.open", "Open"), () -> Actions.open(new ItemPage(this.shelf, item.id()))))
+			.button(new UiButton(Text.tr("ui.open", "Open"), () -> Actions.open(FormationPage.isFor(item) ? new FormationPage(this.shelf, item.id()) : new ItemPage(this.shelf, item.id()))))
 			.button(new UiButton(Text.tr("ui.delete", "Delete"), () -> Actions.confirm(Text.tr("ui.delete", "Delete"),
 				Text.tr("ui.items.ask_delete", "Delete %s? Items that were made from it stay, but do nothing anymore. That cannot be undone.", item.name()),
 				Text.tr("ui.delete", "Delete"), () -> this.shelf.run("delete " + item.id()))).look(UiButton.Look.DANGER))).toList());
@@ -74,7 +75,14 @@ public class ItemsPage extends ViewPage<View.Items> {
 		EventFields.Who who = new EventFields.Who(view.groups());
 		popup.row(EventFields.Who.label(), who.field());
 		TextField count = popup.text(Text.tr("ui.items.count", "How many for each"), MAX_DIGITS, "1");
-		popup.onSave(() -> shelf.run("give " + item.id() + " " + who.id() + " " + COUNT.parse(count.getValue())));
+		boolean[] once = new boolean[1];
+
+		if (shelf == ItemShelf.WEAPONS) {
+			Component label = Text.tr("ui.weapon.once", "One use");
+			popup.row(label, new Toggle(label, () -> once[0], on -> once[0] = on).hint(Text.tr("ui.weapon.once.hint", "It has 1 durability and breaks when it is used, whatever is set for this weapon")));
+		}
+
+		popup.onSave(() -> shelf.run("give " + item.id() + " " + who.id() + " " + COUNT.parse(count.getValue()) + (once[0] ? " once" : "")));
 		UiScreen.show(popup);
 	}
 

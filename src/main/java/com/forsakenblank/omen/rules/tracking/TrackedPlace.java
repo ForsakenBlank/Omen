@@ -1,4 +1,4 @@
-package com.forsakenblank.omen.rules.maces;
+package com.forsakenblank.omen.rules.tracking;
 
 import com.forsakenblank.omen.core.Text;
 
@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Where a mace is.
+ * Where a mace or a super weapon is.
  *
  * @param world  null for what a player has
  * @param pos    null for what a player has
@@ -28,7 +28,7 @@ import org.jspecify.annotations.Nullable;
  * @param what   the text key of the block or entity, or empty
  * @param inside the text key of the box or bundle around it, or empty
  */
-public record MacePlace(Kind kind, @Nullable ResourceKey<Level> world, @Nullable BlockPos pos, @Nullable UUID holder, int page, String what, String inside) {
+public record TrackedPlace(Kind kind, @Nullable ResourceKey<Level> world, @Nullable BlockPos pos, @Nullable UUID holder, int page, String what, String inside) {
 	public enum Kind {
 		INVENTORY,
 		ENDER_CHEST,
@@ -52,21 +52,21 @@ public record MacePlace(Kind kind, @Nullable ResourceKey<Level> world, @Nullable
 	}
 
 	/** @param page of a Void chest, or 0. Also for the chest of a team, which then takes the place of the player */
-	public static MacePlace ofPlayer(Kind kind, UUID player, int page) {
-		return new MacePlace(kind, null, null, player, page, "", "");
+	public static TrackedPlace ofPlayer(Kind kind, UUID player, int page) {
+		return new TrackedPlace(kind, null, null, player, page, "", "");
 	}
 
 	/** @param state given along, because asking the world for it could load the place again while it is unloading */
-	static MacePlace ofBlock(Level level, BlockPos pos, BlockState state) {
-		return new MacePlace(Kind.CONTAINER, level.dimension(), pos.immutable(), null, 0, state.getBlock().getDescriptionId(), "");
+	static TrackedPlace ofBlock(Level level, BlockPos pos, BlockState state) {
+		return new TrackedPlace(Kind.CONTAINER, level.dimension(), pos.immutable(), null, 0, state.getBlock().getDescriptionId(), "");
 	}
 
-	MacePlace inside(String key) {
-		return new MacePlace(this.kind, this.world, this.pos, this.holder, this.page, this.what, key);
+	TrackedPlace inside(String key) {
+		return new TrackedPlace(this.kind, this.world, this.pos, this.holder, this.page, this.what, key);
 	}
 
 	/** If this is the same thing, however far it moved. */
-	boolean isSame(MacePlace other) {
+	boolean isSame(TrackedPlace other) {
 		return this.kind == other.kind && this.page == other.page
 			&& (this.holder != null ? this.holder.equals(other.holder) : this.world == other.world && this.pos != null && this.pos.equals(other.pos));
 	}
@@ -112,9 +112,9 @@ public record MacePlace(Kind kind, @Nullable ResourceKey<Level> world, @Nullable
 		return json;
 	}
 
-	static MacePlace read(JsonObject json) {
+	static TrackedPlace read(JsonObject json) {
 		boolean inWorld = json.has("world");
-		return new MacePlace(
+		return new TrackedPlace(
 			Kind.valueOf(json.get("kind").getAsString().toUpperCase(Locale.ROOT)),
 			inWorld ? ResourceKey.create(Registries.DIMENSION, Identifier.parse(json.get("world").getAsString())) : null,
 			inWorld ? new BlockPos(json.get("x").getAsInt(), json.get("y").getAsInt(), json.get("z").getAsInt()) : null,

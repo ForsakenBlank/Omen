@@ -140,7 +140,8 @@ public final class LimitService {
 		this.omen.players.changed(data);
 	}
 
-	private static int countItems(Player player, Item item) {
+	/** How many of an item someone carries that can be a payment. */
+	public static int countItems(Player player, Item item) {
 		// A limit of 0 only counts and takes nothing.
 		return player.getInventory().clearOrCountMatchingItems(stack -> isPayment(stack, item), 0, player.inventoryMenu.getCraftSlots());
 	}
@@ -151,7 +152,7 @@ public final class LimitService {
 	}
 
 	/** Takes up to this many items from everything the player carries. */
-	static void takeItems(ServerPlayer player, Item item, int count) {
+	public static void takeItems(ServerPlayer player, Item item, int count) {
 		if (count <= 0) {
 			return;
 		}

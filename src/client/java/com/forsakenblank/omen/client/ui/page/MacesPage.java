@@ -87,13 +87,17 @@ public final class MacesPage extends ViewPage<View.Maces> {
 		this.rows.setRows(all);
 	}
 
-	private static EntryRow row(View.MaceInfo mace) {
-		Component about = mace.seen() < 0
+	/** When something that is tracked was last seen, and its ID. */
+	static Component seen(View.MaceInfo mace) {
+		return mace.seen() < 0
 			? Text.plain(mace.id())
 			: mace.seen() == 0
 				? Text.tr("ui.mace.now", "It is there now. ID %s", mace.id())
 				: Text.tr("ui.mace.seen", "Last seen %s. ID %s", Times.date(mace.seen()), mace.id());
-		return new EntryRow(AdminTool.MACES.icon(), mace.place(), about)
+	}
+
+	private static EntryRow row(View.MaceInfo mace) {
+		return new EntryRow(AdminTool.MACES.icon(), mace.place(), seen(mace))
 			.on(() -> mace.seen() == 0)
 			.button(new UiButton(Text.tr("ui.mace.forget", "Forget"), () -> Actions.confirm(
 				Text.tr("ui.mace.forget", "Forget"),

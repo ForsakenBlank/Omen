@@ -42,6 +42,7 @@ public final class RuleSettings {
 	private static final SettingGroup GRACE = COMBAT.group("grace", "Grace period");
 	private static final SettingGroup MACES = ITEMS.group("maces", "Maces");
 	private static final SettingGroup LIMITS = ITEMS.group("item_limits", "Item limits");
+	private static final SettingGroup DUPE = ITEMS.group("anvil_dupe", "Anvil dupe");
 	private static final SettingGroup RECIPES = ITEMS.group("recipes", "Recipes");
 	private static final SettingGroup CAPS = ENCHANTMENTS.group("enchantment_caps", "Enchantment caps");
 	private static final SettingGroup DIMENSIONS = WORLD.group("dimensions", "Dimension locks");
@@ -105,6 +106,20 @@ public final class RuleSettings {
 			.describe("Nothing can be made with these, by hand, in crafters, furnaces, campfires, stonecutters and smithing tables.")
 			.gameWide()
 			.onChange(omen -> omen.recipes.listChanged()));
+
+	// RUL-19
+
+	public static final Setting<Boolean> ANVIL_DUPE = DUPE.add(
+		Setting.of("anvil_dupe", BooleanType.INSTANCE, false)
+			.name("Anvil dupe")
+			.describe("For fun and anarchy servers. When an anvil breaks while someone takes something out of it, and their inventory is full, there is a chance that the item exists twice. The second one falls out of the broken anvil.")
+			.gameWide());
+
+	public static final Setting<Integer> ANVIL_DUPE_CHANCE = DUPE.add(
+		Setting.of("anvil_dupe_chance", new WholeType(1, 100), 10)
+			.name("Chance of the anvil dupe")
+			.describe("In percent, for every time that an anvil breaks with a full inventory. It never makes more maces or super weapons than their limits allow.")
+			.gameWide());
 
 	// RUL-07
 

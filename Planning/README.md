@@ -17,7 +17,7 @@ Version 1.0.0 is finished. Update 1.1.0 is planned in 17 phases: super weapons, 
 | `6 API notes.md` | Things learned about the 1.21.11 code. Every chat adds to it. |
 | `7 Progress.md` | What is finished, and what was changed from the plan. |
 | `8 Next update checklist.md` | New ideas for the update after 1.1.0. Tick whenever you like. |
-| `9 Super weapon checklist.md` | More super weapons and Null ideas for this update. Tick before phase 8. |
+| `9 Super weapon checklist.md` | More super weapons and Null ideas for this update. Phase 8 builds what is ticked. |
 | `Archive/1.0.0/` | Roadmap, prompts, progress and the ticked checklist from 1.0.0. |
 
 ## How to work through it
@@ -26,7 +26,7 @@ Version 1.0.0 is finished. Update 1.1.0 is planned in 17 phases: super weapons, 
 2. The chat codes that phase, pushes it, and pastes the next prompt at the end.
 3. Download the jar from the Actions tab on GitHub (open the newest run, then Artifacts) and test it yourself.
 4. If something is broken, tell that same chat before moving on.
-5. Before phase 8 part 1, tick what you want in `9 Super weapon checklist.md`.
+5. Phase 8 has four parts, made from what is ticked in `9 Super weapon checklist.md`. More can still be ticked there before a part starts.
 6. After phase 17, tick what you want in `8 Next update checklist.md` and paste the last prompt in `5 Prompts.md`. It plans the next update the same way.
 
 **Ticking on GitHub:** always do it on the branch that is named in the next prompt, after the last chat is done and before you send that prompt. Ticks on any other branch are not seen.

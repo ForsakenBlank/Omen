@@ -10,6 +10,7 @@ import com.forsakenblank.omen.setting.Choice;
 import com.forsakenblank.omen.setting.ChoiceType;
 import com.forsakenblank.omen.setting.DecimalType;
 import com.forsakenblank.omen.setting.DurationType;
+import com.forsakenblank.omen.setting.ItemAmount;
 import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.WholeType;
 
@@ -22,6 +23,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 /** SWP-03: many blue wither skulls, from the sky or straight ahead. */
@@ -63,7 +65,7 @@ public final class SkullCannon extends WeaponKind {
 	}
 
 	public SkullCannon() {
-		super("skulls", "Wither skull cannon");
+		super("skulls", "Wither skull cannon", true, new ItemAmount(Items.WITHER_SKELETON_SKULL, 3));
 		this.from = this.what.add(Setting.of("from", new ChoiceType<>(From.class), From.SKY)
 			.name("Fires")
 			.describe("From the sky onto the target, or straight from the shooter in the direction they look. The shooter can turn while it fires."));

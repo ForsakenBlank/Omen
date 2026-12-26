@@ -69,7 +69,8 @@ import com.forsakenblank.omen.rules.GracePeriod;
 import com.forsakenblank.omen.rules.ItemLimits;
 import com.forsakenblank.omen.rules.RecipeRules;
 import com.forsakenblank.omen.rules.WorldClock;
-import com.forsakenblank.omen.rules.maces.Maces;
+import com.forsakenblank.omen.rules.tracking.ItemTracker;
+import com.forsakenblank.omen.rules.tracking.Maces;
 import com.forsakenblank.omen.setting.PresetStore;
 import com.forsakenblank.omen.setting.SettingService;
 import com.forsakenblank.omen.storage.StorageService;
@@ -141,6 +142,8 @@ public final class OmenServer {
 	public final PossessService possess;
 	public final ReplayService replays;
 	public final Maces maces;
+	/** Everything that keeps track of items in the world. */
+	public final List<ItemTracker> trackers;
 	public final ItemLimits itemLimits;
 	public final EnchantmentCaps enchantments;
 	public final RecipeRules recipes;
@@ -222,6 +225,7 @@ public final class OmenServer {
 		this.recipes = new RecipeRules(this);
 		this.items = new OmenItems(this);
 		this.weapons = new Weapons(this);
+		this.trackers = List.of(this.maces, this.weapons.tracker);
 		this.ownRecipes = new OwnRecipes(this);
 		this.dimensions = new DimensionLocks(this);
 		this.grace = new GracePeriod(this);
@@ -310,7 +314,7 @@ public final class OmenServer {
 		this.guard("smoke", this.smoke::tick);
 		this.guard("identities", this.identity::flush);
 		// After everything that moves items.
-		this.guard("maces", this.maces::tick);
+		this.guard("maces and super weapons in the world", () -> this.trackers.forEach(ItemTracker::tick));
 		this.guard("messages to Omen clients", this.sync::flush);
 		this.guard("open pages", this.views::flush);
 	}
@@ -360,7 +364,7 @@ public final class OmenServer {
 		// Before the health is put back, because this can change the most health they have.
 		this.lives.joined(player);
 		Features.HEALTH.joined(player);
-		this.maces.joined(player);
+		this.trackers.forEach(tracker -> tracker.joined(player));
 		this.ownRecipes.joined(player);
 		this.teams.joined(player);
 		// After everything that belongs to how they left, because this replaces it.
@@ -412,7 +416,7 @@ public final class OmenServer {
 		this.spectate.left(player);
 		this.replays.left(player.getUUID());
 		this.features.left(player, false);
-		this.maces.left(player);
+		this.trackers.forEach(tracker -> tracker.left(player));
 		this.itemLimits.left(player.getUUID());
 		this.items.left(player.getUUID());
 		this.weapons.left(player.getUUID());
@@ -454,7 +458,7 @@ public final class OmenServer {
 		this.areas.clear();
 		this.weapons.stopAll();
 		this.rollbacks.stopping();
-		this.maces.stopping();
+		this.trackers.forEach(ItemTracker::stopping);
 		this.grace.stopping();
 		this.border.stopping();
 		this.board.stopping();

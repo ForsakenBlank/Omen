@@ -224,6 +224,11 @@ public final class Strike {
 		this.weapons.exploded(explosion, System.nanoTime() - start);
 	}
 
+	/** Runs something that changes blocks, and counts it as done by whoever fired this. */
+	void asShooter(Runnable action) {
+		BlockWatcher.explodeFor(this.person, action);
+	}
+
 	/** If this strike can hurt someone or something. Asks every rule there is, and tells nobody. */
 	boolean mayHurt(Entity victim) {
 		if (victim instanceof Explosive || !this.rules.breaksBlocks && (victim instanceof BlockAttachedEntity || victim instanceof ArmorStand)) {

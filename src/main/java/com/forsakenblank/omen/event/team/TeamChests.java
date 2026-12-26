@@ -70,7 +70,7 @@ public final class TeamChests {
 			}
 
 			TeamChest chest = new TeamChest(id, read.content(), this.ops());
-			chest.tellMaces();
+			chest.tellTrackers();
 			return chest;
 		}, this.omen.server);
 		this.chests.put(id, loading);

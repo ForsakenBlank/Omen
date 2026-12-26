@@ -9,10 +9,10 @@ Update 1.1.0. Tick a phase when it is finished and pushed. The notes of 1.0.0 ar
 - [x] Phase 5: New abilities and traits
 - [x] Phase 6: Smoke, shields and traps
 - [x] Phase 7: Possess
-- [ ] Phase 8 part 1: More super weapons, Defence and rules
-- [ ] Phase 8 part 2: More super weapons, From the sky
-- [ ] Phase 8 part 3: More super weapons, Guns and traps
-- [ ] Phase 8 part 4: More super weapons, More Null
+- [x] Phase 8 part 1: Ammo, limits and storms
+- [ ] Phase 8 part 2: Wolves and portals
+- [ ] Phase 8 part 3: Null fighting styles and the boss
+- [ ] Phase 8 part 4: Bots that learn
 - [ ] Phase 9: Loot and mobs
 - [ ] Phase 10: Profiles, leaderboards, pings and trades
 - [ ] Phase 11: Shops, bounties and NPCs
@@ -247,9 +247,31 @@ Server and players need this same build, because the network protocol number wen
 - Operators with cheats can still find the place of a player with Minecraft's own commands, such as `/tp`.
 - The beam of a guardian is only seen by others and in third person, because Minecraft does not draw it for the mob itself.
 
-### Phase 8: More super weapons
+### Phase 8 part 1: Ammo, limits and storms
 
-Not started. The first chat for it found nothing ticked in the checklist, so it built nothing. It split the phase into four parts instead, one for each section of the checklist. The numbers of the other phases stayed the same.
+Branch: `claude/ecstatic-albattani-e6k4w0`. Build: BUILD_STATE
+
+Server and players need this same build, because the network protocol number went up to 21.
+
+Phase 8 was split into four parts, made from what was ticked in the checklist and from your own ideas. The numbers of the other phases stayed the same. SWP-11 and SWP-12 were asked for in the chat while this part was made.
+
+**What differs from the plan, or was decided:**
+
+- **Ammo.** What is missing is said before anything else, so also when the aim is not good either. A ceasefire does not give ammo back, like it does not give back a use.
+- **Limit and tracker.** A weapon that was used up counts for up to 3 more seconds, because it is searched for first. So a new one can be made shortly after.
+- A limit stops giving and crafting. Copies from creative mode and snapshots are counted, but not stopped.
+- When there are too many for everyone who should get one, nobody gets one.
+- **Arrow storm and lightning storm** have no settings about breaking blocks. Fire of lightning is its own switch, and is in the block log as done by the shooter.
+- **Lightning.** Someone who is hidden by Cloak 3 or in smoke is never hunted, but can still be hit by chance. It does not charge creepers, turn mobs into others, clean copper, or power lightning rods.
+- **Formations.** Weapons from before keep the clean rings. The radius of Double rings is twice the number in the settings, and 100 at most.
+- **For one use.** 1 durability is 1 of 64, like a fishing rod that is about to break. Weapons with more uses show their uses as durability. So super weapons with limited uses do not have what makes a tool or a sword wear off anymore, such as mining quickly with a pickaxe that is a nuke.
+- **Anvil dupe.** The item has to be taken out with a normal click, because with a full inventory a shift click does nothing. The copy lies where the anvil was, and anyone can pick it up. When there is no room for one more mace or weapon in it, nothing is doubled.
+
+**Known limits:**
+
+- Someone who was just hurt is safe for half a second, like always in Minecraft. So hundreds of arrows on one player do not hurt hundreds of times.
+- Weapons that exist already show their durability only after something about the weapon was changed.
+- Weapons in places that are not loaded count once they are seen, like maces.
 
 ## Still open from 1.0.0
 

@@ -1,7 +1,7 @@
 package com.forsakenblank.omen.mixin.rules;
 
 import com.forsakenblank.omen.rules.RecipeRules;
-import com.forsakenblank.omen.rules.maces.Maces;
+import com.forsakenblank.omen.rules.tracking.ItemTracker;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -27,11 +27,11 @@ abstract class ResultSlotMixin {
 		return RecipeRules.whileTaking(() -> original.call(input, level));
 	}
 
-	/** The new mace counts before anyone else can craft one. */
+	/** A new mace or super weapon counts before anyone else can craft one. */
 	@Inject(method = "onTake", at = @At("TAIL"))
-	private void omen$countMaces(Player player, ItemStack result, CallbackInfo callback) {
+	private void omen$countNew(Player player, ItemStack result, CallbackInfo callback) {
 		if (player instanceof ServerPlayer crafter) {
-			Maces.crafted(crafter, result);
+			ItemTracker.crafted(crafter, result);
 		}
 	}
 }

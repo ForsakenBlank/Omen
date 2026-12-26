@@ -9,7 +9,7 @@ import com.forsakenblank.omen.data.JsonFile;
 import com.forsakenblank.omen.data.Savable;
 import com.forsakenblank.omen.items.ItemRules;
 import com.forsakenblank.omen.permission.AdminTool;
-import com.forsakenblank.omen.rules.maces.Maces;
+import com.forsakenblank.omen.rules.tracking.Maces;
 import com.forsakenblank.omen.setting.Choice;
 import com.forsakenblank.omen.setting.EnchantmentLevel;
 

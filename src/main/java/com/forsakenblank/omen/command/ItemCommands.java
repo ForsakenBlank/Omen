@@ -83,8 +83,16 @@ final class ItemCommands {
 				call.reply(Text.tr("items.deleted", "Deleted %s. Items that were made from it do nothing anymore.", Text.value(item.name())));
 			}))))
 			.then(Commands.literal("give").then(item(store).then(CommandTools.word(WHO, ItemCommands::receivers)
-				.executes(CommandTools.admin(call -> give(call, find(call, store), 1)))
-				.then(Commands.argument(COUNT, IntegerArgumentType.integer(1, MOST_AT_ONCE)).executes(CommandTools.admin(call -> give(call, find(call, store), call.number(COUNT))))))));
+				.executes(CommandTools.admin(call -> give(call, find(call, store), 1, false)))
+				.then(count(store, tool)))));
+	}
+
+	private static RequiredArgumentBuilder<CommandSourceStack, Integer> count(Function<OmenServer, ItemStore> store, AdminTool tool) {
+		RequiredArgumentBuilder<CommandSourceStack, Integer> count = Commands.argument(COUNT, IntegerArgumentType.integer(1, MOST_AT_ONCE))
+			.executes(CommandTools.admin(call -> give(call, find(call, store), call.number(COUNT), false)));
+		// SWP-12: every super weapon can also be given as one that breaks after one use.
+		return tool != AdminTool.WEAPONS ? count : count.then(Commands.literal("once")
+			.executes(CommandTools.admin(call -> give(call, find(call, store), call.number(COUNT), true))));
 	}
 
 	private static RequiredArgumentBuilder<CommandSourceStack, String> item(Function<OmenServer, ItemStore> store) {
@@ -183,7 +191,7 @@ final class ItemCommands {
 		call.reply(Text.tr("items.changed", "%s of %s is now %s.", setting.name(), Text.value(item.name()), Text.value(setting.type().format(item.get(setting)))));
 	}
 
-	private static void give(CommandCall call, SavedItem item, int count) throws RefusedException {
+	private static void give(CommandCall call, SavedItem item, int count, boolean once) throws RefusedException {
 		List<ServerPlayer> players = Audience.parse(call.omen(), call.text(WHO)).players(call.omen());
 		// Whoever types this may not know about everyone, so the answer leaves out who they cannot see.
 		List<ServerPlayer> known = players.stream().filter(player -> call.omen().identity.mayKnow(call.actor().player(), player)).toList();
@@ -192,8 +200,9 @@ final class ItemCommands {
 			throw new RefusedException(Text.tr("items.nobody", "Nobody of them is online."));
 		}
 
-		players.forEach(player -> call.omen().items.give(player, item, count));
-		call.omen().audit.record(call.actor(), "item give", item.id(), "", count + " to " + call.text(WHO));
+		call.omen().items.requireRoom(item, count * players.size());
+		players.forEach(player -> call.omen().items.give(player, item, count, once));
+		call.omen().audit.record(call.actor(), "item give", item.id(), "", count + (once ? " for one use to " : " to ") + call.text(WHO));
 		@Nullable ServerPlayer only = known.size() == 1 ? known.getFirst() : null;
 		call.reply(Text.tr("items.given", "Gave %s x %s to %s.", count, Text.value(item.name()),
 			only == null ? Text.tr("items.players", "%s players", known.size()) : Text.plain(only.getGameProfile().name())));

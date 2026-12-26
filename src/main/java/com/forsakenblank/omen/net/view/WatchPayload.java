@@ -106,6 +106,8 @@ public record WatchPayload(int request, Kind kind, String target, int page) impl
 		WEAPONS,
 		/** The uses of super weapons in pages. The target is a name or UUID, or empty for everyone. */
 		WEAPON_LOG,
+		/** How many there are of every super weapon, and where each one is, in pages. */
+		WEAPON_TRACKER,
 		/** Every custom recipe, and the Omen items that can go in one. */
 		OWN_RECIPES,
 		/** Every null member. */

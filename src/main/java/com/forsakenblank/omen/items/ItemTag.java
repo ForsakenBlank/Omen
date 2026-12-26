@@ -2,6 +2,7 @@ package com.forsakenblank.omen.items;
 
 import com.forsakenblank.omen.mixin.items.CustomDataAccessor;
 
+import java.util.Objects;
 import java.util.UUID;
 
 import net.minecraft.core.UUIDUtil;
@@ -23,8 +24,9 @@ import org.jspecify.annotations.Nullable;
  * @param of       the uses that the entry had when this was written
  * @param revision the revision of the entry when this was written
  * @param made     when it was made, in milliseconds since 1970. 0 for items from before this was written down
+ * @param once     if it can be used once and then breaks, whatever its entry says
  */
-public record ItemTag(String kind, String key, UUID id, int left, int of, int revision, long made) {
+public record ItemTag(String kind, String key, UUID id, int left, int of, int revision, long made, boolean once) {
 	public static final int NO_LIMIT = -1;
 	/** The revision of an item whose entry was deleted. */
 	static final int DEAD = -1;
@@ -34,7 +36,7 @@ public record ItemTag(String kind, String key, UUID id, int left, int of, int re
 	public static @Nullable ItemTag of(ItemStack stack) {
 		CompoundTag tag = find(stack);
 		return tag == null ? null : new ItemTag(tag.getStringOr("kind", ""), tag.getStringOr("key", ""), tag.read("id", UUIDUtil.CODEC).orElse(Util.NIL_UUID),
-			tag.getIntOr("left", 0), tag.getIntOr("of", 0), tag.getIntOr("revision", DEAD), tag.getLongOr("made", 0));
+			tag.getIntOr("left", 0), tag.getIntOr("of", 0), tag.getIntOr("revision", DEAD), tag.getLongOr("made", 0), tag.getBooleanOr("once", false));
 	}
 
 	/** Quick, and works on the player's own game too. */
@@ -57,27 +59,48 @@ public record ItemTag(String kind, String key, UUID id, int left, int of, int re
 		tag.putInt("of", this.of);
 		tag.putInt("revision", this.revision);
 		tag.putLong("made", this.made);
+
+		if (this.once) {
+			tag.putBoolean("once", true);
+		}
+
 		CustomData.update(DataComponents.CUSTOM_DATA, stack, all -> all.put(TAG, tag));
 	}
 
 	/** A new item. */
-	static ItemTag fresh(ItemEntry entry) {
-		return new ItemTag(entry.kind().id(), entry.key(), UUID.randomUUID(), entry.uses() == 0 ? NO_LIMIT : entry.uses(), entry.uses(), entry.revision(), System.currentTimeMillis());
+	static ItemTag fresh(ItemEntry entry, boolean once) {
+		if (once) {
+			return new ItemTag(entry.kind().id(), entry.key(), UUID.randomUUID(), 1, 1, entry.revision(), System.currentTimeMillis(), true);
+		}
+
+		return new ItemTag(entry.kind().id(), entry.key(), UUID.randomUUID(), entry.uses() == 0 ? NO_LIMIT : entry.uses(), entry.uses(), entry.revision(), System.currentTimeMillis(), false);
 	}
 
 	/** The same item after its entry changed. What was used already stays used, but nothing breaks because of a change. */
 	ItemTag follow(ItemEntry entry) {
+		if (this.once) {
+			return new ItemTag(this.kind, this.key, this.id, this.left, this.of, entry.revision(), this.made, true);
+		}
+
 		int uses = entry.uses();
 		int now = uses == 0 ? NO_LIMIT
 			: this.left == 0 ? 0
 			: this.left == NO_LIMIT ? uses
 			: Math.clamp((long) this.left + uses - this.of, 1, uses);
-		return new ItemTag(this.kind, this.key, this.id, now, uses, entry.revision(), this.made);
+		return new ItemTag(this.kind, this.key, this.id, now, uses, entry.revision(), this.made, false);
+	}
+
+	/** Gives an Omen item a new ID, because it is a copy of another one. */
+	public static UUID renew(ItemStack stack) {
+		ItemTag tag = Objects.requireNonNull(of(stack));
+		ItemTag now = new ItemTag(tag.kind, tag.key, UUID.randomUUID(), tag.left, tag.of, tag.revision, tag.made, tag.once);
+		now.write(stack);
+		return now.id;
 	}
 
 	/** Gets an ID of its own, because it can be a copy of one that still works. */
 	ItemTag dead() {
-		return new ItemTag(this.kind, this.key, UUID.randomUUID(), this.left, this.of, DEAD, this.made);
+		return new ItemTag(this.kind, this.key, UUID.randomUUID(), this.left, this.of, DEAD, this.made, this.once);
 	}
 
 	public boolean isDead() {
@@ -85,7 +108,7 @@ public record ItemTag(String kind, String key, UUID id, int left, int of, int re
 	}
 
 	ItemTag withLeft(int left) {
-		return new ItemTag(this.kind, this.key, this.id, left, this.of, this.revision, this.made);
+		return new ItemTag(this.kind, this.key, this.id, left, this.of, this.revision, this.made, this.once);
 	}
 
 	boolean isFor(ItemEntry entry) {

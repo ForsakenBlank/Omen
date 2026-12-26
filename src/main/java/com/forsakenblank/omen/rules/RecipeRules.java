@@ -3,8 +3,10 @@ package com.forsakenblank.omen.rules;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.items.ItemRules;
+import com.forsakenblank.omen.items.SavedItem;
 import com.forsakenblank.omen.items.recipe.OmenRecipe;
 import com.forsakenblank.omen.mixin.items.StonecutterMenuInvoker;
+import com.forsakenblank.omen.weapon.WeaponTracker;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -58,7 +60,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * RUL-08: recipes that are off. Minecraft never finds them, so they work in nothing that makes items. Recipes for a mace are
- * off by themselves while there are as many as allowed, see {@link com.forsakenblank.omen.rules.maces.Maces}.
+ * off by themselves while there are as many as allowed, see {@link com.forsakenblank.omen.rules.tracking.Maces}. The same goes
+ * for super weapons, see {@link WeaponTracker}.
  */
 public final class RecipeRules {
 	private final OmenServer omen;
@@ -105,7 +108,14 @@ public final class RecipeRules {
 	}
 
 	private boolean isOff(ResourceKey<Recipe<?>> recipe) {
-		return this.off().contains(recipe) || this.omen.ownRecipes.isUsedUp(recipe) || this.omen.maces.isFull() && this.index().maces.contains(recipe);
+		return this.off().contains(recipe) || this.omen.ownRecipes.isUsedUp(recipe) || this.omen.maces.isFull() && this.index().maces.contains(recipe)
+			|| this.fullWeapon(recipe) != null;
+	}
+
+	/** The super weapon that this recipe makes, when there are as many of it as allowed. Otherwise null. */
+	private @Nullable SavedItem fullWeapon(ResourceKey<Recipe<?>> recipe) {
+		WeaponTracker tracker = this.omen.weapons.tracker;
+		return tracker.anyFull() && this.omen.ownRecipes.makes(recipe) instanceof SavedItem weapon && tracker.isFull(weapon.key()) ? weapon : null;
 	}
 
 	/** If this recipe can be used right now. Omen items only go into own recipes that ask for them. */
@@ -119,7 +129,7 @@ public final class RecipeRules {
 	}
 
 	private boolean hasRules() {
-		return !this.off().isEmpty() || this.omen.ownRecipes.anyUsedUp() || this.omen.maces.isFull();
+		return !this.off().isEmpty() || this.omen.ownRecipes.anyUsedUp() || this.omen.maces.isFull() || this.omen.weapons.tracker.anyFull();
 	}
 
 	/** Asks something about the recipe of a result that is being taken, with every recipe allowed. */
@@ -235,10 +245,13 @@ public final class RecipeRules {
 		for (RecipeHolder<?> recipe : omen.server.getRecipeManager().getRecipes()) {
 			if (recipe.value() instanceof CraftingRecipe crafting
 				&& omen.recipes.isOff(recipe.id()) && takes(recipe, input) && crafting.matches(input, level)) {
+				SavedItem weapon = omen.recipes.fullWeapon(recipe.id());
 				player.displayClientMessage(Text.bad(omen.recipes.off().contains(recipe.id())
 					? Text.tr("recipe.off", "This recipe is switched off.")
 					: omen.ownRecipes.isUsedUp(recipe.id())
 					? omen.ownRecipes.usedUp(recipe.id())
+					: weapon != null
+					? omen.weapons.tracker.reason(weapon)
 					: Text.tr("mace.full", "There are %s maces already, and that is the limit.", omen.maces.count())), true);
 				return;
 			}

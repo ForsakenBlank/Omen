@@ -211,127 +211,130 @@ When you are done: update "7 Progress.md" and "6 API notes.md", commit and push 
 
 ## Phase 8: More super weapons
 
-Four parts, one chat each, in this order. Tick what you want in `9 Super weapon checklist.md` before part 1, and commit it to the branch that is in the prompt. A part without ticks is skipped.
+Four parts, one chat each, in this order. They are made from what was ticked in `9 Super weapon checklist.md`. More can still be ticked there, on the branch that is in the prompt.
 
-## Phase 8 part 1: Defence and rules
-
-```text
-Model: Claude Opus 5.6
-Effort: high
-Previous branch: PREVIOUS_BRANCH
-
-I have ticked the extra super weapons that I want in "9 Super weapon checklist.md" on the previous branch.
-
-Code Phase 8 part 1 of 4 of update 1.1.0 of the Omen mod: More super weapons, Defence and rules.
-
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
-
-Build everything that is ticked in section "3. Defence and rules" of "9 Super weapon checklist.md" fully (SWP-06).
-
-Focus:
-- Only build what is ticked in section "3. Defence and rules" of the checklist, and follow the notes next to it. The other sections have their own parts.
-- If nothing at all is ticked in the whole checklist, and no part of phase 8 is finished yet, I forgot it. Stop, build nothing, and give me the link to edit the file on GitHub.
-- Do this first, also when this section has no ticks: move every idea that I ticked in section 5 of the checklist (my own ideas) to the section where it fits best, with my notes, so that the right part builds it.
-- If nothing in this section is ticked, write in 7 Progress.md that this part was skipped, and build part 2 in this same chat, following its prompt in 5 Prompts.md. Do the same again if that one is empty too.
-- Before coding, add every ticked idea of this section to 1 Features.md with an ID (SWP-07 and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
-- This part comes first because every other weapon has to follow it. Ammo, launch codes, the weapon limit and the launch announcement belong in the shared part (SWP-01) that every weapon goes through, never in one weapon.
-- Sky shield and strike radar ask every weapon through the same shared way, also the horn and the rod. A weapon that is added later must work with both without extra code.
-- Everything new is off, or changes nothing, for weapons that exist already, so that saved weapons keep working the way they do.
-- If there is more than fits in one chat, build a good part of it completely and leave the rest ticked.
-
-Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this part.
-
-When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 8 part 2 prompt, or this same prompt again if something ticked in this section is not built yet. If you also did a later part, paste the prompt after that one. Take it from "5 Prompts.md" and paste it here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
-```
-
-## Phase 8 part 2: From the sky
+## Phase 8 part 1: Ammo, limits and storms
 
 ```text
 Model: Claude Opus 5.6
 Effort: high
 Previous branch: PREVIOUS_BRANCH
 
-I have ticked the extra super weapons that I want in "9 Super weapon checklist.md" on the previous branch.
-
-Code Phase 8 part 2 of 4 of update 1.1.0 of the Omen mod: More super weapons, From the sky.
+Code Phase 8 part 1 of 4 of update 1.1.0 of the Omen mod: Ammo, limits and storms.
 
 First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
 
-Build everything that is ticked in section "1. From the sky" of "9 Super weapon checklist.md" fully (SWP-06).
+Build all of these fully, as described in "1 Features.md":
+- SWP-07 Ammo
+- SWP-08 Weapon limit and tracker
+- SWP-09 Arrow storm
+- SWP-10 Lightning storm
+- SWP-11 Nuke formations
+- SWP-12 For one use
+- RUL-19 Anvil dupe
 
 Focus:
-- Only build what is ticked in section "1. From the sky" of the checklist, and follow the notes next to it. The other sections have their own parts.
-- If nothing in this section is ticked, write in 7 Progress.md that this part was skipped, and build part 3 in this same chat, following its prompt in 5 Prompts.md. Do the same again if that one is empty too.
-- Before coding, add every ticked idea of this section to 1 Features.md with an ID (the next free SWP number and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
-- Each weapon is one small class that extends WeaponKind, with its settings and a Salvo. Use the parts that exist, such as aiming, warning, limits, block log and ceasefire. See Phase 2 in 6 API notes.md.
-- Arrows, anvils, potions, creepers, crystals and lightning all count for the limit of explosives on the server, and all of them are gone after a ceasefire, a panic, a server stop and a crash.
-- Nothing may stay behind that can be picked up, such as arrows or anvils, unless a setting allows it.
-- Bubble Shield, arenas, the grace period and what part 1 added must stop these too.
-- If there is more than fits in one chat, build a good part of it completely and leave the rest ticked.
+- Ammo and the limit belong in the shared part (SWP-01) that every weapon goes through, never in one weapon.
+- The weapon tracker and the mace tracker are the same code, with only the question what counts being different.
+- Everything new is off, or changes nothing, for weapons that exist already.
+- Arrows and lightning count for the limit of explosives, and all of them are gone after a ceasefire, a panic, a server stop and a crash.
 
 Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this part.
 
-When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 8 part 3 prompt, or this same prompt again if something ticked in this section is not built yet. If you also did a later part, paste the prompt after that one. Take it from "5 Prompts.md" and paste it here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 8 part 2 prompt from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
 ```
 
-## Phase 8 part 3: Guns and traps
+## Phase 8 part 2: Wolves and portals
 
 ```text
 Model: Claude Opus 5.6
 Effort: xhigh
 Previous branch: PREVIOUS_BRANCH
 
-I have ticked the extra super weapons that I want in "9 Super weapon checklist.md" on the previous branch.
+I have ticked what I want in "9 Super weapon checklist.md" on the previous branch.
 
-Code Phase 8 part 3 of 4 of update 1.1.0 of the Omen mod: More super weapons, Guns and traps.
+Code Phase 8 part 2 of 4 of update 1.1.0 of the Omen mod: Wolves and portals.
 
 First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
 
 Build everything that is ticked in section "2. Guns and traps" of "9 Super weapon checklist.md" fully (SWP-06).
 
 Focus:
-- Only build what is ticked in section "2. Guns and traps" of the checklist, and follow the notes next to it. The other sections have their own parts.
-- If nothing in this section is ticked, write in 7 Progress.md that this part was skipped, and build part 4 in this same chat, following its prompt in 5 Prompts.md. Do the same again if that one is empty too.
-- Before coding, add every ticked idea of this section to 1 Features.md with an ID (the next free SWP number and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
-- Each weapon is one small class that extends WeaponKind, like in part 2. If one is held down, steered or ridden, extend the shared part for it and not only that weapon.
-- Whatever changes blocks for a time, such as Sculk prison and Ice age, has to put back exactly what was there, also what was in chests. Save it first, so that it also comes back after a crash or a server stop.
-- Whatever moves or holds players must let go of them in every case: they die, leave, change dimension, are panicked, locked down or frozen, or the weapon is stopped.
-- Mobs that a weapon calls are never saved, drop nothing, and go away with a ceasefire.
+- Only build what is ticked in that section, and follow the notes under it. Also build what is ticked in section 1 or 3, if there is anything.
+- Before coding, add every one of them to 1 Features.md with an ID (SWP-13 and up, and NUL-12 for leaving through portals), full behaviour and default numbers, in the same style. Then delete it from the checklist.
+- Build one shared way to make portals first: many of them scattered in an area, never overlapping, facing where they should, and gone again without a trace. The portal barrage and the Null leaving both use it.
+- The portals must never take a player to the Nether, and must not stay in the world after a ceasefire, a panic, a server stop or a crash.
+- TNT minecarts go through Strike#explode, so that arenas, bubbles, teams, the block log and the limit of explosives count. It is meant to be very destructive.
+- Wolves that a weapon calls are never saved, drop nothing, never belong to anyone for good, and go away with a ceasefire. Their effects are settings with a strength and a time.
+- Leaving through portals is an order like the others, for the leader and for admins. Whoever cannot reach a portal still goes away after a short time.
+- New weapons get ammo, a limit and the tracker by themselves. Only give them a good default for the ammo.
 - If there is more than fits in one chat, build a good part of it completely and leave the rest ticked.
 
 Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this part.
 
-When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 8 part 4 prompt, or this same prompt again if something ticked in this section is not built yet. If you also did a later part, paste the prompt after that one. Take it from "5 Prompts.md" and paste it here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 8 part 3 prompt, or this same prompt again if something ticked in this section is not built yet from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
 ```
 
-## Phase 8 part 4: More Null
+## Phase 8 part 3: Null fighting styles and the boss
 
 ```text
 Model: Claude Opus 5.6
 Effort: xhigh
 Previous branch: PREVIOUS_BRANCH
 
-I have ticked the extra super weapons that I want in "9 Super weapon checklist.md" on the previous branch.
+I have ticked what I want in "9 Super weapon checklist.md" on the previous branch.
 
-Code Phase 8 part 4 of 4 of update 1.1.0 of the Omen mod: More super weapons, More Null.
+Code Phase 8 part 3 of 4 of update 1.1.0 of the Omen mod: Null fighting styles and the boss.
 
 First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
 
 Build everything that is ticked in section "4. More Null" of "9 Super weapon checklist.md" fully (SWP-06).
 
 Focus:
-- Only build what is ticked in section "4. More Null" of the checklist, and follow the notes next to it. The other sections have their own parts.
-- If nothing in this section is ticked, do not build anything. Write in 7 Progress.md that this part was skipped, push, and paste the next prompt.
-- Before coding, add every ticked idea of this section to 1 Features.md with an ID (NUL-12 and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
-- Use the bots, the fight brain and the army that are there. Who leads whom is still only asked in NullArmy#leaderOf.
-- Everything new counts for the limit of null members on the server, goes away with Send away and the panic button, and works in a raid or is left out of it on purpose.
-- Null members that look like a real player, or that replace one, go through IdentityService, and must never tell anything about a hidden player.
-- What comes by itself, such as watchers and chat, is off by default.
+- Only build what is ticked in that section, and follow the notes under it.
+- Before coding, add every one of them to 1 Features.md with an ID (the next free NUL number and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
+- A style is a set of gear, items and a way to fight, on top of the two ranks. Everything in it can be changed in the UI: gear, trims, and what is in the inventory, such as totems, golden or enchanted golden apples, pearls, potions, rockets and carts.
+- Each style has its own trim colour. The basic one keeps the netherite trims, and only has a shield and no totem. The ones with elytra and mace, and commanders, have enchanted golden apples.
+- All null members have a black shield with a white dot in the middle, made with banner patterns, so that players without Omen see it too.
+- Gear that was saved before this part must still load and look the same, apart from the new shield.
+- Healers and cart users must not hurt their own side. Carts go through the same rules as super weapons.
+- The boss uses the brain, stasis and boss bar that are there. It works alone, with an army and in a raid, and its reward is given exactly once.
 - If there is more than fits in one chat, build a good part of it completely and leave the rest ticked.
 
 Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this part.
 
-When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 9 prompt, or this same prompt again if something ticked in this section is not built yet. Take it from "5 Prompts.md" and paste it here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 8 part 4 prompt, or this same prompt again if something ticked in this section is not built yet from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+```
+
+## Phase 8 part 4: Bots that learn
+
+```text
+Model: Claude Opus 5.6
+Effort: xhigh
+Previous branch: PREVIOUS_BRANCH
+
+I have ticked what I want in "9 Super weapon checklist.md" on the previous branch.
+
+Code Phase 8 part 4 of 4 of update 1.1.0 of the Omen mod: Bots that learn.
+
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+
+Build everything that is ticked in section "5. Bots that learn" of "9 Super weapon checklist.md" fully (SWP-06).
+
+Focus:
+- Only build what is ticked in that section, and follow the notes under it.
+- Before coding, add every one of them to 1 Features.md with an ID (the next free NUL number and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
+- Better fighting comes first: list what the bots do badly now by reading bot.brain, and improve that for all of them. Weak ones must stay weak.
+- A move is recorded from an admin: start, fight a dummy or a bot, stop. Save what they did relative to the target and not as places in the world: moving, looking, jumping, switching items, hits, gliding, rockets, pearls and using items, with the time of each.
+- When a bot plays a move, the server moves it by the normal rules. It goes on by aiming at the target of now, stops when it cannot work anymore, and the normal brain takes over.
+- A bot only plays a move when it has the items for it and the situation is like the one at the start, such as the distance and the height.
+- A page for the moves: record, try on a dummy, rename, copy, change, delete, switch on and off, and choose which styles, ranks and single bots use it and how often.
+- Moves are saved in a file of their own with a version, have a longest length, and can be exported and imported like presets.
+- If there is more than fits in one chat, build a good part of it completely and leave the rest ticked.
+
+Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this part.
+
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 9 prompt, or this same prompt again if something ticked in this section is not built yet from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
 ```
 
 ## Phase 9: Loot and mobs

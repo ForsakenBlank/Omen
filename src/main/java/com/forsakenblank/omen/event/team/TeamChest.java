@@ -1,7 +1,7 @@
 package com.forsakenblank.omen.event.team;
 
-import com.forsakenblank.omen.rules.maces.MacePlace;
-import com.forsakenblank.omen.rules.maces.Maces;
+import com.forsakenblank.omen.rules.tracking.ItemTracker;
+import com.forsakenblank.omen.rules.tracking.TrackedPlace;
 import com.forsakenblank.omen.storage.ItemSlots;
 
 import java.util.List;
@@ -46,11 +46,11 @@ public final class TeamChest extends SimpleContainer {
 	public void setChanged() {
 		super.setChanged();
 		this.dirty = true;
-		this.tellMaces();
+		this.tellTrackers();
 	}
 
-	void tellMaces() {
-		Maces.containerChanged(this, MacePlace.ofPlayer(MacePlace.Kind.TEAM_CHEST, this.id, 0));
+	void tellTrackers() {
+		ItemTracker.containerChanged(this, TrackedPlace.ofPlayer(TrackedPlace.Kind.TEAM_CHEST, this.id, 0));
 	}
 
 	/** A copy of everything in it, ready for another thread. */

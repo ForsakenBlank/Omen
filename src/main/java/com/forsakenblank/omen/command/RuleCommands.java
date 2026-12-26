@@ -6,8 +6,8 @@ import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.rules.Border;
 import com.forsakenblank.omen.rules.BorderStageType;
 import com.forsakenblank.omen.rules.RuleSettings;
-import com.forsakenblank.omen.rules.maces.Mace;
-import com.forsakenblank.omen.rules.maces.Maces;
+import com.forsakenblank.omen.rules.tracking.Tracked;
+import com.forsakenblank.omen.rules.tracking.Maces;
 import com.forsakenblank.omen.setting.DurationType;
 
 import java.time.Instant;
@@ -47,15 +47,15 @@ final class RuleCommands {
 				.executes(CommandTools.run(call -> listMaces(call, 1)))
 				.then(Commands.argument(PAGE, IntegerArgumentType.integer(1)).executes(CommandTools.run(call -> listMaces(call, call.number(PAGE))))))
 			.then(Commands.literal("forget")
-				.then(CommandTools.word(MACE, call -> call.omen().maces.all().stream().map(Mace::shortId)).executes(CommandTools.admin(call -> {
-					Mace mace = call.omen().maces.forget(call.actor(), call.id(MACE));
+				.then(CommandTools.word(MACE, call -> call.omen().maces.all().stream().map(Tracked::shortId)).executes(CommandTools.admin(call -> {
+					Tracked mace = call.omen().maces.forget(call.actor(), call.id(MACE));
 					call.reply(Text.tr("mace.forgotten", "The mace %s does not count anymore. If it still exists, it counts again when it is seen.", mace.shortId()));
 				}))));
 	}
 
 	private static void listMaces(CommandCall call, int page) throws RefusedException {
 		Maces maces = call.omen().maces;
-		List<Mace> all = List.copyOf(maces.all());
+		List<Tracked> all = List.copyOf(maces.all());
 		int limit = maces.limit();
 		call.reply(Text.title(limit == 0
 			? Text.tr("mace.title", "Maces: %s", all.size())
@@ -66,7 +66,7 @@ final class RuleCommands {
 			throw new RefusedException(Text.tr("mace.no_page", "There is no page %s.", page));
 		}
 
-		for (Mace mace : all.stream().skip((long) (page - 1) * PAGE_SIZE).limit(PAGE_SIZE).toList()) {
+		for (Tracked mace : all.stream().skip((long) (page - 1) * PAGE_SIZE).limit(PAGE_SIZE).toList()) {
 			MutableComponent line = Component.empty()
 				.append(Text.clickable(Text.value("[" + mace.shortId() + "]"), "/omen maces forget " + mace.shortId(), Text.tr("click.type", "Click to type this command")))
 				.append(" ")

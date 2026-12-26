@@ -12,7 +12,8 @@ import com.forsakenblank.omen.items.ItemEntry;
 import com.forsakenblank.omen.items.ItemTag;
 import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.rules.RuleSettings;
-import com.forsakenblank.omen.rules.maces.Maces;
+import com.forsakenblank.omen.rules.tracking.ItemTracker;
+import com.forsakenblank.omen.rules.tracking.Maces;
 import com.forsakenblank.omen.setting.ChoiceType;
 
 import java.util.ArrayList;
@@ -193,6 +194,13 @@ public final class OwnRecipes implements Savable {
 		Identifier id = key.identifier();
 		OwnRecipe recipe = id.getNamespace().equals(Omen.MOD_ID) ? this.recipes.get(id.getPath()) : null;
 		return recipe != null && recipe.isUsedUp();
+	}
+
+	/** What the Omen item that a recipe makes is made from. Null for every other recipe. */
+	public @Nullable ItemEntry makes(ResourceKey<Recipe<?>> key) {
+		Identifier id = key.identifier();
+		OwnRecipe recipe = id.getNamespace().equals(Omen.MOD_ID) ? this.recipes.get(id.getPath()) : null;
+		return recipe != null && recipe.plan().result() instanceof Result.OfOmen of ? of.find(this.omen) : null;
 	}
 
 	public boolean anyUsedUp() {
@@ -487,7 +495,7 @@ public final class OwnRecipes implements Savable {
 
 		// Crafting tables do this themselves, see ResultSlotMixin.
 		if (recipe.own().plan().kind() == RecipeKind.STONECUTTER) {
-			Maces.crafted(player, ItemStack.EMPTY);
+			ItemTracker.crafted(player, ItemStack.EMPTY);
 		}
 
 		made(holder);

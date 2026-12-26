@@ -79,6 +79,11 @@ public abstract class ItemKind {
 	protected void finish(OmenServer omen, ItemStack stack) {
 	}
 
+	/** If the uses that are left show as the durability of the item. */
+	protected boolean showsUses() {
+		return false;
+	}
+
 	/** If an item does nothing anymore, although what it was made from is still there. */
 	public boolean isDead(OmenServer omen, ItemTag tag) {
 		return false;

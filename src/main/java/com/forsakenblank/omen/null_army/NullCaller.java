@@ -111,7 +111,8 @@ abstract class NullCaller extends WeaponKind {
 	public final ItemUse.Outcome use(ItemUse use) throws RefusedException {
 		if (!this.ends(use)) {
 			super.use(use);
-			return ItemUse.Outcome.STARTED;
+			// One that is made for one use breaks right away. Then the army only listens to /null and the page in the UI.
+			return use.tag().once() ? ItemUse.Outcome.USED : ItemUse.Outcome.STARTED;
 		}
 
 		use.omen().features.requireNotStopped(use.player());

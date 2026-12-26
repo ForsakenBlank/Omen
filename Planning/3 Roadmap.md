@@ -11,10 +11,10 @@ Update 1.1.0. Seventeen phases, in this order. Each is one chat, except phase 8,
 | 5 | New abilities and traits | Claude Sonnet 5.6 | high |
 | 6 | Smoke, shields and traps | Claude Opus 5.6 | high |
 | 7 | Possess | Claude Opus 5.6 | xhigh |
-| 8 part 1 | More super weapons: Defence and rules | Claude Opus 5.6 | high |
-| 8 part 2 | More super weapons: From the sky | Claude Opus 5.6 | high |
-| 8 part 3 | More super weapons: Guns and traps | Claude Opus 5.6 | xhigh |
-| 8 part 4 | More super weapons: More Null | Claude Opus 5.6 | xhigh |
+| 8 part 1 | More super weapons: Ammo, limits and storms | Claude Opus 5.6 | high |
+| 8 part 2 | More super weapons: Wolves and portals | Claude Opus 5.6 | xhigh |
+| 8 part 3 | More super weapons: Null fighting styles and the boss | Claude Opus 5.6 | xhigh |
+| 8 part 4 | More super weapons: Bots that learn | Claude Opus 5.6 | xhigh |
 | 9 | Loot and mobs | Claude Sonnet 5.6 | high |
 | 10 | Profiles, leaderboards, pings and trades | Claude Opus 5.6 | high |
 | 11 | Shops, bounties and NPCs | Claude Opus 5.6 | high |
@@ -27,7 +27,7 @@ Update 1.1.0. Seventeen phases, in this order. Each is one chat, except phase 8,
 
 The model and effort levels are suggestions. Use the higher one if a phase goes badly.
 
-Tick what you want in `9 Super weapon checklist.md` before phase 8 part 1 starts.
+Phase 8 is made from what was ticked in `9 Super weapon checklist.md`.
 
 ## Phase 1: Items, ability items and recipes
 
@@ -167,86 +167,95 @@ Tick what you want in `9 Super weapon checklist.md` before phase 8 part 1 starts
 
 ## Phase 8: More super weapons
 
-**Features:** SWP-06 More super weapons.
+**Features:** SWP-06 More super weapons, and everything that comes from it: SWP-07 and up, NUL-12 and up, and RUL-19.
 
-Four parts, because the checklist has more in it than fits in one chat. Each part builds what is ticked in one section of `9 Super weapon checklist.md`. A part without ticks is skipped, and the same chat goes on with the next one. The rules come first, so that every weapon after them follows them from the start.
+Four parts, made from what was ticked in `9 Super weapon checklist.md`. The rules for all weapons come first, so that every weapon after them follows them from the start.
 
-### Part 1: Defence and rules
+### Part 1: Ammo, limits and storms
 
-**Section of the checklist:** 3. Defence and rules
-
-**What to do:**
-
-- Do this first, also when this section has no ticks: move every idea that I ticked in section 5 of the checklist (my own ideas) to the section where it fits best, with my notes, so that the right part builds it.
-- Only build what is ticked in this section of `9 Super weapon checklist.md`, and follow the notes next to it.
-- Before coding, add every ticked idea of this section to `1 Features.md` with an ID (SWP-07 and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
-- This part comes first because every other weapon has to follow it. Ammo, launch codes, the weapon limit and the launch announcement belong in the shared part (SWP-01) that every weapon goes through, never in one weapon.
-- Sky shield and strike radar ask every weapon through the same shared way, also the horn and the rod. A weapon that is added later must work with both without extra code.
-- Everything new is off, or changes nothing, for weapons that exist already, so that saved weapons keep working the way they do.
-
-**Try in game:**
-
-- Everything that was built, with one of the old cannons and with the Null horn.
-- A weapon that was made before this part. It should still work the same.
-- Ceasefire and the panic button while something is running.
-
-### Part 2: From the sky
-
-**Section of the checklist:** 1. From the sky
+**Features:** SWP-07 Ammo, SWP-08 Weapon limit and tracker, SWP-09 Arrow storm, SWP-10 Lightning storm, SWP-11 Nuke formations, SWP-12 For one use, RUL-19 Anvil dupe.
 
 **What to do:**
 
-- Only build what is ticked in this section of `9 Super weapon checklist.md`, and follow the notes next to it.
-- Before coding, add every ticked idea of this section to `1 Features.md` with an ID (the next free SWP number and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
-- Each weapon is one small class that extends `WeaponKind`, with its settings and a `Salvo`. Use the parts that exist, such as aiming, warning, limits, block log and ceasefire. See Phase 2 in `6 API notes.md`.
-- Arrows, anvils, potions, creepers, crystals and lightning all count for the limit of explosives on the server, and all of them are gone after a ceasefire, a panic, a server stop and a crash.
-- Nothing may stay behind that can be picked up, such as arrows or anvils, unless a setting allows it.
-- Bubble Shield, arenas, the grace period and what part 1 added must stop these too.
+- Ammo and the limit belong in the shared part (SWP-01) that every weapon goes through, never in one weapon.
+- The weapon tracker and the mace tracker are the same code, with only the question what counts being different.
+- Everything new is off, or changes nothing, for weapons that exist already.
+- Arrows and lightning count for the limit of explosives, and all of them are gone after a ceasefire, a panic, a server stop and a crash.
 
 **Try in game:**
 
-- Every new weapon once, on a test world.
-- Ceasefire while each of them is running.
-- Each of them on a Bubble Shield, and in an arena where building is off.
+- Fire an arrow storm and a lightning storm, then press Ceasefire while each of them is running.
+- Give the arrow storm poison and fire arrows.
+- Open the nuke shot, pick every formation once, and fire it.
+- Take a weapon for one use, look at its durability, and use it.
+- Switch on "Weapons need ammo" and fire a cannon with too little TNT, then with enough.
+- Set the limit of the nuke shot to 1. Give yourself one, then try to give a second one. Look at the weapon tracker, put it in a chest, and look again.
+- Switch on the anvil dupe with a chance of 100, fill your inventory, and rename things until the anvil breaks.
 
-### Part 3: Guns and traps
+### Part 2: Wolves and portals
 
 **Section of the checklist:** 2. Guns and traps
 
 **What to do:**
 
-- Only build what is ticked in this section of `9 Super weapon checklist.md`, and follow the notes next to it.
-- Before coding, add every ticked idea of this section to `1 Features.md` with an ID (the next free SWP number and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
-- Each weapon is one small class that extends `WeaponKind`, like in part 2. If one is held down, steered or ridden, extend the shared part for it and not only that weapon.
-- Whatever changes blocks for a time, such as Sculk prison and Ice age, has to put back exactly what was there, also what was in chests. Save it first, so that it also comes back after a crash or a server stop.
-- Whatever moves or holds players must let go of them in every case: they die, leave, change dimension, are panicked, locked down or frozen, or the weapon is stopped.
-- Mobs that a weapon calls are never saved, drop nothing, and go away with a ceasefire.
+- Before coding, add everything that is ticked in this section to `1 Features.md` with an ID (SWP-13 and up, and NUL-12 for leaving through portals), full behaviour and default numbers. Then delete it from the checklist.
+- Build one shared way to make portals first: many of them scattered in an area, never overlapping, facing where they should, and gone again without a trace. The portal barrage and the Null leaving both use it.
+- The portals must never take a player to the Nether, and must not stay in the world after a ceasefire, a panic, a server stop or a crash.
+- TNT minecarts go through `Strike#explode`, so that arenas, bubbles, teams, the block log and the limit of explosives count. It is meant to be very destructive.
+- Wolves that a weapon calls are never saved, drop nothing, never belong to anyone for good, and go away with a ceasefire. Their effects are settings with a strength and a time.
+- Leaving through portals is an order like the others, for the leader and for admins. Whoever cannot reach a portal still goes away after a short time.
+- New weapons get ammo, a limit and the tracker by themselves. Only give them a good default for the ammo.
 
 **Try in game:**
 
-- Every new weapon once, on a test world.
-- Ceasefire while each of them is running.
-- Stop the server in the middle of one that changes blocks, start it again, and look at the place.
+- Call the wolves on a dummy and on a friend, with and without effects.
+- Fire the portal barrage at the ground, at a wall and in a cave, on a test world.
+- Ceasefire while the portals are open. Then stop the server while they are open, and look at the place again.
+- Call an army with the horn, and send it away through portals.
 
-### Part 4: More Null
+### Part 3: Null fighting styles and the boss
 
 **Section of the checklist:** 4. More Null
 
 **What to do:**
 
-- Only build what is ticked in this section of `9 Super weapon checklist.md`, and follow the notes next to it.
-- Before coding, add every ticked idea of this section to `1 Features.md` with an ID (NUL-12 and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
-- Use the bots, the fight brain and the army that are there. Who leads whom is still only asked in `NullArmy#leaderOf`.
-- Everything new counts for the limit of null members on the server, goes away with Send away and the panic button, and works in a raid or is left out of it on purpose.
-- Null members that look like a real player, or that replace one, go through IdentityService, and must never tell anything about a hidden player.
-- What comes by itself, such as watchers and chat, is off by default.
+- Before coding, add everything that is ticked in this section to `1 Features.md` with an ID (the next free NUL number and up), full behaviour and default numbers. Then delete it from the checklist.
+- A style is a set of gear, items and a way to fight, on top of the two ranks. Everything in it can be changed in the UI: gear, trims, and what is in the inventory, such as totems, golden or enchanted golden apples, pearls, potions, rockets and carts.
+- Each style has its own trim colour. The basic one keeps the netherite trims, and only has a shield and no totem. The ones with elytra and mace, and commanders, have enchanted golden apples.
+- All null members have a black shield with a white dot in the middle, made with banner patterns, so that players without Omen see it too.
+- Gear that was saved before this part must still load and look the same, apart from the new shield.
+- Healers and cart users must not hurt their own side. Carts go through the same rules as super weapons.
+- The boss uses the brain, stasis and boss bar that are there. It works alone, with an army and in a raid, and its reward is given exactly once.
 
 **Try in game:**
 
-- Everything new with and without the Totem of Null.
-- Send away and the panic button while it is running.
-- A raid with the new null members in it.
-- Join without Omen and look at them.
+- Call an army with one of each style and fight it with a friend.
+- Let the ones with elytra and mace attack you in the open and under a roof.
+- Change the trim, gear and items of a style, and look at the ones who are here.
+- Start the boss fight, beat every phase, and take the reward.
+- Join without Omen and look at the shields and trims.
+
+### Part 4: Bots that learn
+
+**Section of the checklist:** 5. Bots that learn
+
+**What to do:**
+
+- Before coding, add everything that is ticked in this section to `1 Features.md` with an ID (the next free NUL number and up), full behaviour and default numbers. Then delete it from the checklist.
+- Better fighting comes first: list what the bots do badly now by reading `bot.brain`, and improve that for all of them. Weak ones must stay weak.
+- A move is recorded from an admin: start, fight a dummy or a bot, stop. Save what they did relative to the target and not as places in the world: moving, looking, jumping, switching items, hits, gliding, rockets, pearls and using items, with the time of each.
+- When a bot plays a move, the server moves it by the normal rules. It goes on by aiming at the target of now, stops when it cannot work anymore, and the normal brain takes over.
+- A bot only plays a move when it has the items for it and the situation is like the one at the start, such as the distance and the height.
+- A page for the moves: record, try on a dummy, rename, copy, change, delete, switch on and off, and choose which styles, ranks and single bots use it and how often.
+- Moves are saved in a file of their own with a version, have a longest length, and can be exported and imported like presets.
+
+**Try in game:**
+
+- Record an elytra and mace hit on a dummy, save it, and let a null member use it.
+- Try a move in a place that is too low or too small for it.
+- Give a move only to commanders, then switch it off.
+- Fight bots on Weak, Normal and Extreme, and compare them with before.
+- Rename, copy and delete a move, and restart the server.
 
 ## Phase 9: Loot and mobs
 

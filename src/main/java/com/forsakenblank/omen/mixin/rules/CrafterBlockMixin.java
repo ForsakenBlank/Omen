@@ -1,7 +1,7 @@
 package com.forsakenblank.omen.mixin.rules;
 
 import com.forsakenblank.omen.items.recipe.OwnRecipes;
-import com.forsakenblank.omen.rules.maces.Maces;
+import com.forsakenblank.omen.rules.tracking.ItemTracker;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -18,10 +18,10 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(CrafterBlock.class)
 abstract class CrafterBlockMixin {
-	/** Own recipes with a limit count here too. The mace counts before it leaves the crafter, so that two crafters in the same moment cannot both make the last one. */
+	/** Own recipes with a limit count here too. A mace or super weapon counts before it leaves the crafter, so that two crafters in the same moment cannot both make the last one. */
 	@ModifyExpressionValue(method = "dispenseFrom", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/crafting/CraftingRecipe;assemble(Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;"))
 	private ItemStack omen$count(ItemStack result, @Local(argsOnly = true) ServerLevel level, @Local(argsOnly = true) BlockPos pos, @Local RecipeHolder<CraftingRecipe> recipe) {
-		Maces.crafted(level, pos, result);
+		ItemTracker.crafted(level, pos, result);
 
 		if (!result.isEmpty()) {
 			OwnRecipes.made(recipe);

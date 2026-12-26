@@ -1,4 +1,4 @@
-package com.forsakenblank.omen.rules.maces;
+package com.forsakenblank.omen.rules.tracking;
 
 import com.forsakenblank.omen.bot.BotService;
 import com.forsakenblank.omen.core.Actor;
@@ -13,7 +13,6 @@ import com.forsakenblank.omen.features.decoy.DecoyBody;
 import com.forsakenblank.omen.features.voidchest.VoidPage;
 import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.rules.ItemLimits;
-import com.forsakenblank.omen.rules.RuleSettings;
 import com.forsakenblank.omen.storage.ItemTree;
 
 import java.util.ArrayList;
@@ -42,8 +41,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -62,8 +59,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.ContainerEntity;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -71,131 +66,145 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import org.jspecify.annotations.Nullable;
 
 /**
- * RUL-05: knows how many maces there are, and where each one was last seen.
+ * Knows how many of something there are, and where each one was last seen. What counts is up to the subclass: {@link Maces}
+ * (RUL-05) and {@link com.forsakenblank.omen.weapon.WeaponTracker} (SWP-08).
  *
- * <p>Places that are not loaded cannot be searched. So every mace gets a hidden ID, and is noticed wherever it shows up: in
- * containers that change or get loaded, in entities that appear, and in what players have. A mace that is not where it should
- * be anymore is searched for in everything that is loaded. When it is nowhere, it is gone. When that was wrong, for example
- * because of a crash, it counts again as soon as it is seen.
+ * <p>Places that are not loaded cannot be searched. So everything that counts has a hidden ID, and is noticed wherever it
+ * shows up: in containers that change or get loaded, in entities that appear, and in what players have. Something that is not
+ * where it should be anymore is searched for in everything that is loaded. When it is nowhere, it is gone. When that was wrong,
+ * for example because of a crash, it counts again as soon as it is seen.
  */
-public final class Maces implements Savable {
-	private static final String TAG = "omen_mace";
+public abstract class ItemTracker implements Savable {
 	private static final int CHECK_INTERVAL = 20;
-	/** How many checks in a row have to fail until a mace is gone. */
+	/** How many checks in a row have to fail until one is gone. */
 	private static final int MOST_MISSED = 3;
 	/** Where Minecraft starts counting the chest of a donkey or llama. */
 	private static final int HORSE_INVENTORY = 500;
 
-	private final OmenServer omen;
+	protected final OmenServer omen;
 	private final JsonFile file;
-	private final Map<UUID, Mace> maces = new LinkedHashMap<>();
+	/** What the list in the file is called. */
+	private final String listName;
+	private final Map<UUID, Tracked> known = new LinkedHashMap<>();
 	/** Blocks whose contents changed since the last tick. */
 	private final Map<ServerLevel, LongSet> changedBlocks = new HashMap<>();
 	/** Entities that appeared since the last tick. */
 	private final Set<Entity> newEntities = new LinkedHashSet<>();
 	/** Containers that are not in the world, such as pages of Void chests, that changed since the last tick. */
-	private final Map<Container, MacePlace> changedContainers = new IdentityHashMap<>();
-	private boolean wasFull;
+	private final Map<Container, TrackedPlace> changedContainers = new IdentityHashMap<>();
 
-	public Maces(OmenServer omen) {
+	protected ItemTracker(OmenServer omen, String fileName, String listName) {
 		this.omen = omen;
-		this.file = new JsonFile(omen.folder.resolve("maces.json"), List.of(), omen.io, omen.problems);
+		this.listName = listName;
+		this.file = new JsonFile(omen.folder.resolve(fileName), List.of(), omen.io, omen.problems);
 		JsonObject json = this.file.load();
 
 		if (json != null) {
 			try {
-				for (JsonElement element : json.getAsJsonArray("maces")) {
-					JsonObject mace = element.getAsJsonObject();
-					UUID id = UUID.fromString(mace.get("id").getAsString());
-					this.maces.put(id, new Mace(id, MacePlace.read(mace.getAsJsonObject("place")), mace.get("seen").getAsLong()));
+				for (JsonElement element : json.getAsJsonArray(listName)) {
+					JsonObject one = element.getAsJsonObject();
+					UUID id = UUID.fromString(one.get("id").getAsString());
+					this.known.put(id, new Tracked(id, one.has("what") ? one.get("what").getAsString() : "", TrackedPlace.read(one.getAsJsonObject("place")), one.get("seen").getAsLong()));
 				}
 			} catch (RuntimeException e) {
-				this.maces.clear();
+				this.known.clear();
 				this.file.keepBroken();
 			}
 		}
 
-		this.wasFull = this.isFull();
 		omen.scheduler.every(CHECK_INTERVAL, this::check);
 	}
+
+	// What counts
+
+	/** If this stack itself is something that counts, without what is inside of it. Asked very often, so it has to be quick. */
+	protected abstract boolean counts(ItemStack stack);
+
+	/** The hidden ID of something that counts. Null when it has none yet. */
+	protected abstract @Nullable UUID idOf(ItemStack stack);
+
+	/** Gives something that counts a new hidden ID. */
+	protected abstract UUID giveId(ItemStack stack);
+
+	/** See {@link Tracked#what}. */
+	protected String whatIs(ItemStack stack) {
+		return "";
+	}
+
+	/** If it can still exist at all. */
+	protected boolean canExist(Tracked one) {
+		return true;
+	}
+
+	/** There are more or less of them now. */
+	protected abstract void countChanged();
+
+	/** If a copy of this stack, with everything in it, can be made without going over a limit. */
+	public abstract boolean hasRoomFor(ItemStack stack);
+
+	/** Who has this can stop counting one. */
+	protected abstract AdminTool tool();
+
+	/** What it is called in the audit log. */
+	protected abstract String auditName();
+
+	protected abstract Component unknown(String id);
 
 	/** Call this while the game starts. */
 	public static void register() {
 		ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((block, level) -> blockChanged(level, block.getBlockPos()));
 		// What is in the blocks of a chunk is not always there yet when they are loaded one by one.
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk) -> chunk.getBlockEntities().keySet().forEach(pos -> blockChanged(level, pos)));
-		ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> with(maces -> maces.unloading(level, chunk)));
-		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> with(maces -> maces.appeared(entity)));
-		ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> with(maces -> maces.disappeared(entity)));
+		ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> with(tracker -> tracker.unloading(level, chunk)));
+		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> with(tracker -> tracker.appeared(entity)));
+		ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> with(tracker -> tracker.disappeared(entity)));
 	}
 
-	private static void with(Consumer<Maces> action) {
+	/** Everything that happens in the world is told to every tracker. */
+	private static void with(Consumer<ItemTracker> action) {
 		OmenServer omen = OmenServer.ifOnThread();
 
 		if (omen != null) {
-			action.accept(omen.maces);
+			omen.trackers.forEach(action);
 		}
 	}
 
-	// The limit
+	// What there is
 
-	public int count() {
-		return this.maces.size();
+	public final int count() {
+		return this.known.size();
 	}
 
-	public Collection<Mace> all() {
-		return Collections.unmodifiableCollection(this.maces.values());
-	}
-
-	/** 0 is no limit. */
-	public int limit() {
-		return this.omen.settings.get(RuleSettings.MACE_LIMIT);
-	}
-
-	/** If no more maces can be crafted. */
-	public boolean isFull() {
-		return this.limit() > 0 && this.count() >= this.limit();
-	}
-
-	public void limitChanged() {
-		this.fullChanged();
-		this.omen.views.changed();
-	}
-
-	/** Recipes for a mace are on or off depending on this. */
-	private void fullChanged() {
-		if (this.isFull() != this.wasFull) {
-			this.wasFull = this.isFull();
-			this.omen.recipes.refresh();
-		}
+	public final Collection<Tracked> all() {
+		return Collections.unmodifiableCollection(this.known.values());
 	}
 
 	private void changed() {
 		this.omen.saves.changed(this);
 		this.omen.views.changed();
-		this.fullChanged();
+		this.countChanged();
 	}
 
-	/** For a mace that is in a place that does not exist anymore, so that it can never be seen or missed there. */
-	public Mace forget(Actor actor, String id) throws RefusedException {
-		this.omen.permissions.require(actor, AdminTool.MACES);
-		List<Mace> found = this.maces.values().stream().filter(mace -> mace.id().toString().startsWith(id.toLowerCase(Locale.ROOT))).toList();
+	/** For one that is in a place that does not exist anymore, so that it can never be seen or missed there. */
+	public final Tracked forget(Actor actor, String id) throws RefusedException {
+		this.omen.permissions.require(actor, this.tool());
+		List<Tracked> found = this.known.values().stream().filter(one -> one.id().toString().startsWith(id.toLowerCase(Locale.ROOT))).toList();
 
 		if (found.size() != 1) {
-			throw new RefusedException(Text.tr("mace.unknown", "There is no mace with the ID %s.", id));
+			throw new RefusedException(this.unknown(id));
 		}
 
-		Mace mace = found.getFirst();
-		this.maces.remove(mace.id());
+		Tracked one = found.getFirst();
+		this.known.remove(one.id());
 		this.changed();
-		this.omen.audit.record(actor, "mace forgotten", mace.shortId(), this.describe(mace).getString(), "");
-		return mace;
+		this.omen.audit.record(actor, this.auditName() + " forgotten", one.shortId(), this.describe(one).getString(), "");
+		return one;
 	}
 
-	public Component describe(Mace mace) {
-		MacePlace place = mace.place;
+	public Component describe(Tracked one) {
+		TrackedPlace place = one.place;
 
-		if (place.kind() == MacePlace.Kind.TEAM_CHEST) {
+		if (place.kind() == TrackedPlace.Kind.TEAM_CHEST) {
 			EventTeam team = this.teamOf(place);
 			return place.describe(team == null ? "?" : team.name());
 		}
@@ -204,64 +213,47 @@ public final class Maces implements Savable {
 	}
 
 	/** Null when the team was deleted. */
-	private @Nullable EventTeam teamOf(MacePlace place) {
+	private @Nullable EventTeam teamOf(TrackedPlace place) {
 		return this.omen.teams.all().stream().filter(team -> team.chest().equals(place.holder())).findFirst().orElse(null);
 	}
 
-	// Seeing maces
+	// Seeing them
 
-	private static @Nullable UUID idOf(ItemStack stack) {
-		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-		return data == null ? null : data.copyTag().read(TAG, UUIDUtil.CODEC).orElse(null);
-	}
-
-	/** Makes it a mace that nobody has seen yet, for copies that are made from a saved one. */
-	public static void takeId(ItemStack stack) {
-		if (idOf(stack) != null) {
-			CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(TAG));
-		}
-	}
-
-	private static UUID giveId(ItemStack stack) {
-		UUID id = UUID.randomUUID();
-		CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.store(TAG, UUIDUtil.CODEC, id));
-		return id;
-	}
-
-	private static boolean hasMace(ItemStack stack) {
+	/** If something that counts is in this stack. */
+	private boolean has(ItemStack stack) {
 		boolean[] found = new boolean[1];
-		ItemTree.visit(stack, (content, inside) -> found[0] |= content.is(Items.MACE));
+		ItemTree.visit(stack, (content, inside) -> found[0] |= this.counts(content));
 		return found[0];
 	}
 
-	private static boolean hasMace(ItemStack stack, UUID id) {
+	private boolean has(ItemStack stack, UUID id) {
 		boolean[] found = new boolean[1];
-		ItemTree.visit(stack, (content, inside) -> found[0] |= content.is(Items.MACE) && id.equals(idOf(content)));
+		ItemTree.visit(stack, (content, inside) -> found[0] |= this.counts(content) && id.equals(this.idOf(content)));
 		return found[0];
 	}
 
 	/**
-	 * Notes every mace in a stack, and gives it an ID when it has none.
+	 * Notes everything that counts in a stack, and gives it an ID when it has none.
 	 *
 	 * @param here the IDs that were found in this place already. The same one twice is a copy, for example from creative mode
 	 * @return if something in the stack changed
 	 */
-	private boolean look(ItemStack stack, MacePlace place, Set<UUID> here) {
-		if (stack.isEmpty() || !hasMace(stack)) {
+	private boolean look(ItemStack stack, TrackedPlace place, Set<UUID> here) {
+		if (stack.isEmpty() || !this.has(stack)) {
 			return false;
 		}
 
 		boolean[] needsId = new boolean[1];
 		Set<UUID> noted = new HashSet<>();
 		ItemTree.visit(stack, (found, inside) -> {
-			if (found.is(Items.MACE)) {
-				UUID id = idOf(found);
+			if (this.counts(found)) {
+				UUID id = this.idOf(found);
 
 				if (id == null || here.contains(id) || noted.contains(id) || this.isCopy(id, place)) {
 					needsId[0] = true;
 				} else {
 					noted.add(id);
-					this.note(id, inside == null ? place : place.inside(inside.getItem().getDescriptionId()));
+					this.note(id, this.whatIs(found), inside == null ? place : place.inside(inside.getItem().getDescriptionId()));
 				}
 			}
 		});
@@ -272,41 +264,41 @@ public final class Maces implements Savable {
 			return false;
 		}
 
-		String outside = stack.is(Items.MACE) ? place.inside() : stack.getItem().getDescriptionId();
+		String outside = this.counts(stack) ? place.inside() : stack.getItem().getDescriptionId();
 		return ItemTree.edit(stack, found -> {
 			// The first one with each ID keeps it.
-			if (!found.is(Items.MACE) || noted.remove(idOf(found))) {
+			if (!this.counts(found) || noted.remove(this.idOf(found))) {
 				return false;
 			}
 
-			UUID id = giveId(found);
+			UUID id = this.giveId(found);
 			here.add(id);
-			this.note(id, place.inside(outside));
+			this.note(id, this.whatIs(found), place.inside(outside));
 			return true;
 		});
 	}
 
-	/** If the mace with this ID still is somewhere else, so that this one is a copy of it. */
-	private boolean isCopy(UUID id, MacePlace place) {
-		Mace known = this.maces.get(id);
+	/** If the one with this ID still is somewhere else, so that this one is a copy of it. */
+	private boolean isCopy(UUID id, TrackedPlace place) {
+		Tracked known = this.known.get(id);
 		return known != null && !known.place.isSame(place) && this.isThere(known) == Search.FOUND;
 	}
 
-	private void note(UUID id, MacePlace place) {
-		Mace mace = this.maces.get(id);
+	private void note(UUID id, String what, TrackedPlace place) {
+		Tracked one = this.known.get(id);
 		long now = System.currentTimeMillis();
 
-		if (mace == null) {
-			this.maces.put(id, new Mace(id, place, now));
+		if (one == null) {
+			this.known.put(id, new Tracked(id, what, place, now));
 			this.changed();
 			return;
 		}
 
-		mace.seen = now;
-		mace.missed = 0;
+		one.seen = now;
+		one.missed = 0;
 
-		if (!mace.place.equals(place)) {
-			mace.place = place;
+		if (!one.place.equals(place)) {
+			one.place = place;
 			this.changed();
 		}
 	}
@@ -323,7 +315,7 @@ public final class Maces implements Savable {
 		}
 	}
 
-	private void lookIn(Container container, MacePlace place, Set<UUID> here) {
+	private void lookIn(Container container, TrackedPlace place, Set<UUID> here) {
 		boolean[] changed = new boolean[1];
 		eachItem(container, stack -> changed[0] |= this.look(stack, place, here));
 
@@ -336,7 +328,7 @@ public final class Maces implements Savable {
 
 	/** Something about a block with contents changed. Very common, so it is only remembered here. */
 	public static void blockChanged(ServerLevel level, BlockPos pos) {
-		with(maces -> maces.changedBlocks.computeIfAbsent(level, any -> new LongOpenHashSet()).add(pos.asLong()));
+		with(tracker -> tracker.changedBlocks.computeIfAbsent(level, any -> new LongOpenHashSet()).add(pos.asLong()));
 	}
 
 	private static @Nullable BlockEntity blockAt(ServerLevel level, BlockPos pos) {
@@ -348,7 +340,7 @@ public final class Maces implements Savable {
 		BlockEntity block = blockAt(level, pos);
 
 		if (block instanceof Container container) {
-			this.lookIn(container, MacePlace.ofBlock(level, pos, block.getBlockState()), new HashSet<>());
+			this.lookIn(container, TrackedPlace.ofBlock(level, pos, block.getBlockState()), new HashSet<>());
 		}
 	}
 
@@ -361,7 +353,7 @@ public final class Maces implements Savable {
 
 		for (BlockEntity block : List.copyOf(chunk.getBlockEntities().values())) {
 			if (changed.remove(block.getBlockPos().asLong()) && block instanceof Container container) {
-				this.lookIn(container, MacePlace.ofBlock(level, block.getBlockPos(), block.getBlockState()), new HashSet<>());
+				this.lookIn(container, TrackedPlace.ofBlock(level, block.getBlockPos(), block.getBlockState()), new HashSet<>());
 			}
 		}
 	}
@@ -374,7 +366,7 @@ public final class Maces implements Savable {
 		}
 	}
 
-	/** Only remembers where it was. When it is really gone, the mace is missed there. */
+	/** Only remembers where it was. When it is really gone, what it had is missed there. */
 	private void disappeared(Entity entity) {
 		Entity.RemovalReason reason = entity.getRemovalReason();
 
@@ -394,8 +386,8 @@ public final class Maces implements Savable {
 			return;
 		}
 
-		MacePlace.Kind kind = entity instanceof ItemEntity ? MacePlace.Kind.GROUND : entity instanceof ItemFrame ? MacePlace.Kind.FRAME : MacePlace.Kind.ENTITY;
-		MacePlace place = new MacePlace(kind, entity.level().dimension(), entity.blockPosition().immutable(), entity.getUUID(), 0, entity.getType().getDescriptionId(), "");
+		TrackedPlace.Kind kind = entity instanceof ItemEntity ? TrackedPlace.Kind.GROUND : entity instanceof ItemFrame ? TrackedPlace.Kind.FRAME : TrackedPlace.Kind.ENTITY;
+		TrackedPlace place = new TrackedPlace(kind, entity.level().dimension(), entity.blockPosition().immutable(), entity.getUUID(), 0, entity.getType().getDescriptionId(), "");
 		Set<UUID> here = new HashSet<>();
 
 		eachItem(entity, stack -> this.look(stack, place, here));
@@ -442,10 +434,10 @@ public final class Maces implements Savable {
 	/** Everything of one player. What lies in a workbench is still theirs. */
 	private void lookAt(ServerPlayer player) {
 		Set<UUID> here = new HashSet<>();
-		MacePlace inventory = MacePlace.ofPlayer(MacePlace.Kind.INVENTORY, player.getUUID(), 0);
+		TrackedPlace inventory = TrackedPlace.ofPlayer(TrackedPlace.Kind.INVENTORY, player.getUUID(), 0);
 		this.lookIn(player.getInventory(), inventory, here);
 		eachLoose(player, stack -> this.look(stack, inventory, here));
-		this.lookIn(player.getEnderChestInventory(), MacePlace.ofPlayer(MacePlace.Kind.ENDER_CHEST, player.getUUID(), 0), new HashSet<>());
+		this.lookIn(player.getEnderChestInventory(), TrackedPlace.ofPlayer(TrackedPlace.Kind.ENDER_CHEST, player.getUUID(), 0), new HashSet<>());
 	}
 
 	/** What is on the cursor, or in a workbench that gives everything back when it closes. */
@@ -461,23 +453,31 @@ public final class Maces implements Savable {
 
 	/** A player crafted something. Counts it right away, before anyone else can craft one. */
 	public static void crafted(ServerPlayer player, ItemStack result) {
-		with(maces -> {
-			MacePlace place = MacePlace.ofPlayer(MacePlace.Kind.INVENTORY, player.getUUID(), 0);
-			maces.tagNew(result, place);
-			player.getInventory().getNonEquipmentItems().forEach(stack -> maces.tagNew(stack, place));
-			maces.tagNew(player.getInventory().getItem(Inventory.SLOT_OFFHAND), place);
-			maces.tagNew(player.containerMenu.getCarried(), place);
+		with(tracker -> {
+			TrackedPlace place = TrackedPlace.ofPlayer(TrackedPlace.Kind.INVENTORY, player.getUUID(), 0);
+			tracker.countNew(result, place);
+			player.getInventory().getNonEquipmentItems().forEach(stack -> tracker.countNew(stack, place));
+			tracker.countNew(player.getInventory().getItem(Inventory.SLOT_OFFHAND), place);
+			tracker.countNew(player.containerMenu.getCarried(), place);
 		});
 	}
 
 	/** A crafter made something. */
 	public static void crafted(ServerLevel level, BlockPos crafter, ItemStack result) {
-		with(maces -> maces.tagNew(result, MacePlace.ofBlock(level, crafter, level.getBlockState(crafter))));
+		with(tracker -> tracker.countNew(result, TrackedPlace.ofBlock(level, crafter, level.getBlockState(crafter))));
 	}
 
-	private void tagNew(ItemStack stack, MacePlace place) {
-		if (stack.is(Items.MACE) && idOf(stack) == null) {
-			this.note(giveId(stack), place);
+	private void countNew(ItemStack stack, TrackedPlace place) {
+		if (!this.counts(stack)) {
+			return;
+		}
+
+		UUID id = this.idOf(stack);
+
+		if (id == null) {
+			this.note(this.giveId(stack), this.whatIs(stack), place);
+		} else if (!this.known.containsKey(id)) {
+			this.note(id, this.whatIs(stack), place);
 		}
 	}
 
@@ -494,7 +494,7 @@ public final class Maces implements Savable {
 		if (vehicle != player && vehicle.hasExactlyOnePlayerPassenger()) {
 			for (Entity entity : vehicle.getPassengersAndSelf().toList()) {
 				if (!isFake(entity)) {
-					MacePlace place = MacePlace.ofPlayer(MacePlace.Kind.INVENTORY, player.getUUID(), 0).inside(entity.getType().getDescriptionId());
+					TrackedPlace place = TrackedPlace.ofPlayer(TrackedPlace.Kind.INVENTORY, player.getUUID(), 0).inside(entity.getType().getDescriptionId());
 					Set<UUID> here = new HashSet<>();
 					eachItem(entity, stack -> this.look(stack, place, here));
 				}
@@ -512,8 +512,8 @@ public final class Maces implements Savable {
 	// Containers that are not in the world
 
 	/** One was loaded, or something in it changed. Everything that keeps items in its own way has to call this. */
-	public static void containerChanged(Container container, MacePlace place) {
-		with(maces -> maces.changedContainers.put(container, place));
+	public static void containerChanged(Container container, TrackedPlace place) {
+		with(tracker -> tracker.changedContainers.put(container, place));
 	}
 
 	// Checking
@@ -533,7 +533,7 @@ public final class Maces implements Savable {
 		}
 
 		if (!this.changedContainers.isEmpty()) {
-			Map<Container, MacePlace> containers = new IdentityHashMap<>(this.changedContainers);
+			Map<Container, TrackedPlace> containers = new IdentityHashMap<>(this.changedContainers);
 			this.changedContainers.clear();
 			containers.forEach((container, place) -> this.lookIn(container, place, new HashSet<>()));
 		}
@@ -546,10 +546,10 @@ public final class Maces implements Savable {
 		UNKNOWN
 	}
 
-	private Search isThere(Mace mace) {
-		MacePlace place = mace.place;
+	private Search isThere(Tracked one) {
+		TrackedPlace place = one.place;
 		boolean[] found = new boolean[1];
-		Consumer<ItemStack> look = stack -> found[0] |= hasMace(stack, mace.id());
+		Consumer<ItemStack> look = stack -> found[0] |= this.has(stack, one.id());
 
 		switch (place.kind()) {
 			case INVENTORY, ENDER_CHEST -> {
@@ -559,7 +559,7 @@ public final class Maces implements Savable {
 					return Search.UNKNOWN;
 				}
 
-				if (place.kind() == MacePlace.Kind.ENDER_CHEST) {
+				if (place.kind() == TrackedPlace.Kind.ENDER_CHEST) {
 					eachItem(player.getEnderChestInventory(), look);
 				} else {
 					eachItem(player.getInventory(), look);
@@ -615,12 +615,18 @@ public final class Maces implements Savable {
 		// What moved in this tick is not missing.
 		this.tick();
 		this.omen.server.getPlayerList().getPlayers().forEach(this::lookAt);
-		List<Mace> missing = new ArrayList<>();
+		List<Tracked> missing = new ArrayList<>();
 
-		for (Mace mace : List.copyOf(this.maces.values())) {
-			switch (this.isThere(mace)) {
-				case FOUND -> this.stillThere(mace);
-				case NOT_FOUND -> missing.add(mace);
+		for (Tracked one : List.copyOf(this.known.values())) {
+			if (!this.canExist(one)) {
+				this.known.remove(one.id());
+				this.changed();
+				continue;
+			}
+
+			switch (this.isThere(one)) {
+				case FOUND -> this.stillThere(one);
+				case NOT_FOUND -> missing.add(one);
 				case UNKNOWN -> {
 				}
 			}
@@ -630,25 +636,25 @@ public final class Maces implements Savable {
 			return;
 		}
 
-		missing.forEach(mace -> mace.missed++);
+		missing.forEach(one -> one.missed++);
 
 		// It went somewhere that nothing told about, such as into the hands of a zombie.
-		if (missing.stream().anyMatch(mace -> mace.missed == 1 || mace.missed == MOST_MISSED)) {
+		if (missing.stream().anyMatch(one -> one.missed == 1 || one.missed == MOST_MISSED)) {
 			this.searchEntities();
 		}
 
-		List<Mace> gone = missing.stream().filter(mace -> mace.missed >= MOST_MISSED).toList();
+		List<Tracked> gone = missing.stream().filter(one -> one.missed >= MOST_MISSED).toList();
 
 		if (!gone.isEmpty()) {
-			gone.forEach(mace -> this.maces.remove(mace.id()));
+			gone.forEach(one -> this.known.remove(one.id()));
 			this.changed();
 		}
 	}
 
-	private void stillThere(Mace mace) {
-		MacePlace place = mace.place;
-		mace.seen = System.currentTimeMillis();
-		mace.missed = 0;
+	private void stillThere(Tracked one) {
+		TrackedPlace place = one.place;
+		one.seen = System.currentTimeMillis();
+		one.missed = 0;
 
 		// They move.
 		if (place.kind().ofEntity()) {
@@ -656,7 +662,7 @@ public final class Maces implements Savable {
 		}
 	}
 
-	/** Only when a mace is missing, because it goes through every entity that is loaded. */
+	/** Only when one is missing, because it goes through every entity that is loaded. */
 	private void searchEntities() {
 		for (ServerLevel level : this.omen.server.getAllLevels()) {
 			List<Entity> entities = new ArrayList<>();
@@ -666,22 +672,27 @@ public final class Maces implements Savable {
 	}
 
 	/** If someone could go there and see it right now. */
-	public boolean isSeenNow(Mace mace) {
-		return mace.missed == 0 && this.isThere(mace) == Search.FOUND;
+	public boolean isSeenNow(Tracked one) {
+		return one.missed == 0 && this.isThere(one) == Search.FOUND;
 	}
 
 	@Override
 	public void save() {
 		JsonArray all = new JsonArray();
-		this.maces.values().forEach(mace -> {
+		this.known.values().forEach(one -> {
 			JsonObject json = new JsonObject();
-			json.addProperty("id", mace.id().toString());
-			json.add("place", mace.place.write());
-			json.addProperty("seen", mace.seen);
+			json.addProperty("id", one.id().toString());
+
+			if (!one.what().isEmpty()) {
+				json.addProperty("what", one.what());
+			}
+
+			json.add("place", one.place.write());
+			json.addProperty("seen", one.seen);
 			all.add(json);
 		});
 		JsonObject json = new JsonObject();
-		json.add("maces", all);
+		json.add(this.listName, all);
 		this.file.save(json);
 	}
 }

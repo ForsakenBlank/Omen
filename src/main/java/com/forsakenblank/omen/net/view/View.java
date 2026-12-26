@@ -73,6 +73,7 @@ public sealed interface View {
 			case Nulls view -> 33;
 			case NullGear view -> 34;
 			case NullOrders view -> 35;
+			case WeaponTracker view -> 36;
 		};
 	}
 
@@ -114,6 +115,7 @@ public sealed interface View {
 			case 33 -> Nulls.CODEC;
 			case 34 -> NullGear.CODEC;
 			case 35 -> NullOrders.CODEC;
+			case 36 -> WeaponTracker.CODEC;
 			default -> throw new DecoderException("Unknown view " + number);
 		};
 	}
@@ -687,6 +689,39 @@ public sealed interface View {
 			LogLine.CODEC.apply(ByteBufCodecs.list()), Punishments::entries,
 			ByteBufCodecs.BOOL, Punishments::more,
 			Punishments::new);
+	}
+
+	/**
+	 * A page of where super weapons are.
+	 *
+	 * @param counts every weapon that exists or has a limit, on every page
+	 * @param more   if there is another page
+	 */
+	record WeaponTracker(List<WeaponCount> counts, List<WeaponPlace> weapons, boolean more) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, WeaponTracker> CODEC = StreamCodec.composite(
+			WeaponCount.CODEC.apply(ByteBufCodecs.list()), WeaponTracker::counts,
+			WeaponPlace.CODEC.apply(ByteBufCodecs.list()), WeaponTracker::weapons,
+			ByteBufCodecs.BOOL, WeaponTracker::more,
+			WeaponTracker::new);
+	}
+
+	/** @param limit 0 is no limit */
+	record WeaponCount(Item icon, String name, int count, int limit) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, WeaponCount> CODEC = StreamCodec.composite(
+			ITEM_CODEC, WeaponCount::icon,
+			ByteBufCodecs.STRING_UTF8, WeaponCount::name,
+			ByteBufCodecs.VAR_INT, WeaponCount::count,
+			ByteBufCodecs.VAR_INT, WeaponCount::limit,
+			WeaponCount::new);
+	}
+
+	/** @param where the same as for a mace */
+	record WeaponPlace(Item icon, String name, MaceInfo where) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, WeaponPlace> CODEC = StreamCodec.composite(
+			ITEM_CODEC, WeaponPlace::icon,
+			ByteBufCodecs.STRING_UTF8, WeaponPlace::name,
+			MaceInfo.CODEC, WeaponPlace::where,
+			WeaponPlace::new);
 	}
 
 	/**

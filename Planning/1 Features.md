@@ -212,7 +212,34 @@ Super weapons are Omen items. A fishing rod is the default for most of them, and
   - Blue skulls break hard blocks such as obsidian like in vanilla. A switch turns that off.
 - **SWP-04 Null horn (1.1.0, phase 4).** A goat horn that calls null members. See NUL-05.
 - **SWP-05 Null rod (1.1.0, phase 4).** A fishing rod that calls null members with ender pearls from the sky. See NUL-06.
-- **SWP-06 More super weapons (1.1.0, phase 8).** Whatever is ticked in `9 Super weapon checklist.md`. Phase 8 has four parts, one for each section of it: defence and rules, from the sky, guns and traps, and more Null. The chat of a part gives each idea its own ID here with its full behaviour before it codes it. A part without ticks is skipped.
+- **SWP-06 More super weapons (1.1.0, phase 8).** Whatever is ticked in `9 Super weapon checklist.md`. Phase 8 has four parts. The chat of a part gives each idea its own ID in this file with its full behaviour before it codes it. Part 1 made SWP-07 to SWP-12 and RUL-19.
+- **SWP-07 Ammo (1.1.0, phase 8 part 1).** A weapon can need something for every shot, such as 64 TNT or 3 wither skulls. It is taken from the inventory of whoever uses it.
+  - One switch for the whole server under Settings, Super weapons: "Weapons need ammo", off by default.
+  - Each weapon has its own choice next to it: like the server (default), always, or never. And its own list of what one shot costs, with items and amounts. Empty means that it costs nothing.
+  - Defaults: 64 TNT for an orbital cannon, 3 wither skeleton skulls for the skull cannon, 64 arrows for the arrow storm, 8 lightning rods for the lightning storm, 8 echo shards for the Null horn, and 16 ender pearls for the Null rod.
+  - Everything in the inventory and the other hand counts, but not what is in shulker boxes and bundles. Omen items are never ammo. Players in creative mode need none.
+  - Without enough of it the use is refused, says what is missing, and takes nothing. A refusal for another reason takes nothing either.
+  - What one shot costs is in the lore of the weapon while it counts. Giving orders with a horn or rod costs nothing.
+- **SWP-08 Weapon limit and tracker (1.1.0, phase 8 part 1).** Works like the mace tracker (RUL-05).
+  - Each weapon has a setting for how many of it can exist. 0 is no limit, and the default.
+  - When there are that many, it cannot be given or crafted, by hand or in a crafter, until one is used up or destroyed. The answer says why.
+  - A page opened from the super weapons page, and `/omen weapon tracker`: how many there are of each one, and where each one was last seen, which are the same places as for maces. `/omen weapon forget <id>` stops counting one that cannot exist anymore.
+  - A copy from creative mode or a snapshot counts as one more. Nothing is ever taken away from anyone, also when the limit is made lower.
+- **SWP-09 Arrow storm (1.1.0, phase 8 part 1).** Hundreds of arrows rain on the spot that is looked at.
+  - Settings: arrows (default 300, at most 2000), arrows per tick (default 15), radius (default 12), height (default 40), speed, damage of one arrow (default 3 hearts), burning arrows (off), and tipped arrows: a list of potions, of which every arrow has one at random (default none).
+  - Arrows are gone 2 seconds after they landed, and nobody can pick them up. They break no blocks. Burning arrows light TNT and campfires like normal ones.
+- **SWP-10 Lightning storm (1.1.0, phase 8 part 1).** A fishing rod that calls lightning where its user looks, and many more bolts around that spot.
+  - Settings: strikes (default 40, at most 500), strikes per second (default 10), radius (default 12), damage of one strike (default 2.5 hearts, like in Minecraft), sets fire (on), and how many of 100 strikes go for a player or mob in the area instead of a random spot (default 25).
+  - The first bolt always hits the spot itself. In a cave the bolts come from the ceiling. Mobs do not turn into others, such as villagers into witches.
+
+- **SWP-11 Nuke formations (1.1.0, phase 8 part 1).** How the TNT of a nuke lies on the ground, picked from pictures.
+  - Original: clean rings (default). Rings: rings that are broken into short pieces. Double rings: the same, but twice as wide, up to 100 blocks. Flower: 16 lines from the middle outwards, a bit bent.
+  - Opening a nuke in the UI shows a picture of each formation from above, made from its own numbers and all in the same scale. The picked one is marked. Under them are "Other settings", "Take one", and "Take one for one use".
+  - Also a normal setting of the weapon, so it works with `/omen weapon set`.
+- **SWP-12 For one use (1.1.0, phase 8 part 1).** Every super weapon can also be given as one that breaks after one use, whatever its own number of uses is.
+  - It has 1 durability left and breaks like a fishing rod when it is used. In the UI it is a switch when giving a weapon, and in commands `/omen weapon give <weapon> <who> <count> once`.
+  - A Null rod or horn like this breaks right away too. The army then gets its orders from `/null` and the page in the UI.
+  - Every other weapon with limited uses shows how many are left as its durability as well.
 
 ## NUL: Null
 
@@ -437,6 +464,10 @@ Players unlock abilities and traits and make them stronger in a tree that admins
 ## New server setting
 
 - **RUL-18 Maintenance mode (1.1.0, phase 16).** Only chosen roles can join. Admin page and `/omen maintenance`.
+- **RUL-19 Anvil dupe (1.1.0, phase 8 part 1).** An old bug as a feature, for anarchy servers and fun. Off by default, under Settings, Items and recipes.
+  - When an anvil breaks while someone takes something out of it, renamed, repaired or combined, and their inventory is full at that moment, there is a chance of 10% (setting) that the item exists twice. The copy falls out of the broken anvil.
+  - The copy is exactly the same, also with what is in a shulker box. Players in creative mode never break anvils, so it does not work for them.
+  - It never makes more maces or super weapons than their limits allow. Omen items cannot go into an anvil by themselves. A second Totem of Null from a shulker box is a dead one, like every copy of it.
   - Settings: which roles (default Admin), the message for everyone who is refused, the text in the server list, and a time after which it ends by itself (off). The owner can always join.
   - Switching it on does not kick anyone. A **Kick** button kicks every player who is online and has none of the chosen roles, with the message. It asks first and shows who and how many. Another switch does this by itself 30 seconds after a warning (off).
   - Stays on after a restart, and admins see a reminder when they join. A temporary role counts while it lasts.

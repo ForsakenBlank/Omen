@@ -102,7 +102,7 @@ public final class VoidChests {
 		}
 
 		VoidPage page = new VoidPage(key.owner, key.number, read.content(), read.broken(), this.ops());
-		page.tellMaces();
+		page.tellTrackers();
 		return page;
 	}
 

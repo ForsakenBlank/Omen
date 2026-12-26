@@ -101,7 +101,7 @@ Everything is under `<world>/omen/`, so each singleplayer world has its own. The
 | --- | --- |
 | `settings.json`, `roles.json`, `presets/*.json`, `loadouts.json`, `teams.json`, `arenas/*.json` | JSON |
 | `lockdown.json` | JSON. Who is locked down, and if the panic button is held |
-| `maces.json` | JSON. Every known mace with its hidden ID and where it was last seen |
+| `maces.json`, `weapon-tracker.json` | JSON. Every known mace and super weapon (1.1.0) with its hidden ID and where it was last seen |
 | `grace.json`, `border.json`, `clock.json` | JSON. How far a grace period and the border stages are, and the time of day that was stopped |
 | `players/<uuid>.json` | Grants, own settings, lives, homes, cooldowns, mute, warnings that were not seen yet |
 | `voidchest/<uuid>/<page>.nbt`, `teamchest/<uuid>.nbt`, `snapshots/<id>.nbt`, `arenas/<id>.nbt` | Compressed NBT with registry aware item codecs |
@@ -174,6 +174,8 @@ New in 1.1.0, for null members:
 - A `Weapon` is a saved set of settings with a `WeaponKind`. A shot is a `Strike` with an owner, a target, a warning time and what it puts in the world. Every tick each strike may make a part of its explosives, within the server limit.
 - Everything that a strike makes is marked and never saved with the world, so that nothing is left after a crash. Ceasefire goes through all marked entities.
 - The chunks around the target get a ticket while a strike runs, because they can be further away than where the world ticks.
+- What every weapon has, such as ammo and the limit of how many exist, is in `WeaponKind` and never in one weapon.
+- `rules/tracking` has one `ItemTracker` for maces and super weapons. It hears of everything in the world once, and the subclasses only say what counts.
 - Explosions go through one place that asks arenas, border, grace period, teams and bubbles before blocks and players are hurt.
 
 ## Order of a hit

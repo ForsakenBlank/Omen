@@ -5,6 +5,7 @@ import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.items.ItemUse;
 import com.forsakenblank.omen.items.SavedItem;
+import com.forsakenblank.omen.setting.ItemAmount;
 import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.WholeType;
 import com.forsakenblank.omen.weapon.Aim;
@@ -38,7 +39,7 @@ public final class NullRod extends NullCaller {
 	private final Setting<Integer> spread;
 
 	public NullRod() {
-		super("null_rod", "Null rod", Items.FISHING_ROD, new Shared(true, false, TimeUnit.SECONDS.toMillis(3), "How long it takes until the pearls start to fall."));
+		super("null_rod", "Null rod", Items.FISHING_ROD, new Shared(true, false, false, TimeUnit.SECONDS.toMillis(3), "How long it takes until the pearls start to fall.", List.of(new ItemAmount(Items.ENDER_PEARL, 16))));
 		this.height = this.what.add(Setting.of("height", new WholeType(1, 200), 40)
 			.name("Height")
 			.describe("How many blocks above the target the pearls start. In a cave they start under the ceiling."));

@@ -7,6 +7,7 @@ import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.event.arena.Arena;
 import com.forsakenblank.omen.identity.Quiet;
+import com.forsakenblank.omen.items.ItemKinds;
 import com.forsakenblank.omen.items.ItemStore;
 import com.forsakenblank.omen.items.SavedItem;
 import com.forsakenblank.omen.log.WeaponEntry;
@@ -61,6 +62,7 @@ public final class Weapons {
 	private final OmenServer omen;
 	public final ItemStore saved;
 	public final WeaponLog log;
+	public final WeaponTracker tracker;
 	private final Sights sights;
 	private final List<Strike> strikes = new ArrayList<>();
 	/** How long the explosions of this tick took. */
@@ -77,11 +79,21 @@ public final class Weapons {
 		this.omen = omen;
 		this.saved = new ItemStore(omen, "weapons.json", AdminTool.WEAPONS, Arsenal.READY);
 		this.log = new WeaponLog(omen);
+		this.tracker = new WeaponTracker(omen, this);
 		this.sights = new Sights(omen);
 	}
 
 	List<Strike> strikes() {
 		return this.strikes;
+	}
+
+	/** What one shot costs is in the lore of every weapon. */
+	public void ammoChanged() {
+		ItemKinds.all().forEach(kind -> {
+			if (kind instanceof WeaponKind weapon) {
+				this.saved.kindChanged(weapon);
+			}
+		});
 	}
 
 	// What is allowed

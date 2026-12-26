@@ -22,7 +22,7 @@ import com.forsakenblank.omen.moderation.blocks.Inspector;
 import com.forsakenblank.omen.net.OmenNetworking;
 import com.forsakenblank.omen.null_army.NullArmy;
 import com.forsakenblank.omen.rules.Mechanics;
-import com.forsakenblank.omen.rules.maces.Maces;
+import com.forsakenblank.omen.rules.tracking.ItemTracker;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -53,7 +53,7 @@ public class Omen implements ModInitializer {
 		ItemClicks.register();
 		Mechanics.register();
 		Attacks.register();
-		Maces.register();
+		ItemTracker.register();
 		// After everything that can refuse a hit.
 		NullArmy.register();
 		Punishments.register();

@@ -50,13 +50,15 @@ import com.forsakenblank.omen.rules.Border;
 import com.forsakenblank.omen.rules.BorderStageType;
 import com.forsakenblank.omen.rules.RecipeRules;
 import com.forsakenblank.omen.rules.RuleSettings;
-import com.forsakenblank.omen.rules.maces.Mace;
+import com.forsakenblank.omen.rules.tracking.ItemTracker;
+import com.forsakenblank.omen.rules.tracking.Tracked;
 import com.forsakenblank.omen.setting.ChoiceType;
 import com.forsakenblank.omen.setting.DurationType;
 import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.SettingPage;
 import com.forsakenblank.omen.setting.SettingRegistry;
 import com.forsakenblank.omen.setting.SettingScope;
+import com.forsakenblank.omen.weapon.WeaponTracker;
 import com.forsakenblank.omen.weapon.Weapons;
 
 import java.util.ArrayList;
@@ -325,7 +327,7 @@ public final class ViewService {
 				}
 			}
 			case ITEMS -> this.omen.permissions.require(actor, AdminTool.ITEMS);
-			case WEAPONS, WEAPON_LOG -> this.omen.permissions.require(actor, AdminTool.WEAPONS);
+			case WEAPONS, WEAPON_LOG, WEAPON_TRACKER -> this.omen.permissions.require(actor, AdminTool.WEAPONS);
 			case OWN_RECIPES -> this.omen.permissions.require(actor, AdminTool.RECIPES);
 			case NULLS, NULL_GEAR -> this.omen.permissions.require(actor, AdminTool.NULL);
 			case NULL_ORDERS -> this.requireFeature(actor, Features.NULL_ORDERS);
@@ -406,6 +408,7 @@ public final class ViewService {
 			case MACES -> this.maces(actor, watcher.asked.page());
 			case RECIPES -> this.recipes(watcher.asked);
 			case ITEMS -> new View.Items(this.omen.items.saved.all().stream().map(ViewService::savedItem).toList(), this.groups());
+			case WEAPON_TRACKER -> this.weaponTracker(actor, watcher.asked.page());
 			case WEAPONS -> new View.Items(this.omen.weapons.saved.all().stream().map(ViewService::savedItem).toList(), this.groups());
 			case OWN_RECIPES -> this.ownRecipes();
 			case NULLS -> this.nulls(actor);
@@ -734,15 +737,43 @@ public final class ViewService {
 	}
 
 	private View maces(Actor actor, int page) {
-		List<Mace> maces = page(this.omen.maces.all().stream(), page);
+		List<Tracked> maces = page(this.omen.maces.all().stream(), page);
 		return new View.Maces(this.omen.maces.count(), this.omen.maces.limit(),
-			maces.stream().limit(LIST_PAGE).map(mace -> new View.MaceInfo(mace.shortId(), this.omen.maces.describe(mace),
-				!this.showsWhenSeen(actor, mace) ? -1 : this.omen.maces.isSeenNow(mace) ? 0 : mace.seen())).toList(),
+			maces.stream().limit(LIST_PAGE).map(mace -> this.place(actor, this.omen.maces, mace)).toList(),
 			maces.size() > LIST_PAGE);
 	}
 
-	/** When a mace was seen would tell that its player is online, also to those who may not know that. */
-	public boolean showsWhenSeen(Actor actor, Mace mace) {
+	private View.MaceInfo place(Actor actor, ItemTracker tracker, Tracked one) {
+		return new View.MaceInfo(one.shortId(), tracker.describe(one), !this.showsWhenSeen(actor, one) ? -1 : tracker.isSeenNow(one) ? 0 : one.seen());
+	}
+
+	private View weaponTracker(Actor actor, int page) {
+		WeaponTracker tracker = this.omen.weapons.tracker;
+		List<View.WeaponCount> counts = new ArrayList<>();
+		List<View.WeaponPlace> places = new ArrayList<>();
+
+		for (SavedItem weapon : this.omen.weapons.saved.all()) {
+			if (tracker.count(weapon) > 0 || WeaponTracker.limit(weapon) > 0) {
+				counts.add(new View.WeaponCount(weapon.look().item(), weapon.name(), tracker.count(weapon), WeaponTracker.limit(weapon)));
+			}
+		}
+
+		List<Tracked> found = page(tracker.all().stream(), page);
+
+		for (Tracked one : found.stream().limit(LIST_PAGE).toList()) {
+			SavedItem weapon = tracker.weaponOf(one);
+
+			// Those of a weapon that was just deleted are gone within a second.
+			if (weapon != null) {
+				places.add(new View.WeaponPlace(weapon.look().item(), weapon.name(), this.place(actor, tracker, one)));
+			}
+		}
+
+		return new View.WeaponTracker(counts, places, found.size() > LIST_PAGE);
+	}
+
+	/** When a mace or super weapon was seen would tell that its player is online, also to those who may not know that. */
+	public boolean showsWhenSeen(Actor actor, Tracked mace) {
 		ServerPlayer holder = mace.place().kind().ofPlayer() ? this.omen.server.getPlayerList().getPlayer(mace.place().holder()) : null;
 		return holder == null || this.omen.identity.mayKnow(actor.player(), holder);
 	}

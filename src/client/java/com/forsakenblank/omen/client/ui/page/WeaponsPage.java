@@ -21,6 +21,8 @@ public final class WeaponsPage extends ItemsPage {
 		.hint(Text.tr("ui.weapon.ceasefire.hint", "Stops every super weapon now, and removes everything that is still in the air"));
 	private final UiButton log = new UiButton(Text.tr("ui.weapon.log", "Log"), () -> Actions.open(new WeaponLogPage()))
 		.hint(Text.tr("ui.weapon.log.hint", "Who used which super weapon, and where"));
+	private final UiButton tracker = new UiButton(Text.tr("ui.weapon.tracker", "Tracker"), () -> Actions.open(new WeaponTrackerPage()))
+		.hint(Text.tr("ui.weapon.tracker.hint", "How many there are of each super weapon, and where they were last seen"));
 	private final UiButton settings = new UiButton(Text.tr("ui.settings", "Settings"), () -> Actions.openPage(WeaponSettings.PAGE));
 
 	public WeaponsPage() {
@@ -29,7 +31,7 @@ public final class WeaponsPage extends ItemsPage {
 
 	@Override
 	public List<UiButton> buttons() {
-		List<UiButton> buttons = new ArrayList<>(List.of(this.settings, this.log));
+		List<UiButton> buttons = new ArrayList<>(List.of(this.settings, this.log, this.tracker));
 		buttons.addAll(super.buttons());
 		buttons.add(this.ceasefire);
 		return buttons;
