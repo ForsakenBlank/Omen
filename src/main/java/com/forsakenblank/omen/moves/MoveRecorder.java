@@ -8,6 +8,7 @@ import com.forsakenblank.omen.bot.motion.Need;
 import com.forsakenblank.omen.rules.tracking.Maces;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
@@ -69,8 +70,17 @@ final class MoveRecorder {
 		Act make(Axis axis);
 	}
 
-	/** @param matters false for what is no reason to go on, such as taking something in the hand */
-	private record Note(int at, Later act, boolean matters) {
+	private record Note(int at, Later act, Weight weight) {
+	}
+
+	/** What something that happened means for where a move begins and ends. */
+	private enum Weight {
+		/** Such as taking something in the hand. */
+		NOTHING,
+		/** A move can begin with it. After the last hit, people still jump while they walk away. */
+		BEGINS,
+		/** It also is a reason not to end before it. */
+		COUNTS
 	}
 
 	/** An ender pearl on its way. */
@@ -141,16 +151,15 @@ final class MoveRecorder {
 
 	// Noting
 
-	/** @param matters if a recording that did not begin yet begins with this */
-	private void note(boolean matters, IntFunction<Later> act) {
-		if (matters && !this.begun) {
+	private void note(Weight weight, IntFunction<Later> act) {
+		if (weight != Weight.NOTHING && !this.begun) {
 			this.begin();
 		}
 
 		if (this.begun && this.notes.size() < MOST_NOTES) {
 			// It belongs to the tick that is measured next.
 			int at = this.samples.size();
-			this.notes.add(new Note(at, act.apply(at), matters));
+			this.notes.add(new Note(at, act.apply(at), weight));
 		}
 	}
 
@@ -163,7 +172,7 @@ final class MoveRecorder {
 		}
 
 		if (!first.isNothing()) {
-			this.notes.add(new Note(0, axis -> new Act.Hold(0, first), false));
+			this.notes.add(new Note(0, axis -> new Act.Hold(0, first), Weight.NOTHING));
 		}
 	}
 
@@ -184,7 +193,7 @@ final class MoveRecorder {
 			this.held = held;
 
 			if (!held.isNothing()) {
-				this.note(false, at -> axis -> new Act.Hold(at, held));
+				this.note(Weight.NOTHING, at -> axis -> new Act.Hold(at, held));
 			}
 		}
 
@@ -192,7 +201,7 @@ final class MoveRecorder {
 
 		if (wings != this.wings) {
 			this.wings = wings;
-			this.note(true, at -> axis -> new Act.Wings(at, wings));
+			this.note(Weight.COUNTS, at -> axis -> new Act.Wings(at, wings));
 		}
 
 		if (wings) {
@@ -202,7 +211,7 @@ final class MoveRecorder {
 		boolean glides = this.player.isFallFlying();
 
 		if (glides && !this.glides) {
-			this.note(true, at -> axis -> new Act.Glide(at));
+			this.note(Weight.COUNTS, at -> axis -> new Act.Glide(at));
 		}
 
 		this.glides = glides;
@@ -227,7 +236,7 @@ final class MoveRecorder {
 			this.keep(weapon);
 		}
 
-		this.note(true, at -> axis -> new Act.Hit(at, item, stabs, sprints, charge, fall));
+		this.note(Weight.COUNTS, at -> axis -> new Act.Hit(at, item, stabs, sprints, charge, fall));
 	}
 
 	/** They click with the right mouse button. */
@@ -260,7 +269,7 @@ final class MoveRecorder {
 			this.pearls.add(thrown);
 		}
 
-		this.note(true, at -> axis -> new Act.Use(at, item, other, aimed && thrown == null, axis.toYaw(yaw), pitch,
+		this.note(Weight.COUNTS, at -> axis -> new Act.Use(at, item, other, aimed && thrown == null, axis.toYaw(yaw), pitch,
 			thrown == null || thrown.landed == null ? null : axis.toSpot(thrown.landed.subtract(thrown.target))));
 	}
 
@@ -306,13 +315,13 @@ final class MoveRecorder {
 		Sample before = this.samples.getLast();
 
 		if ((before.flags & Frame.GROUND) != 0 && (now.flags & Frame.GROUND) == 0 && now.place.y - before.place.y > JUMPS) {
-			this.note(true, at -> axis -> new Act.Jump(at));
+			this.note(Weight.BEGINS, at -> axis -> new Act.Jump(at));
 		}
 
 		boolean uses = this.player.isUsingItem();
 
 		if (this.uses && !uses) {
-			this.note(true, at -> axis -> new Act.Release(at));
+			this.note(Weight.COUNTS, at -> axis -> new Act.Release(at));
 		}
 
 		this.uses = uses;
@@ -327,8 +336,9 @@ final class MoveRecorder {
 			}
 
 			if (thrown.pearl == null) {
-				// The newest one that no other throw belongs to.
-				thrown.pearl = this.player.getEnderPearls().stream().filter(pearl -> this.pearls.stream().noneMatch(other -> other.pearl == pearl)).findFirst().orElse(null);
+				// The newest one that no other throw belongs to. Older ones can wait somewhere in a bubble column.
+				thrown.pearl = this.player.getEnderPearls().stream().filter(pearl -> this.pearls.stream().noneMatch(other -> other.pearl == pearl))
+					.min(Comparator.comparingInt(pearl -> pearl.tickCount)).orElse(null);
 			}
 
 			if (thrown.pearl != null) {
@@ -372,7 +382,7 @@ final class MoveRecorder {
 			}
 		}
 
-		int done = this.notes.stream().filter(Note::matters).mapToInt(Note::at).max().orElse(-1);
+		int done = this.notes.stream().filter(note -> note.weight == Weight.COUNTS).mapToInt(Note::at).max().orElse(-1);
 		last = Math.max(last, done) + BREATH;
 
 		if (done < 0) {
