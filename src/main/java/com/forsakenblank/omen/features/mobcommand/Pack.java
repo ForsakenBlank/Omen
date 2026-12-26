@@ -5,6 +5,7 @@ import com.forsakenblank.omen.area.Areas;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.feature.Activation;
+import com.forsakenblank.omen.features.possess.PossessService;
 
 import java.util.Comparator;
 import java.util.HashSet;
@@ -123,7 +124,7 @@ public final class Pack extends Area {
 
 		double keeps = Math.max(this.radius() * KEEPS, KEEPS_AT_LEAST);
 		List.copyOf(this.mobs).forEach(mob -> {
-			if (!mob.isAlive() || mob.isRemoved() || mob.level() != this.level() || !mob.closerThan(owner, keeps)) {
+			if (!mob.isAlive() || mob.isRemoved() || mob.level() != this.level() || !mob.closerThan(owner, keeps) || PossessService.isPossessed(mob)) {
 				this.mobs.remove(mob);
 				this.letGo(mob);
 			}
@@ -151,7 +152,7 @@ public final class Pack extends Area {
 		return mob instanceof Enemy && mob.isAlive() && !(mob instanceof EnderDragon) && !(mob instanceof WitherBoss)
 			&& (!(mob instanceof Warden) || this.abilityLevel() >= WARDEN_LEVEL)
 			&& !(mob instanceof OwnableEntity pet && pet.getRootOwner() instanceof ServerPlayer)
-			&& !this.angry.contains(mob) && of(mob) == null;
+			&& !this.angry.contains(mob) && of(mob) == null && !PossessService.isPossessed(mob);
 	}
 
 	private void join(Mob mob, ServerPlayer owner) {

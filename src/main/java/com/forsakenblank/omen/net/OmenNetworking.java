@@ -51,11 +51,17 @@ public final class OmenNetworking {
 		PayloadTypeRegistry.playS2C().register(SmokePayload.TYPE, SmokePayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(SightPayload.TYPE, SightPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(SpectatePayload.TYPE, SpectatePayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(PossessPayload.TYPE, PossessPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(PossessPlacePayload.TYPE, PossessPlacePayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(PossessPushPayload.TYPE, PossessPushPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(PossessWaitPayload.TYPE, PossessWaitPayload.CODEC);
 		PayloadTypeRegistry.playS2C().registerLarge(PreviewPayload.TYPE, PreviewPayload.CODEC, ViewPayload.MAX_SIZE);
 		PayloadTypeRegistry.playS2C().registerLarge(ViewPayload.TYPE, ViewPayload.CODEC, ViewPayload.MAX_SIZE);
 		PayloadTypeRegistry.playS2C().registerLarge(PresetFilePayload.TYPE, PresetFilePayload.CODEC, PresetFilePayload.MAX_SIZE);
 		PayloadTypeRegistry.playC2S().register(UsePayload.TYPE, UsePayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(MovePayload.TYPE, MovePayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(PossessMovePayload.TYPE, PossessMovePayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(PossessActPayload.TYPE, PossessActPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(RunPayload.TYPE, RunPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(WatchPayload.TYPE, WatchPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(ExportPayload.TYPE, ExportPayload.CODEC);
@@ -77,6 +83,8 @@ public final class OmenNetworking {
 		});
 		ServerPlayNetworking.registerGlobalReceiver(UsePayload.TYPE, (payload, context) -> use(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(MovePayload.TYPE, (payload, context) -> move(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(PossessMovePayload.TYPE, (payload, context) -> moveMob(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(PossessActPayload.TYPE, (payload, context) -> clickAsMob(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(RunPayload.TYPE, (payload, context) -> run(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(WatchPayload.TYPE, (payload, context) -> watch(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(ExportPayload.TYPE, (payload, context) -> exportPreset(context.player(), payload));
@@ -110,6 +118,23 @@ public final class OmenNetworking {
 
 		if (omen != null) {
 			omen.movement.received(player, payload, !MOVE_LIMIT.allow(player.getUUID()));
+		}
+	}
+
+	/** What does not get through here is made up for by the next one. */
+	private static void moveMob(ServerPlayer player, PossessMovePayload payload) {
+		OmenServer omen = OmenServer.get();
+
+		if (omen != null && payload.isPossible() && MOVE_LIMIT.allow(player.getUUID())) {
+			omen.possess.moved(player, payload);
+		}
+	}
+
+	private static void clickAsMob(ServerPlayer player, PossessActPayload payload) {
+		OmenServer omen = OmenServer.get();
+
+		if (omen != null && payload.isPossible() && USE_LIMIT.allow(player.getUUID())) {
+			omen.possess.clicked(player, payload);
 		}
 	}
 

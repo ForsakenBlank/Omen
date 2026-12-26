@@ -12,6 +12,7 @@ import com.forsakenblank.omen.data.JsonFile;
 import com.forsakenblank.omen.data.NbtFile;
 import com.forsakenblank.omen.event.EventSettings;
 import com.forsakenblank.omen.feature.Feature;
+import com.forsakenblank.omen.features.possess.PossessService;
 import com.forsakenblank.omen.features.spectate.SpectateService;
 import com.forsakenblank.omen.lives.LifeColour;
 import com.forsakenblank.omen.permission.AdminTool;
@@ -148,7 +149,8 @@ public final class Arenas {
 
 	/** If the rules do not count for this player at all. */
 	private boolean isFree(ServerPlayer player) {
-		return player.isSpectator() || BotService.isBot(player) || this.omen.settings.get(EventSettings.ARENA_FREE, player.getUUID());
+		// Whoever is inside of a mob is a spectator too, but the mob can do everything that a player can.
+		return player.isSpectator() && !PossessService.isInside(player) || BotService.isBot(player) || this.omen.settings.get(EventSettings.ARENA_FREE, player.getUUID());
 	}
 
 	/** An arena at this place that forbids something, or null. */
@@ -276,6 +278,15 @@ public final class Arenas {
 	/** Refuses a teleport that goes over the edge of an arena where that is not allowed. */
 	public void requireMove(ServerPlayer player, ServerLevel level, Vec3 to) throws RefusedException {
 		Component refusal = this.isFree(player) ? null : this.crossing(player.level(), player.position(), level, to);
+
+		if (refusal != null) {
+			throw new RefusedException(refusal);
+		}
+	}
+
+	/** The same for something in the world of a player that is not in the place of the player, such as a mob that they control. */
+	public void requireMove(ServerPlayer player, Vec3 from, Vec3 to) throws RefusedException {
+		Component refusal = this.arenas.isEmpty() || this.isFree(player) ? null : this.crossing(player.level(), from, player.level(), to);
 
 		if (refusal != null) {
 			throw new RefusedException(refusal);

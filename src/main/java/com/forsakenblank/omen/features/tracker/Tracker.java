@@ -92,7 +92,7 @@ public final class Tracker extends Ability {
 		private @Nullable Vec3 place;
 		/** The world of that place. */
 		private @Nullable Level world;
-		/** Someone inside of smoke is not found, and nothing is known from before. */
+		/** Someone inside of smoke or of a mob is not found, and nothing is known from before. */
 		private boolean unseen;
 		private TrackerPayload sent = TrackerPayload.NOTHING;
 
@@ -213,7 +213,7 @@ public final class Tracker extends Ability {
 		}
 	}
 
-	/** Someone inside of smoke cannot be found, so the arrow keeps pointing at where they were before. */
+	/** Someone inside of smoke or of a mob cannot be found, so the arrow keeps pointing at where they were before. */
 	private static void locate(OmenServer omen, ServerPlayer player, ServerPlayer target, Trail trail) {
 		if (trail.world != player.level()) {
 			trail.place = null;
@@ -222,7 +222,7 @@ public final class Tracker extends Ability {
 		boolean isHere = target.level() == player.level();
 		trail.world = player.level();
 
-		if (isHere && omen.smoke.conceals(player, target)) {
+		if (isHere && (omen.smoke.conceals(player, target) || omen.possess.conceals(player, target))) {
 			trail.unseen = trail.place == null;
 			return;
 		}

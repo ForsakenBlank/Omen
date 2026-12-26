@@ -6,6 +6,7 @@ import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.data.PlayerData;
+import com.forsakenblank.omen.features.possess.PossessService;
 import com.forsakenblank.omen.features.spectate.SpectateService;
 import com.forsakenblank.omen.log.LifeEntry;
 import com.forsakenblank.omen.log.LifeLog;
@@ -225,6 +226,16 @@ public final class LivesService {
 
 		if (source.getEntity() instanceof ServerPlayer player && player != victim) {
 			return this.omen.identity.person(player);
+		}
+
+		ServerPlayer inside = PossessService.behind(source.getEntity());
+
+		if (inside == null) {
+			inside = PossessService.behind(source.getDirectEntity());
+		}
+
+		if (inside != null && inside != victim) {
+			return this.omen.identity.person(inside);
 		}
 
 		if (credit instanceof ServerPlayer player && player != victim) {

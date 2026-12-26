@@ -147,6 +147,12 @@ public final class SpectateService {
 		return found;
 	}
 
+	/** If a viewer does more than watching, such as controlling a mob. */
+	private boolean isBusy(ServerPlayer viewer) {
+		Session session = this.sessions.get(viewer.getUUID());
+		return session != null && !session.scene.isOnlyWatched();
+	}
+
 	/** The player that someone watches right now, or null. */
 	public @Nullable UUID watched(ServerPlayer viewer) {
 		Session session = this.sessions.get(viewer.getUUID());
@@ -210,10 +216,15 @@ public final class SpectateService {
 	/** Starts watching something, or goes on with something else. */
 	public void start(Activation activation, Scene scene) throws RefusedException {
 		ServerPlayer viewer = activation.player();
+
+		if (this.isBusy(viewer)) {
+			this.stop(viewer, null);
+		}
+
 		Session session = this.sessions.get(viewer.getUUID());
 
 		if (session == null) {
-			this.requireReady(viewer);
+			this.requireReady(viewer, scene);
 			session = this.open(viewer, activation, scene);
 		} else {
 			this.leaveScene(session);
@@ -232,12 +243,12 @@ public final class SpectateService {
 		this.omen.views.changed();
 	}
 
-	private void requireReady(ServerPlayer viewer) throws RefusedException {
+	private void requireReady(ServerPlayer viewer, Scene scene) throws RefusedException {
 		if (!viewer.isAlive() || viewer.isSleeping()) {
 			throw new RefusedException(Text.tr("move.not_now", "You cannot do that right now."));
 		}
 
-		if (!this.omen.permissions.isAdmin(viewer.getUUID()) && this.omen.homes.foughtWithin(viewer.getUUID(), FIGHT_TICKS)) {
+		if (scene.isOnlyWatched() && !this.omen.permissions.isAdmin(viewer.getUUID()) && this.omen.homes.foughtWithin(viewer.getUUID(), FIGHT_TICKS)) {
 			throw new RefusedException(Text.tr("spectate.fight", "You just fought another player. Wait a moment."));
 		}
 	}
@@ -293,7 +304,7 @@ public final class SpectateService {
 		}
 
 		try {
-			session.before.restore(this.omen, viewer, withMode);
+			session.scene.wayBack(viewer, session.before).restore(this.omen, viewer, withMode);
 		} finally {
 			this.sessions.remove(viewer.getUUID());
 			this.frozen.remove(viewer.getUUID());
@@ -309,6 +320,7 @@ public final class SpectateService {
 		}
 
 		this.forgetAway(viewer);
+		session.scene.over(viewer);
 		this.omen.views.changed();
 
 		if (message != null) {
@@ -397,6 +409,10 @@ public final class SpectateService {
 	 * @return true when Minecraft must not do that
 	 */
 	public boolean picked(ServerPlayer viewer, Entity entity) {
+		if (this.isBusy(viewer)) {
+			return true;
+		}
+
 		boolean watching = isWatching(viewer);
 
 		if (!(entity instanceof ServerPlayer target)) {
@@ -448,13 +464,13 @@ public final class SpectateService {
 		}
 
 		if (!this.omen.features.isStillAllowed(session.activation)) {
-			this.stop(viewer, Text.tr("spectate.access_lost", "You cannot watch anything right now."));
+			this.stop(viewer, lost(session));
 			return;
 		}
 
 		if (!viewer.isShiftKeyDown()) {
 			session.canSneakOut = true;
-		} else if (session.canSneakOut) {
+		} else if (session.canSneakOut && session.scene.isOnlyWatched()) {
 			this.stop(viewer, null);
 			return;
 		}
@@ -465,12 +481,17 @@ public final class SpectateService {
 			end = session.scene.tick(viewer);
 		} catch (RuntimeException e) {
 			Omen.LOGGER.error("{} cannot go on watching", viewer.getGameProfile().name(), e);
-			end = Text.tr("spectate.access_lost", "You cannot watch anything right now.");
+			end = lost(session);
 		}
 
 		if (end != null) {
 			this.stop(viewer, end);
 		}
+	}
+
+	private static Component lost(Session session) {
+		return session.scene.isOnlyWatched() ? Text.tr("spectate.access_lost", "You cannot watch anything right now.")
+			: Text.tr("feature.off", "%s is off.", session.activation.feature().name());
 	}
 
 	/** Gives true when it is done, or not worth trying anymore. */

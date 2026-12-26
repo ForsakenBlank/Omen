@@ -32,6 +32,7 @@ import com.forsakenblank.omen.features.nickname.Nickname;
 import com.forsakenblank.omen.features.nickname.OwnSkin;
 import com.forsakenblank.omen.features.nightcreature.NightCreature;
 import com.forsakenblank.omen.features.nulldisguise.NullDisguise;
+import com.forsakenblank.omen.features.possess.Possess;
 import com.forsakenblank.omen.features.recall.RecallMark;
 import com.forsakenblank.omen.features.replay.DeathReplay;
 import com.forsakenblank.omen.features.scavenger.Scavenger;
@@ -76,6 +77,7 @@ public final class Features {
 	public static final BubbleShield BUBBLE_SHIELD = FeatureRegistry.register(new BubbleShield());
 	public static final MobCommand MOB_COMMAND = FeatureRegistry.register(new MobCommand());
 	public static final TrapRune TRAP_RUNE = FeatureRegistry.register(new TrapRune());
+	public static final Possess POSSESS = FeatureRegistry.register(new Possess());
 
 	public static final DoubleJump DOUBLE_JUMP = FeatureRegistry.register(new DoubleJump());
 	public static final Dash DASH = FeatureRegistry.register(new Dash());

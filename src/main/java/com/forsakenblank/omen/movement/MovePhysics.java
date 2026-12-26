@@ -1,6 +1,7 @@
 package com.forsakenblank.omen.movement;
 
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -60,10 +61,10 @@ public final class MovePhysics {
 	public record Rise(double distance, int ticks) {
 	}
 
-	/** If there is a wall within this distance next to the player. Only blocks count, and not the world border. */
-	public static boolean isBesideWall(Player player, double distance) {
-		AABB body = player.getBoundingBox();
-		return !player.level().noBlockCollision(player, body.inflate(distance, -0.001, distance));
+	/** If there is a wall within this distance next to a player or mob. Only blocks count, and not the world border. */
+	public static boolean isBesideWall(Entity body, double distance) {
+		AABB box = body.getBoundingBox();
+		return !body.level().noBlockCollision(body, box.inflate(distance, -0.001, distance));
 	}
 
 	/** If a player who does nothing special has their jumps, dashes and climbing time back. Being on the ground is not in here. */

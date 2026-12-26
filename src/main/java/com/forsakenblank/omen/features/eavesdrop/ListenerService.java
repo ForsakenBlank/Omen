@@ -259,7 +259,7 @@ public final class ListenerService {
 
 			ServerPlayer owner = this.omen.server.getPlayerList().getPlayer(listener.owner());
 
-			if (owner != null && this.omen.identity.mayKnow(owner, sender) && this.omen.dead.mayRead(owner, sender)
+			if (owner != null && this.omen.identity.mayKnow(owner, sender) && !this.omen.possess.conceals(owner, sender) && this.omen.dead.mayRead(owner, sender)
 				&& listener.activation.setting(Features.EAVESDROP.hearsChat)) {
 				owner.sendSystemMessage(Text.muted(Text.tr("eavesdrop.chat", "[Listener %s] %s", listener.number, text)));
 			}

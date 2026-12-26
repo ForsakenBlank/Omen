@@ -437,11 +437,14 @@ final class PacketFilter {
 		EnumSet<ClientboundPlayerInfoUpdatePacket.Action> actions = info.actions();
 		List<ClientboundPlayerInfoUpdatePacket.Entry> kept = new ArrayList<>();
 		List<Packet<?>> others = new ArrayList<>();
+		boolean same = true;
 
-		for (ClientboundPlayerInfoUpdatePacket.Entry entry : info.entries()) {
-			UUID id = entry.profileId();
+		for (ClientboundPlayerInfoUpdatePacket.Entry told : info.entries()) {
+			UUID id = told.profileId();
 			Face face = this.identity.face(viewer, id);
 			ServerPlayer target = this.identity.online(id);
+			ClientboundPlayerInfoUpdatePacket.Entry entry = target == null || target == viewer ? told : TabEntries.withShownMode(told, target);
+			same &= entry == told;
 
 			if (face.hasRealEntry() || target == null) {
 				kept.add(entry);
@@ -456,7 +459,7 @@ final class PacketFilter {
 			}
 		}
 
-		if (kept.size() == info.entries().size()) {
+		if (same && kept.size() == info.entries().size()) {
 			return null;
 		}
 

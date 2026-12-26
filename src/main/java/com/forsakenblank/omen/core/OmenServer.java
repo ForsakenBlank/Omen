@@ -27,6 +27,7 @@ import com.forsakenblank.omen.features.footprints.FootprintService;
 import com.forsakenblank.omen.features.hearts.MaxHearts;
 import com.forsakenblank.omen.features.homes.HomeService;
 import com.forsakenblank.omen.features.inventoryview.OfflineInventories;
+import com.forsakenblank.omen.features.possess.PossessService;
 import com.forsakenblank.omen.features.recall.RecallService;
 import com.forsakenblank.omen.features.replay.ReplayService;
 import com.forsakenblank.omen.features.silence.SilenceService;
@@ -136,6 +137,8 @@ public final class OmenServer {
 	public final Messages messages;
 	public final DeadRules dead;
 	public final SpectateService spectate;
+	/** Who is inside of which mob. */
+	public final PossessService possess;
 	public final ReplayService replays;
 	public final Maces maces;
 	public final ItemLimits itemLimits;
@@ -211,6 +214,7 @@ public final class OmenServer {
 		this.messages = new Messages(this);
 		this.dead = new DeadRules(this);
 		this.spectate = new SpectateService(this);
+		this.possess = new PossessService(this);
 		this.replays = new ReplayService(this);
 		this.maces = new Maces(this);
 		this.itemLimits = new ItemLimits(this);

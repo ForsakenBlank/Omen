@@ -59,6 +59,7 @@ abstract class TrackedEntityMixin implements TrackedEntry {
 
 		if (omen != null) {
 			omen.spectate.appeared(viewer, this.entity);
+			omen.possess.shown(viewer, this.entity);
 		}
 	}
 

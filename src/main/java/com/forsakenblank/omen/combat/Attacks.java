@@ -3,6 +3,7 @@ package com.forsakenblank.omen.combat;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.features.mobcommand.Pack;
+import com.forsakenblank.omen.features.possess.PossessService;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 
@@ -13,6 +14,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 
@@ -35,6 +37,12 @@ public final class Attacks {
 			}
 
 			ServerPlayer attacker = playerBehind(source.getEntity());
+
+			if (attacker == null) {
+				// Shot by a mob that a player was inside of.
+				attacker = PossessService.behind(source.getDirectEntity());
+			}
+
 			Component refusal = attacker == null ? null : refusal(attacker, victim);
 
 			if (refusal == null) {
@@ -46,15 +54,23 @@ public final class Attacks {
 		});
 	}
 
-	/** Whose fault something is, also when a wolf or an arrow did it. */
+	/** Whose fault something is, also when a wolf, an arrow or a mob with a player inside did it. */
 	public static @Nullable ServerPlayer playerBehind(@Nullable Entity entity) {
 		return switch (entity) {
 			case ServerPlayer player -> player;
-			case Projectile projectile -> projectile.getOwner() instanceof ServerPlayer player ? player : null;
-			case AreaEffectCloud cloud -> cloud.getOwner() instanceof ServerPlayer player ? player : null;
+			case Projectile projectile -> {
+				ServerPlayer shooter = personally(projectile.getOwner());
+				yield shooter == null ? PossessService.behind(projectile) : shooter;
+			}
+			case AreaEffectCloud cloud -> personally(cloud.getOwner());
+			case Mob mob when PossessService.behind(mob) != null -> PossessService.behind(mob);
 			case OwnableEntity pet -> pet.getRootOwner() instanceof ServerPlayer player ? player : null;
 			case null, default -> null;
 		};
+	}
+
+	private static @Nullable ServerPlayer personally(@Nullable Entity entity) {
+		return entity instanceof ServerPlayer player ? player : PossessService.behind(entity);
 	}
 
 	/** If the rules let one player hurt someone. Does not tell them when not. */

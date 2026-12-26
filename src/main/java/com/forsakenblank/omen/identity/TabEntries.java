@@ -1,5 +1,7 @@
 package com.forsakenblank.omen.identity;
 
+import com.forsakenblank.omen.core.OmenServer;
+import com.forsakenblank.omen.features.possess.PossessService;
 import com.forsakenblank.omen.mixin.identity.PlayerInfoUpdateAccessor;
 
 import java.util.EnumSet;
@@ -46,11 +48,30 @@ final class TabEntries {
 		}
 
 		return switch (face.listing()) {
-			case SHOWN -> List.of(face.persona() == null ? ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(target)) : entry(target, face.persona().profile(), true));
+			case SHOWN -> List.of(face.persona() == null ? real(target) : entry(target, face.persona().profile(), true));
 			case ANONYMOUS -> List.of(packet(EnumSet.allOf(Action.class),
 				List.of(new Entry(anonymous, new GameProfile(anonymous, NameSettings.ANONYMOUS_NAME), true, 0, GameType.DEFAULT_MODE, null, true, 0, null))));
 			case OFF -> List.of();
 		};
+	}
+
+	/** Minecraft's own entry. */
+	private static Packet<?> real(ServerPlayer target) {
+		ClientboundPlayerInfoUpdatePacket packet = ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(target));
+		return PossessService.isInside(target) ? packet(packet.actions(), packet.entries().stream().map(entry -> withShownMode(entry, target)).toList()) : packet;
+	}
+
+	/** The list shows who is a spectator. Whoever is inside of a mob is one, and nobody may find that out. */
+	private static GameType shownMode(ServerPlayer target) {
+		OmenServer omen = PossessService.isInside(target) ? OmenServer.get() : null;
+		return omen == null ? target.gameMode() : omen.spectate.modeOf(target);
+	}
+
+	/** Gives the same entry when nothing has to change. */
+	static Entry withShownMode(Entry entry, ServerPlayer target) {
+		GameType mode = PossessService.isInside(target) ? shownMode(target) : entry.gameMode();
+		return mode == entry.gameMode() ? entry
+			: new Entry(entry.profileId(), entry.profile(), entry.listed(), entry.latency(), mode, entry.displayName(), entry.showHat(), entry.listOrder(), entry.chatSession());
 	}
 
 	/** The IDs of the entries that {@link #listed} makes. */
@@ -83,7 +104,7 @@ final class TabEntries {
 			profile,
 			listed,
 			target.connection.latency(),
-			target.gameMode(),
+			shownMode(target),
 			null,
 			target.isModelPartShown(PlayerModelPart.HAT),
 			target.getTabListOrder(),

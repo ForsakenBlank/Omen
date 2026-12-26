@@ -4,6 +4,7 @@ import com.forsakenblank.omen.client.console.Console;
 import com.forsakenblank.omen.client.console.MacroRunner;
 import com.forsakenblank.omen.client.hud.TrackerArrow;
 import com.forsakenblank.omen.client.movement.ClientMovement;
+import com.forsakenblank.omen.client.movement.MobSteering;
 import com.forsakenblank.omen.client.state.ArenaBoxView;
 import com.forsakenblank.omen.client.state.ClientState;
 import com.forsakenblank.omen.client.state.SightView;
@@ -23,6 +24,10 @@ import com.forsakenblank.omen.net.HelloPayload;
 import com.forsakenblank.omen.net.InspectPayload;
 import com.forsakenblank.omen.net.LetGoPayload;
 import com.forsakenblank.omen.net.OpenPayload;
+import com.forsakenblank.omen.net.PossessPayload;
+import com.forsakenblank.omen.net.PossessPlacePayload;
+import com.forsakenblank.omen.net.PossessPushPayload;
+import com.forsakenblank.omen.net.PossessWaitPayload;
 import com.forsakenblank.omen.net.PresetFilePayload;
 import com.forsakenblank.omen.net.PreviewPayload;
 import com.forsakenblank.omen.net.SpectatePayload;
@@ -68,6 +73,10 @@ public final class ClientNetworking {
 		ClientPlayNetworking.registerGlobalReceiver(SmokePayload.TYPE, (payload, context) -> SmokeView.received(payload));
 		ClientPlayNetworking.registerGlobalReceiver(TrackerPayload.TYPE, (payload, context) -> TrackerArrow.received(payload));
 		ClientPlayNetworking.registerGlobalReceiver(SpectatePayload.TYPE, (payload, context) -> SpectateView.received(payload));
+		ClientPlayNetworking.registerGlobalReceiver(PossessPayload.TYPE, (payload, context) -> MobSteering.received(payload));
+		ClientPlayNetworking.registerGlobalReceiver(PossessPlacePayload.TYPE, (payload, context) -> MobSteering.placed(payload));
+		ClientPlayNetworking.registerGlobalReceiver(PossessPushPayload.TYPE, (payload, context) -> MobSteering.pushed(payload));
+		ClientPlayNetworking.registerGlobalReceiver(PossessWaitPayload.TYPE, (payload, context) -> MobSteering.waits(payload));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			ClientState.clear();
 			client.execute(ClientMovement::clear);
@@ -77,6 +86,7 @@ public final class ClientNetworking {
 			client.execute(SmokeView::clear);
 			client.execute(TrackerArrow::clear);
 			client.execute(SpectateView::clear);
+			client.execute(MobSteering::clear);
 			client.execute(Console::clear);
 			client.execute(MacroRunner::clear);
 		});

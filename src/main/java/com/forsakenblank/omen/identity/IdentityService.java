@@ -6,6 +6,7 @@ import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.event.team.EventTeam;
 import com.forsakenblank.omen.data.PlayerData;
 import com.forsakenblank.omen.features.Features;
+import com.forsakenblank.omen.features.possess.PossessService;
 import com.forsakenblank.omen.log.LifeEntry;
 import com.forsakenblank.omen.mixin.identity.AbstractArrowInvoker;
 import com.forsakenblank.omen.mixin.identity.ChunkMapAccessor;
@@ -369,7 +370,7 @@ public final class IdentityService {
 	public boolean hidesLocation(ServerPlayer viewer, ServerPlayer target) {
 		Face face = this.face(viewer, target);
 		return face.hidden() || face.mob() != null || face.persona() != null || this.state(target.getUUID()).cloak > 0 && !this.seesThrough(viewer)
-			|| this.omen.smoke.conceals(viewer, target);
+			|| this.omen.smoke.conceals(viewer, target) || this.omen.possess.conceals(viewer, target);
 	}
 
 	/**
@@ -385,6 +386,11 @@ public final class IdentityService {
 	/** If a game may show this entity. Projectiles of hidden players are hidden while they fly, and everyone inside of smoke from further away. */
 	public boolean mayTrack(ServerPlayer viewer, Entity entity) {
 		if (this.omen.smoke.hidesBody(viewer, entity)) {
+			return false;
+		}
+
+		// Spectators see each other, but whoever is inside of a mob plays like everyone else.
+		if (entity instanceof ServerPlayer other && other != viewer && other.isSpectator() && PossessService.isInside(viewer)) {
 			return false;
 		}
 
@@ -530,7 +536,9 @@ public final class IdentityService {
 	public LifeEntry.Person person(ServerPlayer player) {
 		Face face = this.plainFace(player.getUUID());
 		String real = player.getGameProfile().name();
-		String shown = face.hidden() ? Text.tr("identity.someone", "Someone").getString()
+		Component mob = this.omen.possess.mobOf(player);
+		String shown = mob != null ? mob.getString()
+			: face.hidden() ? Text.tr("identity.someone", "Someone").getString()
 			: face.mob() != null ? face.mob().displayName().getString()
 			: face.persona() != null ? face.persona().name()
 			: real;
@@ -592,6 +600,12 @@ public final class IdentityService {
 			parts.add(Text.tr("identity.disguised", "disguised as %s", state.disguise.name()));
 		} else if (persona != null) {
 			parts.add(persona.name().equals(player.getGameProfile().name()) ? Text.tr("identity.other_skin", "with another skin") : Text.tr("identity.persona", "shown as %s", persona.name()));
+		}
+
+		Component mob = this.omen.possess.mobOf(player);
+
+		if (mob != null) {
+			parts.add(Text.tr("identity.inside", "inside of a mob: %s", mob));
 		}
 
 		if (parts.isEmpty()) {
@@ -937,7 +951,7 @@ public final class IdentityService {
 
 	/** If nothing at all is different for this player. Most packets stop here. */
 	boolean isPlain(ServerPlayer viewer) {
-		return this.states.isEmpty() && !this.faces.containsKey(viewer.getUUID()) && this.plain.isEmpty() && !this.omen.smoke.isAny();
+		return this.states.isEmpty() && !this.faces.containsKey(viewer.getUUID()) && this.plain.isEmpty() && !this.omen.smoke.isAny() && !this.omen.possess.isAny();
 	}
 
 	/** The player an entity ID belongs to, or null when it is something else or the viewer themselves. */

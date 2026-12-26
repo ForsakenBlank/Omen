@@ -17,6 +17,7 @@ public final class OmenHud {
 	private static final Identifier CONSOLE = Omen.id("console");
 	private static final Identifier TRACKER = Omen.id("tracker");
 	private static final Identifier WATCHED = Omen.id("watched");
+	private static final Identifier POSSESSED = Omen.id("possessed");
 
 	private OmenHud() {
 	}
@@ -24,6 +25,7 @@ public final class OmenHud {
 	public static void register() {
 		// Before chat, so that chat stays readable.
 		add(WATCHED, (graphics, delta) -> WatchedHud.draw(graphics));
+		add(POSSESSED, (graphics, delta) -> PossessHud.draw(graphics));
 		add(STRIP, (graphics, delta) -> {
 			HudParts.draw(graphics, HudPart.COOLDOWNS);
 			HudParts.draw(graphics, HudPart.ACTIVE);

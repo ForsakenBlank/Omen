@@ -3,6 +3,7 @@ package com.forsakenblank.omen.moderation.blocks;
 import com.forsakenblank.omen.bot.BotService;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.features.possess.PossessService;
 import com.forsakenblank.omen.identity.Quiet;
 import com.forsakenblank.omen.log.BlockEntry;
 import com.forsakenblank.omen.log.LifeEntry;
@@ -151,6 +152,16 @@ public final class BlockWatcher {
 	private static LifeEntry.Person causeOf(OmenServer omen, ServerExplosion source) {
 		if (source.getIndirectSourceEntity() instanceof ServerPlayer player && !BotService.isBot(player)) {
 			return omen.identity.person(player);
+		}
+
+		ServerPlayer inside = PossessService.behind(source.getIndirectSourceEntity());
+
+		if (inside == null) {
+			inside = PossessService.behind(source.getDirectSourceEntity());
+		}
+
+		if (inside != null) {
+			return omen.identity.person(inside);
 		}
 
 		Entity entity = source.getDirectSourceEntity();

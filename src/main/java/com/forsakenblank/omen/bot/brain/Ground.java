@@ -18,7 +18,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /** Looks at the blocks around a bot: where it can stand, and where it can walk without falling down or getting burned. */
-final class Ground {
+public final class Ground {
 	private static final double LOOK_AHEAD = 0.8;
 	private static final double STEP = 0.5;
 	/** A bit less than half as wide as a player. */
@@ -86,7 +86,7 @@ final class Ground {
 	}
 
 	/** @param swims if the top of water is fine too */
-	static @Nullable Vec3 find(Level level, double x, double y, double z, int up, int down, boolean swims) {
+	public static @Nullable Vec3 find(Level level, double x, double y, double z, int up, int down, boolean swims) {
 		BlockPos.MutableBlockPos pos = BlockPos.containing(x, y + up, z).mutable();
 
 		if (!level.isLoaded(pos)) {
@@ -163,7 +163,7 @@ final class Ground {
 	}
 
 	/** If no block is between two places. */
-	static boolean isVisible(Level level, Vec3 from, Vec3 to) {
+	public static boolean isVisible(Level level, Vec3 from, Vec3 to) {
 		return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
 	}
 
