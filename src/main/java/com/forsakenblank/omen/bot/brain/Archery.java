@@ -41,6 +41,7 @@ final class Archery extends Craft {
 
 	Archery(Brain brain) {
 		super(brain);
+		this.misaim();
 	}
 
 	/** If it fights with its bow right now. */
@@ -137,16 +138,21 @@ final class Archery extends Craft {
 		return true;
 	}
 
-	/** Nobody can pick up what it shot, because bots leave nothing behind. And every shot is off by something else. */
+	/** Nobody can pick up what it shot, because bots leave nothing behind. */
 	private void shot() {
 		this.body.level().getEntitiesOfClass(AbstractArrow.class, this.body.getBoundingBox().inflate(6), arrow -> arrow.tickCount == 0 && arrow.getOwner() == this.body)
 			.forEach(arrow -> arrow.pickup = AbstractArrow.Pickup.DISALLOWED);
+		this.misaim();
+		this.nextAt = this.brain.now() + 2 + this.hesitates;
+	}
+
+	/** Every shot is off by something else. */
+	private void misaim() {
 		RandomSource random = this.body.getRandom();
 		float error = this.brain.skill().aimError() * ERROR;
 		this.errorYaw = (float) random.triangle(0, error);
 		this.errorPitch = (float) random.triangle(0, error * 0.6F);
 		this.hesitates = this.brain.skill().pause() + random.nextInt(this.brain.skill().pauseSpread() + 1);
-		this.nextAt = this.brain.now() + 2 + this.hesitates;
 	}
 
 	/** If nobody of its own side is between them. They could not be hurt, but the arrow would be lost. */
