@@ -999,7 +999,7 @@ public sealed interface View {
 	 * @param most      how many there can be at once
 	 * @param skin      what players without Omen see, in words
 	 */
-	record Nulls(boolean available, List<NullInfo> members, int most, Component skin, Component totem, Optional<Component> raid, List<GroupInfo> groups, NullPlan plan) implements View {
+	record Nulls(boolean available, List<NullInfo> members, int most, Component skin, Component totem, Optional<Component> raid, Optional<Component> boss, List<GroupInfo> groups, NullPlan plan) implements View {
 		private static final StreamCodec<RegistryFriendlyByteBuf, Nulls> CODEC = StreamCodec.composite(
 			ByteBufCodecs.BOOL, Nulls::available,
 			NullInfo.CODEC.apply(ByteBufCodecs.list()), Nulls::members,
@@ -1007,17 +1007,24 @@ public sealed interface View {
 			ComponentSerialization.TRUSTED_STREAM_CODEC, Nulls::skin,
 			ComponentSerialization.TRUSTED_STREAM_CODEC, Nulls::totem,
 			ByteBufCodecs.optional(ComponentSerialization.TRUSTED_STREAM_CODEC), Nulls::raid,
+			ByteBufCodecs.optional(ComponentSerialization.TRUSTED_STREAM_CODEC), Nulls::boss,
 			GroupInfo.CODEC.apply(ByteBufCodecs.list()), Nulls::groups,
 			NullPlan.CODEC, Nulls::plan,
 			Nulls::new);
 	}
 
-	/** How a raid goes when nobody says something else. */
-	record NullPlan(int waves, int soldiers, int commanders, long pause, String arrival) {
+	/**
+	 * How a raid goes when nobody says something else.
+	 *
+	 * @param styles how many have each style, by the ID of the style
+	 */
+	record NullPlan(int waves, int soldiers, int commanders, Map<String, Integer> styles, boolean boss, long pause, String arrival) {
 		private static final StreamCodec<ByteBuf, NullPlan> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, NullPlan::waves,
 			ByteBufCodecs.VAR_INT, NullPlan::soldiers,
 			ByteBufCodecs.VAR_INT, NullPlan::commanders,
+			ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT), NullPlan::styles,
+			ByteBufCodecs.BOOL, NullPlan::boss,
 			ByteBufCodecs.VAR_LONG, NullPlan::pause,
 			ByteBufCodecs.STRING_UTF8, NullPlan::arrival,
 			NullPlan::new);
@@ -1026,15 +1033,16 @@ public sealed interface View {
 	/**
 	 * @param id     for commands, because two commanders can have the same name
 	 * @param body   for its face, or the empty ID while it has no body
+	 * @param kind   its rank and style
 	 * @param leader the name of who leads it, or empty
 	 * @param health the half hearts it has now, or 0 while it has no body
 	 */
-	record NullInfo(UUID id, UUID body, String name, boolean commander, String leader, int health, int fullHealth, Component doing) {
+	record NullInfo(UUID id, UUID body, String name, Component kind, String leader, int health, int fullHealth, Component doing) {
 		private static final StreamCodec<RegistryFriendlyByteBuf, NullInfo> CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC, NullInfo::id,
 			UUIDUtil.STREAM_CODEC, NullInfo::body,
 			ByteBufCodecs.STRING_UTF8, NullInfo::name,
-			ByteBufCodecs.BOOL, NullInfo::commander,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, NullInfo::kind,
 			ByteBufCodecs.STRING_UTF8, NullInfo::leader,
 			ByteBufCodecs.VAR_INT, NullInfo::health,
 			ByteBufCodecs.VAR_INT, NullInfo::fullHealth,
@@ -1060,7 +1068,7 @@ public sealed interface View {
 	}
 
 	/**
-	 * @param items   in the order of {@code NullGear.Slot}
+	 * @param items   in the order of {@code NullKit#slots}
 	 * @param changed the IDs of the places that differ from the start
 	 */
 	record NullGear(List<ItemStack> items, List<String> changed) implements View {

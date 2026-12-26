@@ -1,5 +1,7 @@
 package com.forsakenblank.omen.weapon;
 
+import net.minecraft.world.entity.Entity;
+
 /** What one strike puts in the world, a bit in every tick. */
 @FunctionalInterface
 public interface Salvo {
@@ -14,6 +16,11 @@ public interface Salvo {
 
 	/** Every tick of the delay, before anything is made. */
 	default void waits(Strike strike, int age) {
+	}
+
+	/** If it never hurts this one, on top of all the rules that every strike asks. */
+	default boolean spares(Entity victim) {
+		return false;
 	}
 
 	/**

@@ -101,9 +101,11 @@ public final class ListType<E> extends SettingType<List<E>> {
 			return List.copyOf(result);
 		}
 
-		Object removed = this.key.apply(this.entry.parse(text));
+		E typed = this.entry.parse(text);
+		Object removed = this.key.apply(typed);
 
-		if (!result.removeIf(entry -> this.key.apply(entry).equals(removed))) {
+		// Lists that can have the same entry twice have no keys that are the same.
+		if (!result.removeIf(entry -> entry.equals(typed) || this.key.apply(entry).equals(removed))) {
 			throw new RefusedException(Text.tr("list.not_in", "%s is not in the list.", text.trim()));
 		}
 

@@ -3,6 +3,7 @@ package com.forsakenblank.omen.features.hearts;
 import com.forsakenblank.omen.Omen;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.ServerSettings;
+import com.forsakenblank.omen.null_army.NullArmy;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,6 +22,11 @@ public final class MaxHearts {
 	private static final int HEALTH_PER_HEART = 2;
 
 	private MaxHearts() {
+	}
+
+	/** The same for one player. A boss of Null can have more than everyone else. */
+	public static float limit(ServerPlayer player) {
+		return NullArmy.isBoss(player) ? Float.POSITIVE_INFINITY : limit();
 	}
 
 	/** The most health a player can have, in half hearts. Red and golden hearts count together. */
@@ -44,7 +50,7 @@ public final class MaxHearts {
 		}
 
 		double without = valueWithout(attribute);
-		double limit = limit();
+		double limit = limit(player);
 
 		if (without <= limit) {
 			attribute.removeModifier(MODIFIER);
@@ -93,6 +99,6 @@ public final class MaxHearts {
 
 	/** How much of this absorption fits under the limit. */
 	public static float absorption(ServerPlayer player, float wanted) {
-		return Math.min(wanted, Math.max(0, limit() - player.getHealth()));
+		return Math.min(wanted, Math.max(0, limit(player) - player.getHealth()));
 	}
 }

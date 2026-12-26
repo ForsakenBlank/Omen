@@ -143,8 +143,13 @@ public final class Weapons {
 
 	// Firing
 
-	void fire(ServerPlayer shooter, SavedItem weapon, Strike strike) {
+	/** For what is no weapon by itself, so it is not in the log of weapons. */
+	void start(Strike strike) {
 		this.strikes.add(strike);
+	}
+
+	void fire(ServerPlayer shooter, SavedItem weapon, Strike strike) {
+		this.start(strike);
 		BlockPos block = strike.block();
 		this.log.record(new WeaponEntry(Instant.now(), this.omen.identity.person(shooter), weapon.id(), weapon.name(),
 			block.getX() + " " + block.getY() + " " + block.getZ() + ", " + strike.level().dimension().identifier().toShortString(),

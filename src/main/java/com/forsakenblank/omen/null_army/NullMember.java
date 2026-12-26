@@ -4,6 +4,7 @@ import com.forsakenblank.omen.bot.Bot;
 import com.forsakenblank.omen.bot.brain.Brain;
 import com.forsakenblank.omen.bot.brain.BrainService;
 import com.forsakenblank.omen.bot.brain.Cause;
+import com.forsakenblank.omen.bot.brain.Ground;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
@@ -46,6 +47,7 @@ public final class NullMember implements Bot.Life, Cause {
 	/** Ends by itself after two seconds, and is never saved. */
 	private static final TicketType TICKET = TicketType.ENDER_PEARL;
 	private static final int TICKET_EVERY = 20;
+	private static final int TICKET_IN_FLIGHT = 4;
 	/** Only the chunk it is in ticks, and the ones around it are there. */
 	private static final int TICKET_RADIUS = 2;
 	private static final int SEARCH_EVERY = 10;
@@ -59,13 +61,19 @@ public final class NullMember implements Bot.Life, Cause {
 	private static final double JOINS_WITHIN = 24;
 	/** It lets go of who it was sent to attack when they are this far away. */
 	private static final double HUNTS_WITHIN = 96;
+	/** How far down there can be ground below someone who flies. */
+	private static final int DEEPEST = 64;
 
 	private final OmenServer omen;
 	private final NullArmy army;
 	private final UUID id = UUID.randomUUID();
 	private final NullRank rank;
+	/** Only the boss changes it. */
+	private NullStyle style;
 	private final String name;
 	private NullCall call;
+	/** The fight that this one is the boss of, or null. */
+	private final @Nullable NullBoss boss;
 	/** If its arrival has a message of its own. */
 	private final boolean tells;
 	private @Nullable Bot bot;
@@ -76,6 +84,8 @@ public final class NullMember implements Bot.Life, Cause {
 	/** Its totem popped, and what comes of that has to wait until the hit is over. */
 	private boolean popped;
 	private int stasisLeft;
+	/** A phase of the boss is over, which has to wait for the same reason. */
+	private boolean phaseOver;
 	/** When it comes back from stasis, or -1. */
 	private long backAt = -1;
 	/** What it had when it vanished, by slot of the inventory. */
@@ -97,16 +107,19 @@ public final class NullMember implements Bot.Life, Cause {
 	private List<LivingEntity> near = List.of();
 	private long searchedAt = -SEARCH_EVERY;
 
-	NullMember(NullArmy army, NullRank rank, String name, NullCall call, boolean tells, ServerLevel level, Vec3 post) {
+	NullMember(NullArmy army, NullRank rank, NullStyle style, String name, NullCall call, @Nullable NullBoss boss, boolean tells, ServerLevel level, Vec3 post) {
 		this.army = army;
 		this.omen = army.omen();
 		this.rank = rank;
+		this.style = style;
 		this.name = name;
 		this.call = call;
+		this.boss = boss;
 		this.tells = tells;
 		this.level = level;
 		this.post = post;
-		this.stasisLeft = rank == NullRank.COMMANDER && this.omen.settings.get(NullSettings.STASIS) ? this.omen.settings.get(NullSettings.STASIS_USES) : 0;
+		// The boss has its phases instead.
+		this.stasisLeft = rank == NullRank.COMMANDER && boss == null && this.omen.settings.get(NullSettings.STASIS) ? this.omen.settings.get(NullSettings.STASIS_USES) : 0;
 	}
 
 	// About it
@@ -117,6 +130,26 @@ public final class NullMember implements Bot.Life, Cause {
 
 	public NullRank rank() {
 		return this.rank;
+	}
+
+	/** What it wears and carries. */
+	NullKit kit() {
+		return this.boss != null ? NullKit.BOSS : this.rank == NullRank.COMMANDER ? NullKit.COMMANDER : NullKit.of(this.style);
+	}
+
+	/** Its rank and style in words. */
+	public Component kind() {
+		if (this.rank == NullRank.SOLDIER) {
+			return this.style == NullStyle.BASIC ? this.rank.displayName() : this.style.displayName();
+		}
+
+		Component rank = this.boss != null ? NullKit.BOSS.displayName() : this.rank.displayName();
+		return this.style == NullStyle.BASIC ? rank : Text.tr("null.kind", "%s (%s)", rank, this.style.displayName());
+	}
+
+	/** The fight that this one is the boss of, or null. */
+	@Nullable NullBoss boss() {
+		return this.boss;
 	}
 
 	public String name() {
@@ -134,7 +167,7 @@ public final class NullMember implements Bot.Life, Cause {
 
 	/** Its raid is over, and it stays with whoever took it over. */
 	void joinSide(UUID leader) {
-		this.call = new NullCall(leader, null, 0, true, true, false, null);
+		this.call = new NullCall(leader, null, 0, true, true, false, null, null);
 	}
 
 	boolean tells() {
@@ -164,7 +197,7 @@ public final class NullMember implements Bot.Life, Cause {
 		ServerPlayer body = this.body();
 
 		if (this.backAt >= 0) {
-			long seconds = Math.max(1, (this.backAt - this.omen.scheduler.now() + 19) / 20);
+			long seconds = this.secondsAway();
 			return this.killed ? Text.tr("null.comes_back", "dead, back in %s seconds", seconds) : Text.tr("null.in_stasis", "in stasis, back in %s seconds", seconds);
 		} else if (body == null) {
 			return Text.tr("null.arrives", "on the way");
@@ -189,6 +222,11 @@ public final class NullMember implements Bot.Life, Cause {
 			: Text.tr("null.follows", "follows");
 	}
 
+	/** How long it takes until it comes back from stasis or death, in seconds. 0 while it is here. */
+	long secondsAway() {
+		return this.backAt < 0 ? 0 : Math.max(1, (this.backAt - this.omen.scheduler.now() + 19) / 20);
+	}
+
 	/** For how long it could not get to its leader, in ticks. */
 	int lostFor() {
 		return this.brain == null ? 0 : this.brain.lostFor();
@@ -199,6 +237,11 @@ public final class NullMember implements Bot.Life, Cause {
 	/** If it attacks the targets of a raid, and was not taken over by the Totem of Null. */
 	private boolean isInRaid() {
 		return this.raid() != null && this.army.leaderIdOf(this) == null;
+	}
+
+	/** If it is a boss without a raid, or came with one. Those attack everyone who is near. */
+	private boolean isInBossFight() {
+		return this.call.boss() != null;
 	}
 
 	private NullOrders.Given order() {
@@ -263,6 +306,10 @@ public final class NullMember implements Bot.Life, Cause {
 			return this.order().order() == NullOrder.HOLD ? null : this.raid().prey(this);
 		}
 
+		if (this.isInBossFight()) {
+			return this.order().order() == NullOrder.HOLD || this.boss != null ? null : this.call.boss().body();
+		}
+
 		if (this.isPosted()) {
 			return null;
 		}
@@ -311,6 +358,8 @@ public final class NullMember implements Bot.Life, Cause {
 			return this.everyoneNear(order);
 		} else if (this.isInRaid()) {
 			return this.raid().enemies(this);
+		} else if (this.isInBossFight()) {
+			return this.call.boss().enemies(this);
 		} else if (prey != null) {
 			return List.of(prey);
 		}
@@ -355,7 +404,17 @@ public final class NullMember implements Bot.Life, Cause {
 	@Override
 	public Object side() {
 		UUID leader = this.army.leaderIdOf(this);
-		return leader != null ? leader : this.raid() != null ? this.raid() : NullArmy.NOBODY;
+		return leader != null ? leader : this.raid() != null ? this.raid() : this.isInBossFight() ? this.call.boss() : NullArmy.NOBODY;
+	}
+
+	@Override
+	public List<LivingEntity> friends() {
+		return this.army.friendsOf(this);
+	}
+
+	@Override
+	public boolean placeCart(Vec3 place) {
+		return this.army.placeCart(this, place);
 	}
 
 	@Override
@@ -414,6 +473,7 @@ public final class NullMember implements Bot.Life, Cause {
 		this.post = place;
 		this.backAt = -1;
 		this.popped = false;
+		this.phaseOver = false;
 		this.killed = false;
 
 		if (this.isNew) {
@@ -425,18 +485,28 @@ public final class NullMember implements Bot.Life, Cause {
 		ServerPlayer body = this.bot.body();
 
 		if (this.kept.isEmpty()) {
-			this.army.gear.pack(body, this.rank);
+			this.army.gear.pack(body, this.kit(), this.style);
 		} else {
 			for (int slot = 0; slot < this.kept.size(); slot++) {
 				body.getInventory().setItem(slot, this.kept.get(slot));
 			}
 
-			this.army.gear.dress(body, this.rank);
+			this.dress(body);
 			this.kept = List.of();
 		}
 
+		if (this.boss != null) {
+			this.boss.prepare(body);
+		}
+
 		body.setHealth(body.getMaxHealth());
-		this.brain = this.omen.brains.add(this.bot, this, this.omen.settings.get(NullSettings.of(this.rank).skill).skill(), this.rank.tricks());
+		this.brain = this.omen.brains.add(this.bot, this, this.omen.settings.get(NullSettings.of(this.kit()).skill).skill(), this.style.tricks(this.rank));
+		this.brain.setHabits(NullStyleSettings.habits(this.omen));
+	}
+
+	/** Gives it the gear of now, and leaves everything else that it has. */
+	void dress(ServerPlayer body) {
+		this.army.gear.dress(body, this.kit(), this.style);
 	}
 
 	/** Takes it out of the world, without a word about it. */
@@ -462,7 +532,8 @@ public final class NullMember implements Bot.Life, Cause {
 	/** Settings can change while it is here. */
 	void refresh() {
 		if (this.brain != null) {
-			this.brain.setSkill(this.omen.settings.get(NullSettings.of(this.rank).skill).skill());
+			this.brain.setSkill(this.omen.settings.get(NullSettings.of(this.kit()).skill).skill());
+			this.brain.setHabits(NullStyleSettings.habits(this.omen));
 		}
 	}
 
@@ -474,15 +545,21 @@ public final class NullMember implements Bot.Life, Cause {
 		return this.level;
 	}
 
-	/** Like with the pearl of a stasis chamber that somebody else sets off. */
-	private void vanish(ServerPlayer body) {
-		this.stasisLeft--;
+	/**
+	 * Like with the pearl of a stasis chamber that somebody else sets off.
+	 *
+	 * @param time  until it comes back, in milliseconds
+	 * @param keeps if it has the same items when it is back, and not all of them again
+	 */
+	private void vanish(ServerPlayer body, long time, boolean keeps) {
 		this.level = body.level();
-		this.post = body.position();
+		// Whoever flew comes back on the ground, and who fell into the void where they came from.
+		Vec3 ground = body.onGround() ? body.position() : Ground.find(this.level, body.getX(), body.getY(), body.getZ(), 1, DEEPEST, true);
+		this.post = ground != null ? ground : body.getY() < this.level.getMinY() ? this.post : body.position();
 		Inventory inventory = body.getInventory();
 		List<ItemStack> items = new ArrayList<>();
 
-		for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
+		for (int slot = 0; keeps && slot < Inventory.INVENTORY_SIZE; slot++) {
 			items.add(inventory.getItem(slot).copy());
 		}
 
@@ -490,7 +567,7 @@ public final class NullMember implements Bot.Life, Cause {
 		this.level.sendParticles(ParticleTypes.PORTAL, body.getX(), body.getY() + 1, body.getZ(), 40, 0.3, 0.5, 0.3, 0.5);
 		this.takeAway();
 		this.kept = items;
-		this.backAt = this.omen.scheduler.now() + MovementService.ticks(this.omen.settings.get(NullSettings.STASIS_TIME));
+		this.backAt = this.omen.scheduler.now() + MovementService.ticks(time);
 	}
 
 	// Being a bot
@@ -518,12 +595,24 @@ public final class NullMember implements Bot.Life, Cause {
 			this.popped = false;
 
 			if (!this.isDoomed() && !this.isLeaving() && this.stasisLeft > 0 && this.omen.settings.get(NullSettings.STASIS)) {
-				this.vanish(body);
+				this.stasisLeft--;
+				this.vanish(body, this.omen.settings.get(NullSettings.STASIS_TIME), true);
 				return;
 			}
 		}
 
-		if (body.tickCount % TICKET_EVERY == 0) {
+		if (this.phaseOver) {
+			this.phaseOver = false;
+
+			if (this.boss != null && !this.isDoomed() && !this.isLeaving()) {
+				this.style = this.boss.next(body);
+				this.vanish(body, this.omen.settings.get(NullBossSettings.PAUSE), false);
+				return;
+			}
+		}
+
+		// Whoever flies is in the next chunk much sooner.
+		if (body.tickCount % (body.isFallFlying() ? TICKET_IN_FLIGHT : TICKET_EVERY) == 0) {
 			body.level().getChunkSource().addTicketWithRadius(TICKET, body.chunkPosition(), TICKET_RADIUS);
 		}
 
@@ -561,6 +650,12 @@ public final class NullMember implements Bot.Life, Cause {
 	public void outOfHealth(Bot bot, DamageSource source) {
 		if (((LivingEntityInvoker) bot.body()).omen$useTotem(source)) {
 			this.popped = true;
+			return;
+		}
+
+		if (this.phaseOver || this.boss != null && this.boss.hasNext() && !this.isDoomed() && !this.isLeaving()) {
+			bot.body().setHealth(1);
+			this.phaseOver = true;
 			return;
 		}
 

@@ -11,9 +11,11 @@ import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.features.Features;
 import com.forsakenblank.omen.identity.IdentityService;
 import com.forsakenblank.omen.identity.SkinService;
+import com.forsakenblank.omen.log.LifeEntry;
 import com.forsakenblank.omen.movement.MovementService;
 import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.setting.DurationType;
+import com.forsakenblank.omen.weapon.CartDrop;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -44,6 +46,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
@@ -85,6 +88,7 @@ public final class NullArmy {
 	public final NullGear gear;
 	public final NullTotem totem;
 	public final NullOrders orders;
+	final NullRewards rewards;
 	/** Those who leave through portals. */
 	final NullExit exit;
 	private final Map<UUID, NullMember> members = new LinkedHashMap<>();
@@ -96,6 +100,8 @@ public final class NullArmy {
 	/** Who every leader fights, the newest one first. */
 	private final Map<UUID, Deque<Quarrel>> quarrels = new HashMap<>();
 	private @Nullable NullRaid raid;
+	/** The one that is here now, by itself or in a raid. */
+	private @Nullable NullBoss boss;
 	/** For how long leaders have been away, in ticks. */
 	private final Map<UUID, Integer> away = new HashMap<>();
 	private final List<String> joined = new ArrayList<>();
@@ -107,7 +113,11 @@ public final class NullArmy {
 	private record Quarrel(LivingEntity target, long since) {
 	}
 
-	/** How many come, which can be fewer than wanted. */
+	/**
+	 * How many come, which can be fewer than wanted.
+	 *
+	 * @param soldiers of every style
+	 */
 	public record Called(int soldiers, int commanders) {
 	}
 
@@ -116,6 +126,7 @@ public final class NullArmy {
 		this.gear = new NullGear(omen);
 		this.totem = new NullTotem(omen, this, this.gear);
 		this.orders = new NullOrders(omen, this);
+		this.rewards = new NullRewards(omen);
 		this.exit = new NullExit(omen, this);
 		// Looks the skin up before anyone needs it.
 		omen.scheduler.after(1, this::skinChanged);
@@ -181,9 +192,9 @@ public final class NullArmy {
 		return carrier != null ? carrier : member.raid() != null ? null : member.call().caller();
 	}
 
-	/** If the Totem of Null means anything to this one. */
+	/** If the Totem of Null means anything to this one. Never to a boss, and to whoever came with it. */
 	private boolean obeysTotem(NullMember member) {
-		return member.raid() == null || this.omen.settings.get(NullSettings.RAID_TOTEM);
+		return member.boss() == null && member.call().boss() == null && (member.raid() == null || this.omen.settings.get(NullSettings.RAID_TOTEM));
 	}
 
 	/** Its leader, or null while they are offline and when it has none. */
@@ -316,12 +327,46 @@ public final class NullArmy {
 
 	/** If this one never attacks someone. */
 	boolean spares(NullMember member, LivingEntity other) {
-		if (this.isSameSide(member, other) || Features.NULL_DISGUISE.isTakenForOne(this.omen, other)) {
+		return this.helps(member, other) || Features.NULL_DISGUISE.isTakenForOne(this.omen, other);
+	}
+
+	/** If someone is on the side of this one: other null members, its leader, and the team of its leader unless it fights them. */
+	private boolean helps(NullMember member, LivingEntity other) {
+		if (this.isSameSide(member, other)) {
 			return true;
 		}
 
 		UUID leader = this.leaderIdOf(member);
 		return leader != null && !member.call().team() && other instanceof ServerPlayer player && this.omen.teams.areTogether(leader, this.behind(player).getUUID());
+	}
+
+	/** Everyone in its world who it would heal, without itself. */
+	List<LivingEntity> friendsOf(NullMember member) {
+		ServerPlayer body = member.body();
+		return body == null ? List.of() : body.level().players().stream()
+			.filter(player -> player != body && player.isAlive() && !player.isSpectator() && this.helps(member, player))
+			.map(player -> (LivingEntity) player).toList();
+	}
+
+	/** A splash potion breaks. The ones of healers only work on their own side, so that they never heal an enemy or hurt someone who should be healed. */
+	public List<LivingEntity> reached(@Nullable Entity thrower, List<LivingEntity> victims) {
+		NullMember member = this.members.isEmpty() ? null : of(thrower);
+		return member == null ? victims : victims.stream().filter(victim -> this.helps(member, victim) && !victim.isInvertedHealAndHarm()).toList();
+	}
+
+	/** One of them puts down a TNT minecart, see {@link CartDrop}. It counts for whoever leads it. */
+	boolean placeCart(NullMember member, Vec3 place) {
+		ServerPlayer body = member.body();
+
+		if (body == null) {
+			return false;
+		}
+
+		ServerPlayer behind = this.behind(body);
+		LifeEntry.Person person = behind == body ? LifeEntry.Person.plain("", member.name()) : this.omen.identity.person(behind);
+		CartDrop.Plan plan = new CartDrop.Plan(NullStyleSettings.ticks(this.omen.settings.get(NullStyleSettings.CART_FUSE)), this.omen.settings.get(NullStyleSettings.CART_POWER).floatValue(),
+			this.omen.settings.get(NullStyleSettings.CART_DAMAGE).floatValue(), this.omen.settings.get(NullStyleSettings.CART_FIRE), this.omen.settings.get(NullStyleSettings.CART_BREAKS));
+		return CartDrop.place(this.omen, body, person, place, plan, victim -> victim instanceof LivingEntity other && this.helps(member, other));
 	}
 
 	/** Why the orders of null members do not let one player hurt someone, or null when they do. */
@@ -394,9 +439,9 @@ public final class NullArmy {
 	// Coming
 
 	/** An admin makes null members, without a horn. */
-	public Called spawn(Actor actor, int soldiers, int commanders, @Nullable ServerPlayer leader, ServerLevel level, Vec3 centre) throws RefusedException {
+	public Called spawn(Actor actor, NullForce force, @Nullable ServerPlayer leader, ServerLevel level, Vec3 centre) throws RefusedException {
 		this.omen.permissions.require(actor, AdminTool.NULL);
-		return this.call(soldiers, commanders, leader, level, centre);
+		return this.call(force, leader, level, centre);
 	}
 
 	/** How many commanders come along when nobody says how many. */
@@ -447,17 +492,17 @@ public final class NullArmy {
 	}
 
 	/** @param leader who they follow, or null when they stay and only fight whoever attacks them */
-	private Called call(int soldiers, int commanders, @Nullable ServerPlayer leader, ServerLevel level, Vec3 centre) throws RefusedException {
-		this.requireRoom(soldiers + commanders);
-		List<NullMember> all = this.muster(NullCall.by(leader), soldiers, commanders, level, centre);
+	private Called call(NullForce force, @Nullable ServerPlayer leader, ServerLevel level, Vec3 centre) throws RefusedException {
+		this.requireRoom(force.size());
+		List<NullMember> all = this.muster(NullCall.by(leader), force, level, centre);
 		all.forEach(member -> this.arrivals.add(new Arrival(member, level, centre, NEAREST, FURTHEST, false)));
 		int leading = (int) all.stream().filter(member -> member.rank() == NullRank.COMMANDER).count();
 		return new Called(all.size() - leading, leading);
 	}
 
 	/** They appear around a place, as many as there is room for. */
-	void summon(NullCall call, int soldiers, int commanders, ServerLevel level, Vec3 centre, double distance, boolean smokes) {
-		this.muster(call, soldiers, commanders, level, centre).forEach(member -> this.arrivals.add(around(member, level, centre, distance, smokes)));
+	void summon(NullCall call, NullForce force, ServerLevel level, Vec3 centre, double distance, boolean smokes) {
+		this.muster(call, force, level, centre).forEach(member -> this.arrivals.add(around(member, level, centre, distance, smokes)));
 	}
 
 	private static Arrival around(NullMember member, ServerLevel level, Vec3 centre, double distance, boolean smokes) {
@@ -466,18 +511,20 @@ public final class NullArmy {
 
 	/**
 	 * Makes null members that are not in the world yet, as many as there is room for. Commanders come first when there is not
-	 * enough room for all. Whoever calls this has to send them somewhere.
+	 * enough room for all, and then those with a style of their own. Whoever calls this has to send them somewhere.
 	 */
-	List<NullMember> muster(NullCall call, int soldiers, int commanders, ServerLevel level, Vec3 centre) {
+	List<NullMember> muster(NullCall call, NullForce force, ServerLevel level, Vec3 centre) {
 		int room = BotService.available() ? this.room() : 0;
-		int leading = Math.min(commanders, room);
-		int count = leading + Math.min(soldiers, room - leading);
+		int leading = Math.min(force.commanders(), room);
+		List<NullStyle> soldiers = force.line(room - leading);
+		int count = leading + soldiers.size();
 		boolean tells = count <= MOST_MESSAGES;
 		List<NullMember> all = new ArrayList<>();
 
 		for (int i = 0; i < count; i++) {
 			NullRank rank = i < leading ? NullRank.COMMANDER : NullRank.SOLDIER;
-			NullMember member = new NullMember(this, rank, this.newName(rank), call, tells, level, centre);
+			NullStyle style = i < leading ? this.omen.settings.get(NullSettings.COMMANDER_STYLE) : soldiers.get(i - leading);
+			NullMember member = new NullMember(this, rank, style, this.newName(rank), call, null, tells, level, centre);
 			this.members.put(member.id(), member);
 			all.add(member);
 		}
@@ -492,7 +539,11 @@ public final class NullArmy {
 
 	/** A name that nobody has or had. Also for someone who only wants to look like one of them. */
 	public String newName(NullRank rank) {
-		return NullNames.make(this.omen, rank, taken -> this.members.values().stream().anyMatch(other -> other.name().equalsIgnoreCase(taken)) || this.omen.identity.isShownName(taken));
+		return NullNames.make(this.omen, rank, this::isTaken);
+	}
+
+	private boolean isTaken(String name) {
+		return this.members.values().stream().anyMatch(other -> other.name().equalsIgnoreCase(name)) || this.omen.identity.isShownName(name);
 	}
 
 	/** Sends one of a raid to its target. */
@@ -631,7 +682,7 @@ public final class NullArmy {
 			throw new RefusedException(Text.tr("null.raid.running", "There is a raid already. Stop it first."));
 		}
 
-		this.requireRoom(plan.soldiers() + plan.commanders());
+		this.requireRoom(plan.size());
 		NullRaid next = new NullRaid(this.omen, this, goal, plan);
 
 		if (goal.group() != null && !next.hasTargets()) {
@@ -641,7 +692,7 @@ public final class NullArmy {
 		this.raid = next;
 		next.announceStart();
 		this.omen.audit.record(actor, "null raid start", goal.group() == null ? "a place" : goal.group().describe().getString(), "",
-			plan.waves() + " waves of " + plan.soldiers() + " soldiers and " + plan.commanders() + " commanders");
+			plan.waves() + " waves of " + plan.force().note() + (plan.boss() ? ", with the boss" : ""));
 		this.omen.views.changed();
 	}
 
@@ -680,6 +731,89 @@ public final class NullArmy {
 		this.omen.views.changed();
 	}
 
+	// The boss
+
+	public @Nullable NullBoss boss() {
+		return this.boss;
+	}
+
+	/** If this is the body of a boss, which can have more hearts than anyone else. */
+	public static boolean isBoss(@Nullable Entity entity) {
+		NullMember member = of(entity);
+		return member != null && member.boss() != null;
+	}
+
+	/** It comes out of smoke near a place, with everyone who follows it. Only one at a time, like a raid. */
+	public void startBoss(Actor actor, NullForce escort, ServerLevel level, Vec3 centre) throws RefusedException {
+		this.omen.permissions.require(actor, AdminTool.NULL);
+
+		if (this.boss != null) {
+			throw new RefusedException(Text.tr("null.boss.running", "There is a boss already. Stop that fight first."));
+		}
+
+		this.requireRoom(1 + escort.size());
+		NullBoss next = new NullBoss(this.omen, this, null);
+		NullCall call = NullCall.of(next);
+		this.arrivals.add(around(this.makeBoss(next, call, level, centre), level, centre, FURTHEST, true));
+		this.summon(call, escort, level, centre, FURTHEST, true);
+		this.omen.audit.record(actor, "null boss start", next.describe().getString(), "", escort.size() == 0 ? "alone" : "with " + escort.note());
+	}
+
+	public void stopBoss(Actor actor) throws RefusedException {
+		this.omen.permissions.require(actor, AdminTool.NULL);
+
+		if (this.boss == null) {
+			throw new RefusedException(Text.tr("null.boss.none", "There is no boss right now."));
+		}
+
+		this.omen.audit.record(actor, "null boss stop", this.boss.describe().getString(), "", "");
+		this.members.values().stream().filter(member -> member.boss() == this.boss).findFirst().ifPresent(this::leave);
+	}
+
+	/** The one for the last wave of a raid. Null when there is one already, or no room for it. Whoever calls this has to send it somewhere. */
+	@Nullable NullMember raidBoss(NullRaid raid, ServerLevel level, Vec3 centre) {
+		return this.boss != null || this.room() == 0 ? null : this.makeBoss(new NullBoss(this.omen, this, raid), NullCall.of(raid), level, centre);
+	}
+
+	private NullMember makeBoss(NullBoss next, NullCall call, ServerLevel level, Vec3 centre) {
+		String name = NullNames.boss(this.omen, this::isTaken);
+		NullMember member = new NullMember(this, NullRank.COMMANDER, next.style(), name, call, next, true, level, centre);
+		this.members.put(member.id(), member);
+		this.boss = next;
+		next.begins(member);
+		this.omen.views.changed();
+		return member;
+	}
+
+	/** Everyone who came with it leaves too. In a raid the others go on. */
+	void bossOver(NullBoss over) {
+		if (this.boss == over) {
+			this.boss = null;
+		}
+
+		// Those who are leaving do that by themselves, and a boss that falls over too.
+		this.sendAway(member -> member.call().boss() == over && member.boss() == null && !member.isLeaving());
+		this.omen.views.changed();
+	}
+
+	/** Someone was hurt. For a boss it is remembered who did it. */
+	public void damaged(LivingEntity victim, DamageSource source, float damage) {
+		NullMember member = this.boss == null ? null : of(victim);
+		ServerPlayer attacker = member == null || member.boss() == null ? null : Attacks.playerBehind(source.getEntity());
+
+		if (attacker != null) {
+			ServerPlayer behind = this.behind(attacker);
+
+			if (!BotService.isBot(behind)) {
+				member.boss().hit(behind, damage);
+			}
+		}
+	}
+
+	void tellEveryone(Component text) {
+		this.omen.server.getPlayerList().broadcastSystemMessage(text, false);
+	}
+
 	/** A player dies. Comes before anything is dropped. */
 	public void dying(ServerPlayer player) {
 		this.totem.dying(player);
@@ -692,6 +826,10 @@ public final class NullArmy {
 	public void left(ServerPlayer player) {
 		if (this.raid != null) {
 			this.raid.left(player);
+		}
+
+		if (this.boss != null) {
+			this.boss.left(player);
 		}
 	}
 
@@ -798,13 +936,18 @@ public final class NullArmy {
 				this.left.add(member.name());
 			}
 
+			if (member.boss() != null) {
+				member.boss().gone();
+			}
+
 			this.omen.views.changed();
 		}
 	}
 
 	/** Something else took it out of the world, or it died before. */
 	void gone(NullMember member) {
-		if (this.isHere(member) && member.wasKilled() && !member.isDoomed() && !member.isLeaving() && member.raid() == null && !this.omen.settings.get(NullSettings.KICKED)) {
+		if (this.isHere(member) && member.wasKilled() && !member.isDoomed() && !member.isLeaving() && member.raid() == null && member.boss() == null && member.call().boss() == null
+			&& !this.omen.settings.get(NullSettings.KICKED)) {
 			member.comeBackLater();
 			this.omen.views.changed();
 			return;
@@ -813,6 +956,11 @@ public final class NullArmy {
 		if (this.members.remove(member.id()) != null) {
 			this.exit.forget(member);
 			this.left.add(member.name());
+
+			if (member.boss() != null) {
+				member.boss().gone();
+			}
+
 			this.omen.views.changed();
 		}
 	}
@@ -920,14 +1068,22 @@ public final class NullArmy {
 	}
 
 	/** Those who are here get it at once. */
-	void gearChanged(NullRank rank) {
+	void gearChanged(NullKit kit) {
 		for (NullMember member : this.members.values()) {
 			ServerPlayer body = member.body();
 
-			if (member.rank() == rank && body != null && body.isAlive()) {
-				this.gear.dress(body, rank);
+			if (member.kit() == kit && body != null && body.isAlive()) {
+				member.dress(body);
 			}
 		}
+	}
+
+	void shieldsChanged() {
+		for (NullKit kit : NullKit.values()) {
+			this.gearChanged(kit);
+		}
+
+		this.omen.views.changed();
 	}
 
 	// Ticking
@@ -944,6 +1100,12 @@ public final class NullArmy {
 		if (this.raid != null) {
 			this.raid.tick();
 		}
+
+		if (this.boss != null) {
+			this.boss.tick();
+		}
+
+		this.rewards.tick();
 
 		// Also when nobody is here anymore, because the last portal is still open then.
 		this.exit.tick();
@@ -979,6 +1141,11 @@ public final class NullArmy {
 	public void close() {
 		if (this.raid != null) {
 			this.raid.close();
+		}
+
+		if (this.boss != null) {
+			this.boss.close();
+			this.boss = null;
 		}
 
 		this.exit.close();

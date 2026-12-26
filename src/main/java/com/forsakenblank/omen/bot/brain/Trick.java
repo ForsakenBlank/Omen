@@ -15,5 +15,13 @@ public enum Trick {
 	/** Gets away to heal and comes back. */
 	RETREAT,
 	/** Picks who the bots around it fight. */
-	LEAD
+	LEAD,
+	/** Takes off with an elytra and rockets, and comes down on its target with a mace. */
+	DIVE,
+	/** Shoots with a bow or crossbow, and stays away from its target. */
+	SHOOT,
+	/** Throws splash potions at those of its side who are hurt, and stays behind the others. */
+	HEAL,
+	/** Puts burning TNT minecarts at the feet of its target. */
+	CARTS
 }

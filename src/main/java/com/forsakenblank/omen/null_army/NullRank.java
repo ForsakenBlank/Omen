@@ -6,12 +6,12 @@ import com.forsakenblank.omen.setting.Choice;
 import java.util.EnumSet;
 import java.util.Set;
 
-/** The two ranks of null members. What a commander can do more is in its {@link Trick}s. */
+/** The two ranks of null members. What a commander can do more is in its {@link Trick}s. A role on top of that is a {@link NullStyle}. */
 public enum NullRank implements Choice {
 	/** They fight like an average player. */
 	SOLDIER("soldier", "Soldier", EnumSet.noneOf(Trick.class)),
-	/** They know everything there is, and lead the soldiers around them. */
-	COMMANDER("commander", "Commander", EnumSet.allOf(Trick.class));
+	/** They know everything about fighting with sword and axe, and lead the soldiers around them. */
+	COMMANDER("commander", "Commander", EnumSet.of(Trick.SPRINT_RESET, Trick.SPACING, Trick.TIMING, Trick.WEAPON_SWAP, Trick.PEARLS, Trick.RETREAT, Trick.LEAD));
 
 	private final String id;
 	private final String label;

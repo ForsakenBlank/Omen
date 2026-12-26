@@ -17,22 +17,29 @@ import com.forsakenblank.omen.client.ui.widget.Heading;
 import com.forsakenblank.omen.client.ui.widget.Label;
 import com.forsakenblank.omen.client.ui.widget.RowList;
 import com.forsakenblank.omen.client.ui.widget.TextField;
+import com.forsakenblank.omen.client.ui.widget.Toggle;
 import com.forsakenblank.omen.client.ui.widget.UiButton;
+import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.net.view.View;
 import com.forsakenblank.omen.net.view.WatchPayload;
 import com.forsakenblank.omen.null_army.NullArrival;
+import com.forsakenblank.omen.null_army.NullBossSettings;
+import com.forsakenblank.omen.null_army.NullKit;
 import com.forsakenblank.omen.null_army.NullOrder;
-import com.forsakenblank.omen.null_army.NullRank;
 import com.forsakenblank.omen.null_army.NullSettings;
 import com.forsakenblank.omen.null_army.NullShape;
+import com.forsakenblank.omen.null_army.NullStyle;
+import com.forsakenblank.omen.null_army.NullStyleSettings;
 import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.permission.Nodes;
 import com.forsakenblank.omen.setting.DurationType;
 import com.forsakenblank.omen.setting.WholeType;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -55,6 +62,8 @@ public final class NullPage extends ViewPage<View.Nulls> {
 	private final UiButton raid = new UiButton(Text.tr("ui.null.raid", "Raid..."), this::askRaid)
 		.hint(Text.tr("ui.null.raid.hint", "Send null members in waves to attack someone"));
 	private final UiButton settings = new UiButton(Text.tr("ui.settings", "Settings"), () -> Actions.openPage(NullSettings.PAGE));
+	private final UiButton styles = new UiButton(Text.tr("ui.null.styles", "Styles"), () -> Actions.openPage(NullStyleSettings.PAGE))
+		.hint(Text.tr("ui.null.styles.hint", "How divers, archers, healers and cart users fight, and what they have"));
 	private final UiButton removeAll = new UiButton(Text.tr("ui.null.remove_all", "Send all away"), () -> Console.run("/omen null remove all")).look(UiButton.Look.DANGER);
 
 	public NullPage() {
@@ -64,6 +73,7 @@ public final class NullPage extends ViewPage<View.Nulls> {
 	private static void askSpawn() {
 		FormPopup popup = new FormPopup(Text.tr("ui.null.spawn_title", "Spawn null members"), Text.tr("ui.null.spawn_now", "Spawn"));
 		TextField soldiers = popup.text(Text.tr("ui.null.soldiers", "Soldiers"), MAX_DIGITS, "10");
+		Map<NullStyle, TextField> styles = styleFields(popup, Map.of());
 		TextField commanders = popup.text(Text.tr("ui.null.commanders", "Commanders"), MAX_DIGITS, "").placeholder(Text.tr("ui.null.auto", "As many as in the settings"));
 		String[] leader = {ME};
 		List<String> leaders = new ArrayList<>(List.of(ME, NOBODY));
@@ -74,8 +84,55 @@ public final class NullPage extends ViewPage<View.Nulls> {
 		popup.note(Text.tr("ui.null.spawn_note", "They follow their leader and fight whoever their leader attacks. When nobody leads them, they stay there and fight whoever attacks them, so that is the way to fight against them yourself."));
 		popup.onSave(() -> {
 			String typed = commanders.getValue().isBlank() ? "auto" : String.valueOf(COUNT.parse(commanders.getValue()));
-			Console.run("/omen null spawn " + COUNT.parse(soldiers.getValue()) + " " + typed + " " + leader[0]);
+			Console.run("/omen null spawn " + COUNT.parse(soldiers.getValue()) + " " + typed + " " + leader[0] + typed(styles, ""));
 		});
+		UiScreen.show(popup);
+	}
+
+	/** One field for each fighting style, with how many of them come. */
+	private static Map<NullStyle, TextField> styleFields(FormPopup popup, Map<String, Integer> normal) {
+		Map<NullStyle, TextField> fields = new EnumMap<>(NullStyle.class);
+		NullStyle.SPECIAL.forEach(style -> fields.put(style, popup.text(many(style), MAX_DIGITS, String.valueOf(normal.getOrDefault(style.id(), 0)))));
+		return fields;
+	}
+
+	private static Component many(NullStyle style) {
+		return switch (style) {
+			case BASIC -> Text.tr("ui.null.soldiers", "Soldiers");
+			case DIVER -> Text.tr("ui.null.divers", "Divers");
+			case ARCHER -> Text.tr("ui.null.archers", "Archers");
+			case HEALER -> Text.tr("ui.null.healers", "Healers");
+			case CART -> Text.tr("ui.null.carts", "Cart users");
+		};
+	}
+
+	/**
+	 * What was filled in, for the end of a command.
+	 *
+	 * @param none what stands there when there are none
+	 */
+	private static String typed(Map<NullStyle, TextField> fields, String none) throws RefusedException {
+		List<String> all = new ArrayList<>();
+
+		for (Map.Entry<NullStyle, TextField> field : fields.entrySet()) {
+			int count = field.getValue().getValue().isBlank() ? 0 : COUNT.parse(field.getValue().getValue());
+
+			if (count > 0) {
+				all.add(field.getKey().id() + " " + count);
+			}
+		}
+
+		return all.isEmpty() ? none : " " + String.join(", ", all);
+	}
+
+	/** NUL-15: the boss comes to where the player is. */
+	private static void askBoss() {
+		FormPopup popup = new FormPopup(Text.tr("ui.null.boss_title", "Boss fight"), Text.tr("ui.border.start", "Start"));
+		TextField soldiers = popup.text(Text.tr("ui.null.soldiers", "Soldiers"), MAX_DIGITS, "0");
+		Map<NullStyle, TextField> styles = styleFields(popup, Map.of());
+		TextField commanders = popup.text(Text.tr("ui.null.commanders", "Commanders"), MAX_DIGITS, "0");
+		popup.note(Text.tr("ui.null.boss_note", "The boss comes to where you are, and these come with it. With 0 everywhere it comes alone. It attacks every player who is near, but nobody in creative mode. Whoever beats all of its phases gets the reward."));
+		popup.onSave(() -> Console.run("/omen null boss start " + COUNT.parse(soldiers.getValue()) + " " + COUNT.parse(commanders.getValue()) + typed(styles, "")));
 		UiScreen.show(popup);
 	}
 
@@ -122,7 +179,11 @@ public final class NullPage extends ViewPage<View.Nulls> {
 		popup.row(Text.tr("ui.null.raid_who", "Who they attack"), who.field());
 		TextField waves = popup.text(Text.tr("ui.null.raid_waves", "Waves"), MAX_DIGITS, String.valueOf(view.plan().waves()));
 		TextField soldiers = popup.text(Text.tr("ui.null.raid_soldiers", "Soldiers in each wave"), MAX_DIGITS, String.valueOf(view.plan().soldiers()));
+		Map<NullStyle, TextField> styles = styleFields(popup, view.plan().styles());
 		TextField commanders = popup.text(Text.tr("ui.null.raid_commanders", "Commanders in each wave"), MAX_DIGITS, String.valueOf(view.plan().commanders()));
+		boolean[] boss = {view.plan().boss()};
+		Component bossLabel = Text.tr("ui.null.raid_boss", "Boss in the last wave");
+		popup.row(bossLabel, new Toggle(bossLabel, () -> boss[0], on -> boss[0] = on));
 		TextField pause = popup.text(Text.tr("ui.null.raid_pause", "Time between waves"), MAX_TIME_LENGTH, DurationType.text(view.plan().pause()));
 		List<NullArrival> arrivals = List.of(NullArrival.values());
 		NullArrival[] arrival = {arrivals.stream().filter(how -> how.id().equals(view.plan().arrival())).findFirst().orElse(NullArrival.SMOKE)};
@@ -130,7 +191,8 @@ public final class NullPage extends ViewPage<View.Nulls> {
 		popup.row(label, new Dropdown<>(label, arrivals, arrival[0], NullArrival::displayName, picked -> arrival[0] = picked));
 		popup.note(Text.tr("ui.null.raid_note", "It is over when all of them are dead, or when everyone who is attacked died or left. Nobody leads them, so the Totem of Null does nothing, unless the settings say so. Players in creative mode are never attacked."));
 		popup.onSave(() -> Console.run("/omen null raid start " + who.id() + " " + NullSettings.RAID_WAVES.type().parse(waves.getValue()) + " " + COUNT.parse(soldiers.getValue()) + " "
-			+ COUNT.parse(commanders.getValue()) + " " + DurationType.text(((DurationType) NullSettings.RAID_PAUSE.type()).parse(pause.getValue())) + " " + arrival[0].id()));
+			+ COUNT.parse(commanders.getValue()) + " " + DurationType.text(((DurationType) NullSettings.RAID_PAUSE.type()).parse(pause.getValue())) + " " + arrival[0].id()
+			+ (boss[0] ? " boss" : " no_boss") + typed(styles, " none")));
 		UiScreen.show(popup);
 	}
 
@@ -149,12 +211,13 @@ public final class NullPage extends ViewPage<View.Nulls> {
 
 	@Override
 	public List<UiButton> buttons() {
-		return List.of(this.settings, this.raid, this.spawn, this.removeAll);
+		return List.of(this.settings, this.styles, this.raid, this.spawn, this.removeAll);
 	}
 
 	@Override
 	public void refresh() {
 		this.settings.visible = ClientState.has(Nodes.settings(NullSettings.PAGE));
+		this.styles.visible = ClientState.has(Nodes.settings(NullStyleSettings.PAGE));
 	}
 
 	@Override
@@ -182,6 +245,8 @@ public final class NullPage extends ViewPage<View.Nulls> {
 				.button(new UiButton(Text.tr("ui.grace.stop", "Stop"), () -> Console.run("/omen null raid stop")).look(UiButton.Look.DANGER)));
 		});
 
+		all.add(new Heading(Text.tr("ui.null.boss", "Boss")));
+		all.add(this.bossRow(view));
 		all.add(new Heading(Text.tr("ui.null.totem", "Totem of Null")));
 		all.add(new EntryRow(Items.TOTEM_OF_UNDYING, Text.tr("ui.null.totem_name", "Whoever carries it leads all of them"), view.totem())
 			.button(new UiButton(Text.tr("ui.items.give", "Give..."), () -> UiScreen.show(new PlayerPopup(Text.tr("ui.null.totem_who", "Who gets a new Totem of Null? Older ones stop working."), name -> Console.run("/omen null totem " + name))))));
@@ -189,8 +254,11 @@ public final class NullPage extends ViewPage<View.Nulls> {
 		all.add(new EntryRow(Items.GOAT_HORN, Text.tr("ui.null.orders_all", "Whoever leads them"), Text.tr("ui.null.orders_all.hint", "Every null member that is here gets the order"))
 			.button(new UiButton(Text.tr("ui.null.give_order", "Give"), NullPage::askOrder)));
 		all.add(new Heading(Text.tr("ui.null.gear", "What they wear and carry")));
-		all.add(gearRow(NullRank.SOLDIER, Text.tr("ui.null.gear_soldiers", "Soldiers")));
-		all.add(gearRow(NullRank.COMMANDER, Text.tr("ui.null.gear_commanders", "Commanders")));
+
+		for (NullKit kit : NullKit.values()) {
+			all.add(gearRow(kit));
+		}
+
 		all.add(new Heading(Text.tr("ui.null.here", "Here now: %s of %s", view.members().size(), view.most())));
 
 		if (view.members().isEmpty()) {
@@ -202,19 +270,43 @@ public final class NullPage extends ViewPage<View.Nulls> {
 		this.rows.setRows(all);
 	}
 
-	private static EntryRow gearRow(NullRank rank, Component name) {
-		return new EntryRow(rank == NullRank.COMMANDER ? Items.NETHERITE_CHESTPLATE : Items.NETHERITE_SWORD, name, Text.tr("ui.null.gear.hint", "Armour, weapons and shield, with enchantments and trims"))
-			.button(new UiButton(Text.tr("ui.open", "Open"), () -> Actions.open(new NullGearPage(rank))));
+	private EntryRow bossRow(View.Nulls view) {
+		EntryRow row = new EntryRow(Items.NETHER_STAR, Text.tr("ui.null.boss_name", "Commander boss fight"),
+			view.boss().orElseGet(() -> Text.tr("ui.null.boss_hint", "One named commander with several phases, and a reward for whoever beats it")));
+
+		if (ClientState.has(Nodes.settings(NullBossSettings.PAGE))) {
+			row.button(new UiButton(Text.tr("ui.settings", "Settings"), () -> Actions.openPage(NullBossSettings.PAGE)));
+		}
+
+		if (view.boss().isPresent()) {
+			return row.button(new UiButton(Text.tr("ui.grace.stop", "Stop"), () -> Console.run("/omen null boss stop")).look(UiButton.Look.DANGER));
+		}
+
+		UiButton start = new UiButton(Text.tr("ui.null.boss_start", "Start..."), NullPage::askBoss).look(UiButton.Look.PRIMARY);
+		start.active = view.available();
+		return row.button(start);
+	}
+
+	private static EntryRow gearRow(NullKit kit) {
+		return new EntryRow(switch (kit) {
+			case SOLDIER -> Items.NETHERITE_SWORD;
+			case DIVER -> Items.MACE;
+			case ARCHER -> Items.BOW;
+			case HEALER -> Items.SPLASH_POTION;
+			case CART -> Items.TNT_MINECART;
+			case COMMANDER -> Items.NETHERITE_CHESTPLATE;
+			case BOSS -> Items.NETHER_STAR;
+		}, kit.displayName(), Text.tr("ui.null.gear.items", "Armour, weapons and shield, with enchantments and trims, and what else they carry"))
+			.button(new UiButton(Text.tr("ui.open", "Open"), () -> Actions.open(new NullGearPage(kit))));
 	}
 
 	/** Everything about one in a line. */
 	private static Component describe(View.NullInfo member) {
-		Component rank = (member.commander() ? NullRank.COMMANDER : NullRank.SOLDIER).displayName();
 		Component leader = member.leader().isEmpty() ? Text.tr("null.no_leader", "nobody") : Text.plain(member.leader());
 
 		return member.fullHealth() == 0
-			? Text.tr("ui.null.entry_away", "%s, led by %s, %s", rank, leader, member.doing())
-			: Text.tr("ui.null.entry", "%s, led by %s, %s, %s of %s hearts", rank, leader, member.doing(), hearts(member.health()), hearts(member.fullHealth()));
+			? Text.tr("ui.null.entry_away", "%s, led by %s, %s", member.kind(), leader, member.doing())
+			: Text.tr("ui.null.entry", "%s, led by %s, %s, %s of %s hearts", member.kind(), leader, member.doing(), hearts(member.health()), hearts(member.fullHealth()));
 	}
 
 	private static String hearts(int health) {

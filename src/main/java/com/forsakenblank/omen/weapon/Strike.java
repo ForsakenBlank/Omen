@@ -89,11 +89,16 @@ public final class Strike {
 	private int room;
 
 	Strike(OmenServer omen, ServerPlayer shooter, Aim aim, Zone zone, Rules rules, Salvo salvo) {
+		this(omen, shooter, omen.identity.person(shooter), aim, zone, rules, salvo);
+	}
+
+	/** @param person who it counts for in logs, when that is someone else than the shooter, such as for a bot */
+	Strike(OmenServer omen, ServerPlayer shooter, LifeEntry.Person person, Aim aim, Zone zone, Rules rules, Salvo salvo) {
 		this.omen = omen;
 		this.weapons = omen.weapons;
 		this.level = shooter.level();
 		this.shooter = shooter.getUUID();
-		this.person = omen.identity.person(shooter);
+		this.person = person;
 		this.aim = aim;
 		this.zone = zone;
 		this.rules = rules;
@@ -118,9 +123,10 @@ public final class Strike {
 		return this.shooter;
 	}
 
-	/** Whoever fired it, or null while they are offline. */
+	/** Whoever fired it, also when that is a bot. Null while they are offline. */
 	public @Nullable ServerPlayer shooter() {
-		return this.omen.server.getPlayerList().getPlayer(this.shooter);
+		ServerPlayer player = this.omen.server.getPlayerList().getPlayer(this.shooter);
+		return player == null ? this.omen.bots.body(this.shooter) : player;
 	}
 
 	/** Just in front of the block that was aimed at. */
@@ -239,7 +245,7 @@ public final class Strike {
 			return false;
 		}
 
-		if (this.weapons.isBanned(this.level, victim.position())) {
+		if (this.weapons.isBanned(this.level, victim.position()) || this.salvo.spares(victim)) {
 			return false;
 		}
 

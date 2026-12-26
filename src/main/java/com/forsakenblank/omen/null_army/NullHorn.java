@@ -46,7 +46,7 @@ public final class NullHorn extends NullCaller {
 
 	@Override
 	public Component summary(SavedItem horn) {
-		return Text.tr("null.horn.summary", "Calls %s soldiers and %s commanders to you", this.soldiers(horn), this.commanders(horn));
+		return Text.tr("null.horn.calls", "Calls these to you: %s", this.force(horn).describe());
 	}
 
 	@Override
@@ -61,14 +61,14 @@ public final class NullHorn extends NullCaller {
 
 	@Override
 	protected Salvo load(SavedItem horn, Aim aim, Zone zone, ItemUse use) {
-		return new Blow(use.omen(), this.call(horn, use), this.soldiers(horn), this.commanders(horn), horn.get(this.distance));
+		return new Blow(use.omen(), this.call(horn, use), this.force(horn), horn.get(this.distance));
 	}
 
 	private static final class Blow extends NullSalvo {
 		private final int distance;
 
-		private Blow(OmenServer omen, NullCall call, int soldiers, int commanders, int distance) {
-			super(omen, call, soldiers, commanders);
+		private Blow(OmenServer omen, NullCall call, NullForce force, int distance) {
+			super(omen, call, force);
 			this.distance = distance;
 		}
 
@@ -97,7 +97,7 @@ public final class NullHorn extends NullCaller {
 		@Override
 		public boolean fire(Strike strike, int ticks) {
 			this.omen.army.expectNoMore(this);
-			this.omen.army.summon(this.call, this.soldiers, this.commanders, strike.level(), centre(strike), this.distance, true);
+			this.omen.army.summon(this.call, this.force, strike.level(), centre(strike), this.distance, true);
 			return true;
 		}
 	}

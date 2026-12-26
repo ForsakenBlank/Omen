@@ -5,6 +5,8 @@ import com.forsakenblank.omen.client.ui.layer.UiScreen;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.feature.Feature;
 import com.forsakenblank.omen.items.AbilityType;
+import com.forsakenblank.omen.setting.Choice;
+import com.forsakenblank.omen.setting.ChoiceType;
 import com.forsakenblank.omen.setting.CommandNameType;
 import com.forsakenblank.omen.setting.EffectAmount;
 import com.forsakenblank.omen.setting.EffectAmountType;
@@ -63,6 +65,7 @@ public final class Entries {
 			case EnchantmentCap cap -> enchantmentName(cap.enchantment());
 			case EnchantmentLevel level -> enchantmentName(level.enchantment());
 			case Feature feature -> feature.name();
+			case Choice choice -> choice.displayName();
 			default -> Text.plain(type.format(value));
 		};
 	}
@@ -142,6 +145,9 @@ public final class Entries {
 				.map(ability -> PickPopup.Choice.of(ability, ability.name(), ability.id(), Picture.of(ability.icon()))).toList(), ability -> onPick.accept((T) ability)));
 		} else if (type == CommandNameType.INSTANCE) {
 			UiScreen.show(new PickPopup<>(title, false, commands(), name -> onPick.accept((T) name)));
+		} else if (type instanceof ChoiceType<?> choice) {
+			UiScreen.show(new PickPopup<>(title, false, choice.choices.stream()
+				.map(one -> PickPopup.Choice.of(one, ((Choice) one).displayName(), ((Choice) one).id(), Picture.of(Items.PAPER))).toList(), one -> onPick.accept((T) one)));
 		} else if (type instanceof RegistryType<T> registry) {
 			UiScreen.show(new PickPopup<>(title, false, choices(registry), onPick));
 		} else {

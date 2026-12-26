@@ -34,9 +34,10 @@ import com.forsakenblank.omen.moderation.blocks.Inspector;
 import com.forsakenblank.omen.moderation.blocks.LogQuery;
 import com.forsakenblank.omen.moderation.blocks.RollbackPlan;
 import com.forsakenblank.omen.moderation.blocks.Rollbacks;
+import com.forsakenblank.omen.null_army.NullBoss;
 import com.forsakenblank.omen.null_army.NullGear;
+import com.forsakenblank.omen.null_army.NullKit;
 import com.forsakenblank.omen.null_army.NullRaid;
-import com.forsakenblank.omen.null_army.NullRank;
 import com.forsakenblank.omen.null_army.NullSettings;
 import com.forsakenblank.omen.permission.Access;
 import com.forsakenblank.omen.permission.AdminTool;
@@ -103,7 +104,7 @@ public final class ViewService {
 	/** Some entries of the audit log hold a whole role or preset. The file has all of it. */
 	private static final int MAX_TEXT_LENGTH = 1500;
 	private static final char PAGE_END = ':';
-	private static final ChoiceType<NullRank> RANKS = new ChoiceType<>(NullRank.class);
+	private static final ChoiceType<NullKit> KITS = new ChoiceType<>(NullKit.class);
 
 	private final OmenServer omen;
 	private final Map<UUID, Watcher> watchers = new HashMap<>();
@@ -417,7 +418,7 @@ public final class ViewService {
 				yield new View.NullOrders(this.omen.army.countLedBy(leader.getUUID()), this.omen.army.orders.orderOf(leader).id(), this.omen.army.orders.shapeOf(leader).id(),
 					this.omen.army.orders.mayAttackEveryone(leader), this.omen.army.totem.carrier() == leader);
 			}
-			case NULL_GEAR -> this.nullGear(RANKS.parse(watcher.asked.target()));
+			case NULL_GEAR -> this.nullGear(KITS.parse(watcher.asked.target()));
 			case GRACE -> new View.Grace(this.omen.grace.left(), this.omen.settings.get(RuleSettings.GRACE_TIME));
 			case BORDER -> this.border();
 			case FROZEN -> this.frozen(actor);
@@ -690,21 +691,23 @@ public final class ViewService {
 		List<View.NullInfo> members = this.omen.army.members().stream().map(member -> {
 			ServerPlayer body = member.body();
 			UUID leader = this.omen.army.shownLeader(actor.player(), member);
-			return new View.NullInfo(member.id(), body == null ? Util.NIL_UUID : body.getUUID(), member.name(), member.rank() == NullRank.COMMANDER,
+			return new View.NullInfo(member.id(), body == null ? Util.NIL_UUID : body.getUUID(), member.name(), member.kind(),
 				leader == null ? "" : this.omen.players.name(leader), body == null ? 0 : Mth.ceil(body.getHealth()), body == null ? 0 : Mth.ceil(body.getMaxHealth()), member.doing());
 		}).toList();
 		NullRaid.Plan plan = NullRaid.Plan.normal(this.omen);
+		Map<String, Integer> styles = new HashMap<>();
+		plan.force().styles().forEach((style, count) -> styles.put(style.id(), count));
 		ServerPlayer carrier = this.omen.army.totem.carrier();
 		Component totem = carrier != null && this.omen.identity.mayKnow(actor.player(), carrier)
 			? Text.tr("null.totem.carrier", "%s carries the Totem of Null.", carrier.getGameProfile().name())
 			: Text.tr("null.totem.nobody", "Nobody carries the Totem of Null.");
 		return new View.Nulls(BotService.available(), members, this.omen.settings.get(NullSettings.MOST_AT_ONCE), this.omen.army.describeSkin(), totem,
-			Optional.ofNullable(this.omen.army.raid()).map(NullRaid::describe), this.groups(),
-			new View.NullPlan(plan.waves(), plan.soldiers(), plan.commanders(), plan.pause(), plan.arrival().id()));
+			Optional.ofNullable(this.omen.army.raid()).map(NullRaid::describe), Optional.ofNullable(this.omen.army.boss()).map(NullBoss::describe), this.groups(),
+			new View.NullPlan(plan.waves(), plan.force().soldiers(), plan.force().commanders(), styles, plan.boss(), plan.pause(), plan.arrival().id()));
 	}
 
-	private View nullGear(NullRank rank) {
-		return new View.NullGear(this.omen.army.gear.all(rank), this.omen.army.gear.changes(rank).stream().map(NullGear.Slot::id).toList());
+	private View nullGear(NullKit kit) {
+		return new View.NullGear(this.omen.army.gear.all(kit), this.omen.army.gear.changes(kit).stream().map(NullGear.Slot::id).toList());
 	}
 
 	// Spectating

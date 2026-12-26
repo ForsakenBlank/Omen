@@ -2,8 +2,11 @@ package com.forsakenblank.omen.weapon;
 
 import com.forsakenblank.omen.items.ItemKinds;
 import com.forsakenblank.omen.items.ItemStore;
+import com.forsakenblank.omen.null_army.NullForce;
+import com.forsakenblank.omen.null_army.NullStyle;
 
 import java.util.List;
+import java.util.Map;
 
 /** The ready made super weapons that every world starts with. Admins can change and delete them, and make new ones from them. */
 public final class Arsenal {
@@ -19,7 +22,10 @@ public final class Arsenal {
 		new ItemStore.Ready("wolf_shot", "Wolf shot", ItemKinds.WOLVES, values -> { }),
 		new ItemStore.Ready("portal_barrage", "Portal barrage", ItemKinds.PORTAL_BARRAGE, values -> { }),
 		new ItemStore.Ready("null_horn", "Null horn", ItemKinds.NULL_HORN, values -> { }),
-		new ItemStore.Ready("null_rod", "Null rod", ItemKinds.NULL_ROD, values -> { }));
+		new ItemStore.Ready("null_rod", "Null rod", ItemKinds.NULL_ROD, values -> { }),
+		// One of each fighting style.
+		new ItemStore.Ready("null_war_horn", "Null war horn", ItemKinds.NULL_HORN,
+			values -> ItemKinds.NULL_HORN.fill(values, new NullForce(6, 1, Map.of(NullStyle.DIVER, 1, NullStyle.ARCHER, 1, NullStyle.HEALER, 1, NullStyle.CART, 1)))));
 
 	private Arsenal() {
 	}

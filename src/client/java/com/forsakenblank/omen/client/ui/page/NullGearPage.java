@@ -21,8 +21,10 @@ import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.net.view.View;
 import com.forsakenblank.omen.net.view.WatchPayload;
 import com.forsakenblank.omen.null_army.NullGear;
-import com.forsakenblank.omen.null_army.NullRank;
+import com.forsakenblank.omen.null_army.NullKit;
+import com.forsakenblank.omen.null_army.NullSettings;
 import com.forsakenblank.omen.permission.AdminTool;
+import com.forsakenblank.omen.permission.Nodes;
 import com.forsakenblank.omen.setting.EnchantmentLevel;
 import com.forsakenblank.omen.setting.EnchantmentLevelType;
 import com.forsakenblank.omen.setting.RegistryType;
@@ -53,28 +55,34 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 
-/** NUL-02: what one rank of null members wears and carries. */
+/** NUL-02 and NUL-13: what one kind of null members wears and carries. */
 final class NullGearPage extends ViewPage<View.NullGear> {
 	private static final String TEMPLATE = "_armor_trim_smithing_template";
 
-	private final NullRank rank;
+	private final NullKit kit;
 	private final RowList rows = this.add(new RowList(Component.empty()));
 	private final UiButton copy = new UiButton(Text.tr("ui.null.copy", "Copy mine"), () -> this.run("copy"))
 		.look(UiButton.Look.PRIMARY)
 		.hint(Text.tr("ui.null.copy.hint", "Takes over the armour you wear, what is in your other hand, and the first sword and axe you have"));
+	private final UiButton items = new UiButton(Text.tr("ui.null.items", "Items"), this::openItems)
+		.hint(Text.tr("ui.null.items.hint", "How good they are, and how many golden apples, pearls, totems and other things they have"));
 	private final UiButton reset = new UiButton(Text.tr("ui.null.reset", "Reset"), this::askReset);
 
-	NullGearPage(NullRank rank) {
+	NullGearPage(NullKit kit) {
 		super(AdminTool.NULL.displayName(), AdminTool.NULL.icon(), View.NullGear.class);
-		this.rank = rank;
+		this.kit = kit;
 	}
 
 	private void run(String what) {
-		Console.run("/omen null gear " + this.rank.id() + " " + what);
+		Console.run("/omen null gear " + this.kit.id() + " " + what);
 	}
 
 	private void run(NullGear.Slot slot, String what) {
 		this.run(slot.id() + " " + what);
+	}
+
+	private void openItems() {
+		Actions.openSetting(NullSettings.of(this.kit).skill);
 	}
 
 	private void askReset() {
@@ -83,7 +91,7 @@ final class NullGearPage extends ViewPage<View.NullGear> {
 
 	@Override
 	public Component name() {
-		return Text.tr("null.gear_of", "Gear: %s", this.rank.displayName());
+		return Text.tr("null.gear_of", "Gear: %s", this.kit.displayName());
 	}
 
 	@Override
@@ -93,22 +101,33 @@ final class NullGearPage extends ViewPage<View.NullGear> {
 
 	@Override
 	public List<UiButton> buttons() {
-		return List.of(this.reset, this.copy);
+		return List.of(this.reset, this.items, this.copy);
+	}
+
+	@Override
+	public void refresh() {
+		this.items.visible = ClientState.has(Nodes.settings(NullSettings.of(this.kit).skill.page()));
 	}
 
 	@Override
 	protected void watch() {
-		Watching.watch(WatchPayload.Kind.NULL_GEAR, this.rank.id(), 1);
+		Watching.watch(WatchPayload.Kind.NULL_GEAR, this.kit.id(), 1);
 	}
 
 	@Override
 	protected void show(View.NullGear view) {
 		this.reset.active = !view.changed().isEmpty();
 		List<AbstractWidget> all = new ArrayList<>();
-		all.add(new Label(Text.tr("ui.null.gear.note", "It never breaks and never drops. Changes also count for those who are here now. How many golden apples, pearls and totems they have is in the settings.")).colour(Theme.textMuted()));
+		all.add(new Label(Text.tr("ui.null.gear.about", "It never breaks and never drops. Changes also count for those who are here now. How many golden apples, pearls and other things they have is under Items.")).colour(Theme.textMuted()));
 
-		for (NullGear.Slot slot : NullGear.Slot.values()) {
-			all.add(this.row(slot, view.items().get(slot.ordinal()), view.changed().contains(slot.id())));
+		if (this.kit.anyStyle()) {
+			all.add(new Label(Text.tr("ui.null.gear.any_style", "Elytra, mace and bow are only carried with the fighting style that uses them.")).colour(Theme.textMuted()));
+		}
+
+		List<NullGear.Slot> slots = this.kit.slots();
+
+		for (int i = 0; i < slots.size() && i < view.items().size(); i++) {
+			all.add(this.row(slots.get(i), view.items().get(i), view.changed().contains(slots.get(i).id())));
 		}
 
 		this.rows.setRows(all);

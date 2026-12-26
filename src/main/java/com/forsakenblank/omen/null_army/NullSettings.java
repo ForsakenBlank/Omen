@@ -12,9 +12,13 @@ import com.forsakenblank.omen.setting.SettingPage;
 import com.forsakenblank.omen.setting.SettingRegistry;
 import com.forsakenblank.omen.setting.WholeType;
 
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-/** NUL-01 to NUL-10: everything about null members apart from what they wear, which is in {@link NullGear}. */
+/**
+ * NUL-01 to NUL-10: everything about null members apart from what they wear, which is in {@link NullGear}. What belongs to one
+ * fighting style is in {@link NullStyleSettings}, and the boss in {@link NullBossSettings}.
+ */
 public final class NullSettings {
 	/** More than this cannot be set. */
 	public static final int MOST = 200;
@@ -56,9 +60,22 @@ public final class NullSettings {
 			.gameWide()
 			.onChange(omen -> omen.identity.changed()));
 
-	public static final Rank SOLDIERS = new Rank(NullRank.SOLDIER, PAGE.group("null_soldiers", "Soldiers"), SkillLevel.NORMAL, 4, 0, 4, 0);
+	public static final Setting<Boolean> BLACK_SHIELDS = MEMBERS.add(
+		Setting.of("black_shields", BooleanType.INSTANCE, true)
+			.name("Black shields with a white dot")
+			.describe("Every shield of a null member is black with a white dot in the middle. Everyone sees that, also without Omen. Off: shields look like they are saved in the gear.")
+			.gameWide()
+			.onChange(omen -> omen.army.shieldsChanged()));
+
+	private static final Pack SOLDIERS = new Pack(NullKit.SOLDIER, PAGE.group("null_soldiers", "Soldiers"), SkillLevel.NORMAL, 4, 0, 4, 0);
 	private static final SettingGroup COMMANDER_GROUP = PAGE.group("null_commanders", "Commanders");
-	public static final Rank COMMANDERS = new Rank(NullRank.COMMANDER, COMMANDER_GROUP, SkillLevel.EXTREME, 8, 2, 16, 1);
+	private static final Pack COMMANDERS = new Pack(NullKit.COMMANDER, COMMANDER_GROUP, SkillLevel.EXTREME, 0, 4, 16, 1);
+
+	public static final Setting<NullStyle> COMMANDER_STYLE = COMMANDER_GROUP.add(
+		Setting.of("commander_style", new ChoiceType<>(NullStyle.class), NullStyle.BASIC)
+			.name("Fighting style")
+			.describe("Commanders can fight like divers, archers, healers or cart users on top of everything that they know already. They keep their own gear, and get the rockets, arrows, potions or carts of that style. Counts for new ones.")
+			.gameWide());
 
 	public static final Setting<Boolean> STASIS = COMMANDER_GROUP.add(
 		Setting.of("stasis", BooleanType.INSTANCE, true)
@@ -159,13 +176,22 @@ public final class NullSettings {
 	public static final Setting<Integer> RAID_SOLDIERS = RAID.add(
 		Setting.of("raid_soldiers", new WholeType(0, MOST), 10)
 			.name("Soldiers in each wave")
-			.describe("Only as many come as there is room for under the most at once.")
+			.describe("The basic ones. Only as many come as there is room for under the most at once.")
 			.gameWide());
 
 	public static final Setting<Integer> RAID_COMMANDERS = RAID.add(
 		Setting.of("raid_commanders", new WholeType(0, MOST), 1)
 			.name("Commanders in each wave")
 			.describe("How many commanders come with every wave.")
+			.gameWide());
+
+	/** By style, without the basic one. */
+	public static final Map<NullStyle, Setting<Integer>> RAID_STYLES = NullStyleSettings.counts(RAID, "raid_", false);
+
+	public static final Setting<Boolean> RAID_BOSS = RAID.add(
+		Setting.of("raid_boss", BooleanType.INSTANCE, false)
+			.name("Boss in the last wave")
+			.describe("The commander from the boss page comes with the last wave, with all of its phases and its reward.")
 			.gameWide());
 
 	public static final Setting<Long> RAID_PAUSE = RAID.add(
@@ -186,42 +212,50 @@ public final class NullSettings {
 			.describe("Off: nobody leads the null members of a raid, and the Totem of Null does nothing to them. On: whoever carries it takes them over.")
 			.gameWide());
 
-	/** The settings that both ranks have. */
-	public static final class Rank {
+	/** The settings that every kind of null member has. */
+	public static final class Pack {
 		public final Setting<SkillLevel> skill;
 		public final Setting<Integer> apples;
 		public final Setting<Integer> greatApples;
 		public final Setting<Integer> pearls;
 		public final Setting<Integer> totems;
 
-		private Rank(NullRank rank, SettingGroup group, SkillLevel skill, int apples, int greatApples, int pearls, int totems) {
-			this.skill = group.add(Setting.of(rank.id() + "_skill", new ChoiceType<>(SkillLevel.class), skill)
-				.name("How good they are")
+		Pack(NullKit kit, SettingGroup group, SkillLevel skill, int apples, int greatApples, int pearls, int totems) {
+			this.skill = group.add(Setting.of(kit.id() + "_skill", new ChoiceType<>(SkillLevel.class), skill)
+				.name(kit == NullKit.BOSS ? "How good it is" : "How good they are")
 				.describe("Decides how fast they react, how well they aim, how often they hit, how often a critical hit works, and how well they use items. "
-					+ (rank == NullRank.COMMANDER ? "Commanders know more than soldiers at every level." : "Counts at once, also for those who are here."))
+					+ (kit.anyStyle() ? "Commanders know more than soldiers at every level." : "Counts at once, also for those who are here."))
 				.gameWide());
-			this.apples = count(group, rank, "apples", "Golden apples", MOST_ITEMS, apples);
-			this.greatApples = count(group, rank, "enchanted_apples", "Enchanted golden apples", MOST_ITEMS, greatApples);
-			this.pearls = count(group, rank, "pearls", "Ender pearls", MOST_ITEMS, pearls);
-			this.totems = count(group, rank, "totems", "Totems", MOST_TOTEMS, totems);
+			this.apples = count(group, kit, "apples", "Golden apples", MOST_ITEMS, apples);
+			this.greatApples = count(group, kit, "enchanted_apples", "Enchanted golden apples", MOST_ITEMS, greatApples);
+			this.pearls = count(group, kit, "pearls", "Ender pearls", MOST_ITEMS, pearls);
+			this.totems = count(group, kit, "totems", "Totems", MOST_TOTEMS, totems);
 		}
+	}
 
-		private static Setting<Integer> count(SettingGroup group, NullRank rank, String key, String name, int most, int value) {
-			return group.add(Setting.of(rank.id() + "_" + key, new WholeType(0, most), value)
-				.name(name)
-				.describe("How many each of them has. Used up means gone until the next call.")
-				.gameWide());
-		}
+	/** How many of an item someone has from the start. */
+	static Setting<Integer> count(SettingGroup group, NullKit kit, String key, String name, int most, int value) {
+		return group.add(Setting.of(kit.id() + "_" + key, new WholeType(0, most), value)
+			.name(name)
+			.describe(kit == NullKit.BOSS ? "How many it has at the start of every phase." : "How many each of them has. Used up means gone until the next call.")
+			.gameWide());
 	}
 
 	private NullSettings() {
 	}
 
-	static Rank of(NullRank rank) {
-		return rank == NullRank.COMMANDER ? COMMANDERS : SOLDIERS;
+	public static Pack of(NullKit kit) {
+		return switch (kit) {
+			case SOLDIER -> SOLDIERS;
+			case COMMANDER -> COMMANDERS;
+			case BOSS -> NullBossSettings.PACK;
+			default -> NullStyleSettings.pack(kit);
+		};
 	}
 
 	public static void register() {
 		SettingRegistry.register(PAGE);
+		NullStyleSettings.register();
+		NullBossSettings.register();
 	}
 }

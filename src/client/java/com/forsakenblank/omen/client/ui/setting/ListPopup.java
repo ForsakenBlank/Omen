@@ -54,7 +54,13 @@ public final class ListPopup<E> extends Popup {
 
 	private void refresh() {
 		this.problem(null);
-		this.rows.setRows(this.entries.stream().map(EntryLine::new).toList());
+		List<EntryLine> lines = new ArrayList<>();
+
+		for (int place = 0; place < this.entries.size(); place++) {
+			lines.add(new EntryLine(place, this.entries.get(place)));
+		}
+
+		this.rows.setRows(lines);
 	}
 
 	private void add() {
@@ -102,16 +108,17 @@ public final class ListPopup<E> extends Popup {
 		private final @Nullable UiButton amount;
 		private final UiButton remove;
 
-		private EntryLine(E entry) {
+		/** @param place in the list, because some lists can have the same entry twice */
+		private EntryLine(int place, E entry) {
 			this.name = Entries.name(ListPopup.this.type.entry, entry);
 			this.picture = Entries.picture(entry);
 			this.amount = switch (entry) {
-				case Counted<?> counted -> this.add(new UiButton(amountText(counted), () -> this.askAmount(entry, counted)));
-				case EffectAmount effect -> this.add(new UiButton(amountText(effect), () -> this.askEffect(entry, effect)));
+				case Counted<?> counted -> this.add(new UiButton(amountText(counted), () -> this.askAmount(place, entry, counted)));
+				case EffectAmount effect -> this.add(new UiButton(amountText(effect), () -> this.askEffect(place, effect)));
 				default -> null;
 			};
 			this.remove = this.add(new UiButton(Text.tr("ui.remove", "Remove"), () -> {
-				ListPopup.this.entries.remove(entry);
+				ListPopup.this.entries.remove(place);
 				ListPopup.this.refresh();
 			}));
 			this.setHeight(UiButton.HEIGHT + 2);
@@ -136,15 +143,15 @@ public final class ListPopup<E> extends Popup {
 		}
 
 		@SuppressWarnings("unchecked")
-		private void askEffect(E entry, EffectAmount effect) {
+		private void askEffect(int place, EffectAmount effect) {
 			UiScreen.show(new EffectPopup(this.name, effect, changed -> {
-				ListPopup.this.entries.set(ListPopup.this.entries.indexOf(entry), (E) changed);
+				ListPopup.this.entries.set(place, (E) changed);
 				ListPopup.this.refresh();
 			}));
 		}
 
 		@SuppressWarnings("unchecked")
-		private void askAmount(E entry, Counted<?> counted) {
+		private void askAmount(int place, E entry, Counted<?> counted) {
 			Component label = switch (entry) {
 				case EnchantmentCap cap -> Text.tr("ui.list.highest", "Highest level, 0 bans it");
 				case EnchantmentLevel level -> Text.tr("ui.list.item_level", "Level, up to 255");
@@ -152,7 +159,7 @@ public final class ListPopup<E> extends Popup {
 			};
 			UiScreen.show(new TextPopup(this.name, label, String.valueOf(counted.count()), 6, typed -> {
 				int count = counted.countType().parse(typed);
-				ListPopup.this.entries.set(ListPopup.this.entries.indexOf(entry), (E) counted.withCount(count));
+				ListPopup.this.entries.set(place, (E) counted.withCount(count));
 				ListPopup.this.refresh();
 			}));
 		}

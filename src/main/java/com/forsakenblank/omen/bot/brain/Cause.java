@@ -28,4 +28,19 @@ public interface Cause {
 
 	/** Bots with the same side help each other. */
 	Object side();
+
+	/** Everyone in its world who it would throw a healing potion at, without itself. Only asked for bots that can {@link Trick#HEAL}. */
+	default List<LivingEntity> friends() {
+		return List.of();
+	}
+
+	/**
+	 * Puts a burning TNT minecart in the world. Only asked for bots that can use {@link Trick#CARTS}. What it does to whom is up
+	 * to whoever makes it.
+	 *
+	 * @return false when there cannot be one here
+	 */
+	default boolean placeCart(Vec3 place) {
+		return false;
+	}
 }

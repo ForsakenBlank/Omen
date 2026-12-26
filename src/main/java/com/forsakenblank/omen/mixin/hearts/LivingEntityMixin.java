@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class LivingEntityMixin {
 	@ModifyVariable(method = "setHealth", at = @At("HEAD"), argsOnly = true)
 	private float omen$limitHealth(float health) {
-		return (Object) this instanceof ServerPlayer ? Math.min(health, MaxHearts.limit()) : health;
+		return (Object) this instanceof ServerPlayer player ? Math.min(health, MaxHearts.limit(player)) : health;
 	}
 
 	@Inject(method = "setHealth", at = @At("TAIL"))

@@ -2,7 +2,7 @@
 
 More super weapons and Null ideas for update 1.1.0, because you asked for some. Phase 8 builds what is ticked here, in five parts. What is built already is not in this list anymore, see `1 Features.md`. You can still tick more or write notes, on the branch that is named in the next prompt.
 
-Parts 1 and 2 are done. Part 3 builds section 4, and part 4 builds section 5. Something that is ticked in section 1, 2 or 3 from now on is built in part 5, together with what is ticked in `10 Homebase checklist.md`.
+Parts 1, 2 and 3 are done. Part 4 builds section 5. Something that is ticked in section 1, 2, 3 or 4 from now on is built in part 5, together with what is ticked in `10 Homebase checklist.md`.
 
 These are in the update already, so they are not in this list: Nuke, Stab, Line and Scatter shot, the wither skull cannon, the Null horn and rod, orders, the Totem of Null, and raids. Every new weapon gets the same shared settings as those: item, uses, cooldown, range, warning, and if it breaks blocks.
 
@@ -38,11 +38,9 @@ These are in the update already, so they are not in this list: Nuke, Stab, Line 
 
 ## 4. More Null
 
-- [x] **Fighting styles (Big)**: Null members with a role: elytra and mace divers, archers, healers with splash potions, and TNT minecart users. Choose how many of each. Each main style has a different trim colour but default basic null just have the black trims (netherite) Also for commanders and elytra macers they would have other gear like enchanted golden apples instead of normal ones. Also i forgot about the inventory of null members because some null members may have totems and stuff but also be able to change all the stuff in settings too but basic null just have sheilds. Also all the shields are black with a white dot in the middle (thats like the banner design)
 - [ ] **Null watchers**: Now and then, one stands far away and looks at a player. It vanishes when they come close or look at it for too long.
 - [ ] **Null infection**: Whoever is killed by Null is replaced by a null member until the fight is over.
 - [ ] **Impostors**: Null members that look like players who are offline, and turn black when they attack.
-- [x] **Commander boss fight**: One named commander with a boss bar, several phases, and a reward for whoever beats it.
 - [ ] **Promotion**: A soldier with enough kills becomes a commander, with a message and a new chestplate.
 - [ ] **Null chat**: Null members write short scrambled messages, and answer when someone says a word from a list.
 - [ ] **Null portal**: They arrive by walking out of a dark portal that opens for a few seconds.

@@ -57,7 +57,9 @@ final class Footwork {
 		CHASE,
 		DUEL,
 		RETREAT,
-		COVER
+		COVER,
+		/** Goes to someone of its side who is hurt, see {@link Medic}. */
+		HELP
 	}
 
 	private final Brain brain;
@@ -117,7 +119,9 @@ final class Footwork {
 
 		this.lostFor = 0;
 
-		if (target == null) {
+		if (this.help()) {
+			this.refuge = null;
+		} else if (target == null) {
 			this.refuge = null;
 			this.follow(leader);
 		} else if (this.brain.belt.retreats()) {
@@ -126,6 +130,20 @@ final class Footwork {
 			this.refuge = null;
 			this.fight(target);
 		}
+	}
+
+	/** Gives false when nobody else needs its potions. */
+	private boolean help() {
+		Medic medic = this.brain.medic;
+		LivingEntity patient = medic == null || this.brain.belt.isHealing() ? null : medic.patient();
+
+		if (patient == null || patient == this.body) {
+			return false;
+		}
+
+		this.way = Way.HELP;
+		this.brain.navigator.goTo(patient.position(), patient.getUUID(), medic.closeEnough());
+		return true;
 	}
 
 	private void stand() {
@@ -401,6 +419,35 @@ final class Footwork {
 		this.press(direction, jumps || this.body.horizontalCollision && this.body.onGround(), dives, push > 0 || this.brain.swordplay.wantsToPush());
 	}
 
+	/**
+	 * Stays this far away from someone and moves to the sides, without looking anywhere by itself.
+	 *
+	 * @param pace 1 for as fast as it can
+	 */
+	void hover(LivingEntity target, double wanted, double pace) {
+		Vec3 way = this.brain.senses.place().subtract(this.body.position()).horizontal();
+		double distance = way.length();
+		Vec3 ahead = distance < 0.05 ? Vec3.directionFromRotation(0, this.body.getYRot()) : way.scale(1 / distance);
+		Vec3 left = new Vec3(ahead.z, 0, -ahead.x);
+		double push = Mth.clamp((distance - wanted) / 2, -1, 1);
+		push = Math.abs(push) < 0.4 ? 0 : push;
+		Vec3 direction = ahead.scale(push).add(left.scale(this.sideways(target, distance))).add(this.apart());
+
+		if (direction.lengthSqr() < 0.06) {
+			this.press(Vec3.ZERO, false, false, false);
+			return;
+		}
+
+		direction = direction.normalize();
+
+		if (!Ground.isSafe(this.body, direction, this.brain.deepestStep())) {
+			this.strafe = -this.strafe;
+			direction = push != 0 && Ground.isSafe(this.body, ahead.scale(Math.signum(push)), this.brain.deepestStep()) ? ahead.scale(Math.signum(push)) : Vec3.ZERO;
+		}
+
+		this.press(direction.scale(pace), this.body.horizontalCollision && this.body.onGround(), false, pace >= 1 && push > 0);
+	}
+
 	/** Measured from the middle of both. */
 	private double bestDistance(LivingEntity target) {
 		double wider = target.getBbWidth() / 2 - 0.3;
@@ -467,8 +514,8 @@ final class Footwork {
 		return sum;
 	}
 
-	/** @param direction of length 1, or zero to stand still */
-	private void press(Vec3 direction, boolean jumps, boolean dives, boolean runs) {
+	/** @param direction of length 1, less to go slower, or zero to stand still */
+	void press(Vec3 direction, boolean jumps, boolean dives, boolean runs) {
 		float yaw = this.body.getYRot() * Mth.DEG_TO_RAD;
 		double sin = Mth.sin(yaw);
 		double cos = Mth.cos(yaw);
@@ -493,7 +540,7 @@ final class Footwork {
 	}
 
 	/** Turns to its target, as well as it can aim. */
-	private void watch(LivingEntity target) {
+	void watch(LivingEntity target) {
 		Vec3 eyes = this.body.getEyePosition();
 		Vec3 place = this.brain.senses.place();
 		double low = place.y + target.getBbHeight() * 0.25;
@@ -512,7 +559,7 @@ final class Footwork {
 	}
 
 	/** Turns a part of the way, faster when it is far off. */
-	private void turn(float yaw, float pitch) {
+	void turn(float yaw, float pitch) {
 		float most = this.brain.skill().turn();
 		float off = Math.abs(Mth.degreesDifference(this.body.getYRot(), yaw));
 		float speed = Math.min(most, 3 + off * 0.6F);

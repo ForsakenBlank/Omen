@@ -112,7 +112,7 @@ public record WatchPayload(int request, Kind kind, String target, int page) impl
 		OWN_RECIPES,
 		/** Every null member. */
 		NULLS,
-		/** What one rank of null members wears. The target is the ID of the rank. */
+		/** What one kind of null members wears. The target is the ID of the {@code NullKit}. */
 		NULL_GEAR,
 		/** What the null members do who the player who asks leads. */
 		NULL_ORDERS;

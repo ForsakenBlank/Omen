@@ -6,13 +6,15 @@ import com.forsakenblank.omen.event.Audience;
 import com.forsakenblank.omen.items.OmenItems;
 import com.forsakenblank.omen.null_army.NullArmy;
 import com.forsakenblank.omen.null_army.NullArrival;
+import com.forsakenblank.omen.null_army.NullForce;
 import com.forsakenblank.omen.null_army.NullGear;
+import com.forsakenblank.omen.null_army.NullKit;
 import com.forsakenblank.omen.null_army.NullMember;
 import com.forsakenblank.omen.null_army.NullOrder;
 import com.forsakenblank.omen.null_army.NullRaid;
-import com.forsakenblank.omen.null_army.NullRank;
 import com.forsakenblank.omen.null_army.NullSettings;
 import com.forsakenblank.omen.null_army.NullShape;
+import com.forsakenblank.omen.null_army.StyleAmountType;
 import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.setting.ChoiceType;
 import com.forsakenblank.omen.setting.DurationType;
@@ -64,6 +66,10 @@ final class NullCommands {
 	private static final String ARRIVAL = "arrival";
 	/** Where whoever types it stands. */
 	private static final String HERE = "here";
+	private static final String STYLES = "styles";
+	private static final String BOSS = "boss";
+	private static final String NO_BOSS = "no_boss";
+	private static final int AUTO = -1;
 	private static final int MOST_WAVES = 50;
 	private static final ChoiceType<NullShape> SHAPES = new ChoiceType<>(NullShape.class);
 	private static final ChoiceType<NullArrival> ARRIVALS = new ChoiceType<>(NullArrival.class);
@@ -74,26 +80,29 @@ final class NullCommands {
 	static LiteralArgumentBuilder<CommandSourceStack> build(CommandBuildContext registries) {
 		LiteralArgumentBuilder<CommandSourceStack> gear = Commands.literal("gear");
 
-		for (NullRank rank : NullRank.values()) {
-			gear.then(gear(rank, registries));
+		for (NullKit kit : NullKit.values()) {
+			gear.then(gear(kit, registries));
 		}
 
 		return Commands.literal("null").requires(CommandTools.has(AdminTool.NULL))
 			.executes(CommandTools.run(NullCommands::list))
 			.then(Commands.literal("list").executes(CommandTools.run(NullCommands::list)))
 			.then(Commands.literal("spawn").then(count(SOLDIERS)
-				.executes(CommandTools.admin(call -> spawn(call, ownCommanders(call), defaultLeader(call))))
+				.executes(CommandTools.admin(call -> spawn(call, AUTO, defaultLeader(call), "")))
 				.then(Commands.literal("auto")
-					.executes(CommandTools.admin(call -> spawn(call, ownCommanders(call), defaultLeader(call))))
-					.then(leader().executes(CommandTools.admin(call -> spawn(call, ownCommanders(call), leader(call))))))
+					.executes(CommandTools.admin(call -> spawn(call, AUTO, defaultLeader(call), "")))
+					.then(leader().executes(CommandTools.admin(call -> spawn(call, AUTO, leader(call), "")))
+						.then(styles().executes(CommandTools.admin(call -> spawn(call, AUTO, leader(call), call.text(STYLES)))))))
 				.then(count(COMMANDERS)
-					.executes(CommandTools.admin(call -> spawn(call, call.number(COMMANDERS), defaultLeader(call))))
-					.then(leader().executes(CommandTools.admin(call -> spawn(call, call.number(COMMANDERS), leader(call))))))))
+					.executes(CommandTools.admin(call -> spawn(call, call.number(COMMANDERS), defaultLeader(call), "")))
+					.then(leader().executes(CommandTools.admin(call -> spawn(call, call.number(COMMANDERS), leader(call), "")))
+						.then(styles().executes(CommandTools.admin(call -> spawn(call, call.number(COMMANDERS), leader(call), call.text(STYLES)))))))))
 			.then(Commands.literal("remove")
 				.then(CommandTools.word(NAME, call -> Stream.concat(Stream.of(ALL), call.omen().army.members().stream().map(NullMember::name))).executes(CommandTools.admin(NullCommands::remove))))
 			.then(orders())
 			.then(Commands.literal("totem").then(CommandTools.player(PLAYER).executes(CommandTools.admin(NullCommands::giveTotem))))
 			.then(raid())
+			.then(boss())
 			.then(gear);
 	}
 
@@ -105,9 +114,9 @@ final class NullCommands {
 		return CommandTools.word(LEADER, call -> Stream.concat(Stream.of(ME, NOBODY), CommandTools.onlineNames(call)));
 	}
 
-	/** How many commanders come along by themselves. */
-	private static int ownCommanders(CommandCall call) {
-		return call.omen().army.commandersFor(call.number(SOLDIERS));
+	/** How many have which style, such as "diver 2, archer 1". */
+	private static RequiredArgumentBuilder<CommandSourceStack, String> styles() {
+		return CommandTools.rest(STYLES).suggests((context, builder) -> StyleAmountType.LIST.suggest(builder));
 	}
 
 	// Coming and going
@@ -132,7 +141,11 @@ final class NullCommands {
 			call.reply(army.raid().describe());
 		}
 
-		army.members().forEach(member -> call.reply(Text.tr("null.entry", "%s: %s, %s, led by %s", Text.value(member.name()), member.rank().displayName(), member.doing(), leaderName(call, member))));
+		if (army.boss() != null) {
+			call.reply(army.boss().describe());
+		}
+
+		army.members().forEach(member -> call.reply(Text.tr("null.entry", "%s: %s, %s, led by %s", Text.value(member.name()), member.kind(), member.doing(), leaderName(call, member))));
 	}
 
 	private static Component leaderName(CommandCall call, NullMember member) {
@@ -153,18 +166,20 @@ final class NullCommands {
 		};
 	}
 
-	private static void spawn(CommandCall call, int commanders, @Nullable ServerPlayer leader) throws RefusedException {
+	/** @param commanders or {@link #AUTO} for as many as the settings say */
+	private static void spawn(CommandCall call, int commanders, @Nullable ServerPlayer leader, String styles) throws RefusedException {
 		CommandSourceStack source = call.context().getSource();
-		int soldiers = call.number(SOLDIERS);
+		NullForce typed = NullForce.read(call.number(SOLDIERS), 0, styles);
+		NullForce force = typed.withCommanders(commanders == AUTO ? call.omen().army.commandersFor(typed.allSoldiers()) : commanders);
 		// Someone else gets them where they are.
 		boolean there = leader != null && leader != call.actor().player();
-		NullArmy.Called called = call.omen().army.spawn(call.actor(), soldiers, commanders, leader, there ? leader.level() : source.getLevel(), there ? leader.position() : source.getPosition());
+		NullArmy.Called called = call.omen().army.spawn(call.actor(), force, leader, there ? leader.level() : source.getLevel(), there ? leader.position() : source.getPosition());
 
 		call.reply(leader == null
 			? Text.tr("null.spawned_alone", "Soldiers: %s, commanders: %s. Nobody leads them, so they stay there and fight whoever attacks them.", called.soldiers(), called.commanders())
 			: Text.tr("null.spawned", "Soldiers: %s, commanders: %s. They follow %s and fight whoever their leader attacks.", called.soldiers(), called.commanders(), leader.getGameProfile().name()));
 
-		if (called.soldiers() + called.commanders() < soldiers + commanders) {
+		if (called.soldiers() + called.commanders() < force.size()) {
 			call.reply(Text.muted(Text.tr("null.no_room", "There was no room for more. The settings have how many there can be at once.")));
 		}
 	}
@@ -229,7 +244,9 @@ final class NullCommands {
 					.then(count(SOLDIERS).executes(CommandTools.admin(call -> startRaid(call, 2)))
 						.then(count(COMMANDERS).executes(CommandTools.admin(call -> startRaid(call, 3)))
 							.then(CommandTools.word(TIME, call -> Stream.of("0s", "20s", "1m")).executes(CommandTools.admin(call -> startRaid(call, 4)))
-								.then(CommandTools.word(ARRIVAL, call -> ARRIVALS.choices.stream().map(NullArrival::id)).executes(CommandTools.admin(call -> startRaid(call, 5))))))))));
+								.then(CommandTools.word(ARRIVAL, call -> ARRIVALS.choices.stream().map(NullArrival::id)).executes(CommandTools.admin(call -> startRaid(call, 5)))
+									.then(CommandTools.word(BOSS, call -> Stream.of(BOSS, NO_BOSS)).executes(CommandTools.admin(call -> startRaid(call, 6)))
+										.then(styles().executes(CommandTools.admin(call -> startRaid(call, 7))))))))))));
 	}
 
 	/** @param given how many of the numbers after the target were typed. The others come from the settings */
@@ -237,8 +254,9 @@ final class NullCommands {
 		NullRaid.Plan normal = NullRaid.Plan.normal(call.omen());
 		NullRaid.Plan plan = new NullRaid.Plan(
 			given > 0 ? call.number(WAVES) : normal.waves(),
-			given > 1 ? call.number(SOLDIERS) : normal.soldiers(),
-			given > 2 ? call.number(COMMANDERS) : normal.commanders(),
+			new NullForce(given > 1 ? call.number(SOLDIERS) : normal.force().soldiers(), given > 2 ? call.number(COMMANDERS) : normal.force().commanders(),
+				given > 6 ? NullForce.read(0, 0, call.text(STYLES)).styles() : normal.force().styles()),
+			given > 5 ? call.id(BOSS).equals(BOSS) : normal.boss(),
 			given > 3 ? ((DurationType) NullSettings.RAID_PAUSE.type()).parse(call.text(TIME)) : normal.pause(),
 			given > 4 ? ARRIVALS.parse(call.text(ARRIVAL)) : normal.arrival());
 		CommandSourceStack source = call.context().getSource();
@@ -251,36 +269,66 @@ final class NullCommands {
 		}
 
 		call.omen().army.startRaid(call.actor(), goal, plan);
-		call.reply(Text.tr("null.raid.start_reply", "The raid has started: %s waves with %s soldiers and %s commanders each. Stop it with %s.", plan.waves(), plan.soldiers(), plan.commanders(), Text.value("/omen null raid stop")));
+		call.reply(Text.tr("null.raid.start_waves", "The raid has started. Waves: %s, with these in each one: %s. Stop it with %s.", plan.waves(), plan.force().describe(), Text.value("/omen null raid stop")));
+
+		if (plan.boss()) {
+			call.reply(Text.tr("null.raid.start_boss", "The boss comes with the last one."));
+		}
+
+		call.reply(Text.muted(Text.tr("null.raid.creative", "Players in creative mode are never attacked.")));
+	}
+
+	// The boss
+
+	private static LiteralArgumentBuilder<CommandSourceStack> boss() {
+		return Commands.literal("boss")
+			.executes(CommandTools.run(call -> call.reply(call.omen().army.boss() == null ? Text.tr("null.boss.none", "There is no boss right now.") : call.omen().army.boss().describe())))
+			.then(Commands.literal("stop").executes(CommandTools.admin(call -> {
+				call.omen().army.stopBoss(call.actor());
+				call.reply(Text.tr("null.boss.stopped", "Stopped the boss fight. There is no reward."));
+			})))
+			.then(Commands.literal("start")
+				.executes(CommandTools.admin(call -> startBoss(call, NullForce.NOBODY)))
+				.then(count(SOLDIERS).executes(CommandTools.admin(call -> startBoss(call, NullForce.read(call.number(SOLDIERS), 0, ""))))
+					.then(count(COMMANDERS).executes(CommandTools.admin(call -> startBoss(call, NullForce.read(call.number(SOLDIERS), call.number(COMMANDERS), ""))))
+						.then(styles().executes(CommandTools.admin(call -> startBoss(call, NullForce.read(call.number(SOLDIERS), call.number(COMMANDERS), call.text(STYLES)))))))));
+	}
+
+	/** Where whoever types it stands. */
+	private static void startBoss(CommandCall call, NullForce escort) throws RefusedException {
+		CommandSourceStack source = call.context().getSource();
+		call.omen().army.startBoss(call.actor(), escort, source.getLevel(), source.getPosition());
+		call.reply(escort.size() == 0 ? Text.tr("null.boss.start_alone", "The boss comes alone. It attacks every player who is near. Stop it with %s.", Text.value("/omen null boss stop"))
+			: Text.tr("null.boss.start_army", "The boss comes with these: %s. They attack every player who is near. Stop it with %s.", escort.describe(), Text.value("/omen null boss stop")));
 		call.reply(Text.muted(Text.tr("null.raid.creative", "Players in creative mode are never attacked.")));
 	}
 
 	// Gear
 
-	private static LiteralArgumentBuilder<CommandSourceStack> gear(NullRank rank, CommandBuildContext registries) {
-		LiteralArgumentBuilder<CommandSourceStack> result = Commands.literal(rank.id())
-			.executes(CommandTools.run(call -> showGear(call, rank)))
+	private static LiteralArgumentBuilder<CommandSourceStack> gear(NullKit kit, CommandBuildContext registries) {
+		LiteralArgumentBuilder<CommandSourceStack> result = Commands.literal(kit.id())
+			.executes(CommandTools.run(call -> showGear(call, kit)))
 			.then(Commands.literal("reset").executes(CommandTools.admin(call -> {
-				call.omen().army.gear.reset(call.actor(), rank, null);
-				call.reply(Text.tr("null.gear_reset", "%s: the gear is what it was at the start again.", rank.displayName()));
+				call.omen().army.gear.reset(call.actor(), kit, null);
+				call.reply(Text.tr("null.gear_reset", "%s: the gear is what it was at the start again.", kit.displayName()));
 			})))
 			.then(Commands.literal("copy")
-				.executes(CommandTools.admin(call -> copy(call, rank, call.actor().requirePlayer())))
-				.then(CommandTools.player(PLAYER).executes(CommandTools.admin(call -> copy(call, rank, CommandTools.online(call, PLAYER))))));
+				.executes(CommandTools.admin(call -> copy(call, kit, call.actor().requirePlayer())))
+				.then(CommandTools.player(PLAYER).executes(CommandTools.admin(call -> copy(call, kit, CommandTools.online(call, PLAYER))))));
 
-		for (NullGear.Slot slot : NullGear.Slot.values()) {
+		for (NullGear.Slot slot : kit.slots()) {
 			result.then(Commands.literal(slot.id())
 				.then(Commands.literal("item").then(Commands.argument(ITEM, ItemArgument.item(registries)).executes(CommandTools.admin(call -> {
 					ItemStack stack = readItem(call);
 
 					// Written with components, it is meant to be exactly like that.
 					if (stack.getComponentsPatch().isEmpty()) {
-						call.omen().army.gear.setItem(call.actor(), rank, slot, stack.getItem());
+						call.omen().army.gear.setItem(call.actor(), kit, slot, stack.getItem());
 					} else {
-						call.omen().army.gear.setStack(call.actor(), rank, slot, stack);
+						call.omen().army.gear.setStack(call.actor(), kit, slot, stack);
 					}
 
-					showSlot(call, rank, slot);
+					showSlot(call, kit, slot);
 				}))))
 				.then(Commands.literal("hand").executes(CommandTools.admin(call -> {
 					ItemStack held = call.actor().requirePlayer().getMainHandItem();
@@ -289,29 +337,29 @@ final class NullCommands {
 						throw new RefusedException(Text.tr("null.empty_hand", "Hold the item that they should have."));
 					}
 
-					call.omen().army.gear.setStack(call.actor(), rank, slot, held);
-					showSlot(call, rank, slot);
+					call.omen().army.gear.setStack(call.actor(), kit, slot, held);
+					showSlot(call, kit, slot);
 				})))
 				.then(Commands.literal("nothing").executes(CommandTools.admin(call -> {
-					call.omen().army.gear.setStack(call.actor(), rank, slot, ItemStack.EMPTY);
-					showSlot(call, rank, slot);
+					call.omen().army.gear.setStack(call.actor(), kit, slot, ItemStack.EMPTY);
+					showSlot(call, kit, slot);
 				})))
 				.then(Commands.literal("enchant").then(CommandTools.rest(ENCHANTMENTS).executes(CommandTools.admin(call -> {
-					call.omen().army.gear.setEnchantments(call.actor(), rank, slot, EnchantmentLevelType.LIST.parse(call.text(ENCHANTMENTS)));
-					showSlot(call, rank, slot);
+					call.omen().army.gear.setEnchantments(call.actor(), kit, slot, EnchantmentLevelType.LIST.parse(call.text(ENCHANTMENTS)));
+					showSlot(call, kit, slot);
 				}))))
 				.then(Commands.literal("trim")
 					.then(Commands.literal("none").executes(CommandTools.admin(call -> {
-						call.omen().army.gear.setTrim(call.actor(), rank, slot, null, null);
-						showSlot(call, rank, slot);
+						call.omen().army.gear.setTrim(call.actor(), kit, slot, null, null);
+						showSlot(call, kit, slot);
 					})))
 					.then(registryEntry(PATTERN, Registries.TRIM_PATTERN).then(registryEntry(COLOUR, Registries.TRIM_MATERIAL).executes(CommandTools.admin(call -> {
-						call.omen().army.gear.setTrim(call.actor(), rank, slot, call.context().getArgument(PATTERN, Identifier.class), call.context().getArgument(COLOUR, Identifier.class));
-						showSlot(call, rank, slot);
+						call.omen().army.gear.setTrim(call.actor(), kit, slot, call.context().getArgument(PATTERN, Identifier.class), call.context().getArgument(COLOUR, Identifier.class));
+						showSlot(call, kit, slot);
 					})))))
 				.then(Commands.literal("reset").executes(CommandTools.admin(call -> {
-					call.omen().army.gear.reset(call.actor(), rank, slot);
-					showSlot(call, rank, slot);
+					call.omen().army.gear.reset(call.actor(), kit, slot);
+					showSlot(call, kit, slot);
 				}))));
 		}
 
@@ -331,18 +379,18 @@ final class NullCommands {
 		}
 	}
 
-	private static void copy(CommandCall call, NullRank rank, ServerPlayer from) throws RefusedException {
-		call.omen().army.gear.copy(call.actor(), rank, from);
-		call.reply(Text.tr("null.gear_copied", "%s: the gear is the same as that of %s now.", rank.displayName(), from.getGameProfile().name()));
+	private static void copy(CommandCall call, NullKit kit, ServerPlayer from) throws RefusedException {
+		call.omen().army.gear.copy(call.actor(), kit, from);
+		call.reply(Text.tr("null.gear_copied", "%s: the gear is the same as that of %s now.", kit.displayName(), from.getGameProfile().name()));
 	}
 
-	private static void showGear(CommandCall call, NullRank rank) {
-		call.reply(Text.title(Text.tr("null.gear_of", "Gear: %s", rank.displayName())));
-		List.of(NullGear.Slot.values()).forEach(slot -> showSlot(call, rank, slot));
+	private static void showGear(CommandCall call, NullKit kit) {
+		call.reply(Text.title(Text.tr("null.gear_of", "Gear: %s", kit.displayName())));
+		kit.slots().forEach(slot -> showSlot(call, kit, slot));
 	}
 
-	private static void showSlot(CommandCall call, NullRank rank, NullGear.Slot slot) {
-		ItemStack stack = call.omen().army.gear.get(rank, slot);
+	private static void showSlot(CommandCall call, NullKit kit, NullGear.Slot slot) {
+		ItemStack stack = call.omen().army.gear.get(kit, slot);
 		// Pointing at the name shows everything about it, also without Omen.
 		call.reply(CommandTools.line(slot.displayName(), stack.isEmpty() ? Text.tr("dummy.nothing", "nothing") : stack.getDisplayName()));
 	}

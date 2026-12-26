@@ -50,7 +50,7 @@ public final class NullRod extends NullCaller {
 
 	@Override
 	public Component summary(SavedItem rod) {
-		return Text.tr("null.rod.summary", "%s soldiers and %s commanders fall from the sky", this.soldiers(rod), this.commanders(rod));
+		return Text.tr("null.rod.calls", "These fall from the sky: %s", this.force(rod).describe());
 	}
 
 	@Override
@@ -75,7 +75,7 @@ public final class NullRod extends NullCaller {
 		OmenServer omen = OmenServer.get();
 
 		if (omen != null) {
-			omen.army.requireCanCall(player, this.soldiers(rod) + this.commanders(rod));
+			omen.army.requireCanCall(player, this.force(rod).size());
 		}
 
 		return new Aim(Aim.Kind.HIT, target.position(), target.blockPosition());
@@ -83,7 +83,7 @@ public final class NullRod extends NullCaller {
 
 	@Override
 	protected Salvo load(SavedItem rod, Aim aim, Zone zone, ItemUse use) {
-		return new Drop(use.omen(), this.call(rod, use), this.soldiers(rod), this.commanders(rod), rod.get(this.height), rod.get(this.spread), NullSight.player(use.player(), this.range(rod)));
+		return new Drop(use.omen(), this.call(rod, use), this.force(rod), rod.get(this.height), rod.get(this.spread), NullSight.player(use.player(), this.range(rod)));
 	}
 
 	private static final class Drop extends NullSalvo {
@@ -95,8 +95,8 @@ public final class NullRod extends NullCaller {
 		private final Deque<NullMember> left = new ArrayDeque<>();
 		private int waited;
 
-		private Drop(OmenServer omen, NullCall call, int soldiers, int commanders, int height, int spread, @Nullable ServerPlayer target) {
-			super(omen, call, soldiers, commanders);
+		private Drop(OmenServer omen, NullCall call, NullForce force, int height, int spread, @Nullable ServerPlayer target) {
+			super(omen, call, force);
 			this.height = height;
 			this.spread = spread;
 			this.target = target;
@@ -106,7 +106,7 @@ public final class NullRod extends NullCaller {
 		public boolean fire(Strike strike, int ticks) {
 			if (ticks == 0) {
 				this.omen.army.expectNoMore(this);
-				this.all.addAll(this.omen.army.muster(this.call, this.soldiers, this.commanders, strike.level(), strike.target()));
+				this.all.addAll(this.omen.army.muster(this.call, this.force, strike.level(), strike.target()));
 				this.all.forEach(member -> member.hunt(this.target));
 				this.left.addAll(this.all);
 			}

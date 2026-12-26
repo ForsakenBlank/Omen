@@ -8,20 +8,18 @@ import com.forsakenblank.omen.weapon.Strike;
 abstract class NullSalvo implements Salvo {
 	final OmenServer omen;
 	final NullCall call;
-	final int soldiers;
-	final int commanders;
+	final NullForce force;
 
-	NullSalvo(OmenServer omen, NullCall call, int soldiers, int commanders) {
+	NullSalvo(OmenServer omen, NullCall call, NullForce force) {
 		this.omen = omen;
 		this.call = call;
-		this.soldiers = soldiers;
-		this.commanders = commanders;
+		this.force = force;
 		omen.army.expect(this);
 	}
 
 	/** How many have a place kept for them, because they come soon. */
 	int expected() {
-		return this.soldiers + this.commanders;
+		return this.force.size();
 	}
 
 	@Override

@@ -124,7 +124,7 @@ final class Squad {
 		for (Brain brain : alive) {
 			LivingEntity target = brain.focus.target();
 
-			if (target != null && !brain.belt.retreats()) {
+			if (target != null && !brain.belt.retreats() && !brain.staysAway()) {
 				groups.computeIfAbsent(target, key -> new ArrayList<>()).add(brain);
 			}
 		}

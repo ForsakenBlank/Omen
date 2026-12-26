@@ -2,6 +2,8 @@ package com.forsakenblank.omen.bot.brain;
 
 import com.forsakenblank.omen.bot.Bot;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 import net.minecraft.server.level.ServerLevel;
@@ -10,13 +12,16 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.phys.Vec3;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Lets a bot walk and fight like a player. It knows nothing about who the bot is: what it fights for is its {@link Cause}, how
  * good it is its {@link Skill}, and what only some know are its {@link Trick}s.
  *
  * <p>Every part has its own class: {@link Senses}, {@link Focus} for the target, {@link Footwork} with {@link Navigator} for
- * moving, {@link Swordplay} for attacking, {@link Belt} with {@link Pearls} for items, and {@link Squad} for team play. Moving
- * and hitting happen in every tick. Everything that takes time only happens when it thinks, every few ticks.
+ * moving, {@link Swordplay} for attacking, {@link Belt} with {@link Pearls} for items, and {@link Squad} for team play. Ways
+ * to fight that only some know are a {@link Craft}, which takes over from the others for as long as it needs. Moving and hitting
+ * happen in every tick. Everything that takes time only happens when it thinks, every few ticks.
  */
 public final class Brain {
 	private static final int DEEPEST_STEP = 3;
@@ -38,6 +43,12 @@ public final class Brain {
 	final Swordplay swordplay;
 	final Belt belt;
 	final Pearls pearls;
+	private Habits habits = Habits.NORMAL;
+	/** What only some know. Whoever is first goes first. */
+	private final List<Craft> crafts = new ArrayList<>();
+	/** Null for a bot that cannot heal others. */
+	final @Nullable Medic medic;
+	private final @Nullable Archery archery;
 	private long nextThought;
 
 	Brain(BrainService service, Bot bot, Cause cause, Skill skill, Set<Trick> tricks, Squad squad) {
@@ -55,6 +66,25 @@ public final class Brain {
 		this.swordplay = new Swordplay(this);
 		this.belt = new Belt(this);
 		this.pearls = new Pearls(this);
+		this.medic = this.knows(Trick.HEAL) ? new Medic(this) : null;
+		this.archery = this.knows(Trick.SHOOT) ? new Archery(this) : null;
+
+		if (this.knows(Trick.DIVE)) {
+			this.crafts.add(new Flight(this));
+		}
+
+		if (this.medic != null) {
+			this.crafts.add(this.medic);
+		}
+
+		if (this.archery != null) {
+			this.crafts.add(this.archery);
+		}
+
+		if (this.knows(Trick.CARTS)) {
+			this.crafts.add(new Carter(this));
+		}
+
 		// Not all of them in the same tick.
 		this.nextThought = service.now() + this.body.getRandom().nextInt(skill.thinkEvery() + 1);
 	}
@@ -74,27 +104,70 @@ public final class Brain {
 
 		if (thinks) {
 			this.senses.think();
-			this.belt.think();
-			this.footwork.think();
-			this.pearls.think();
+			this.crafts.forEach(Craft::think);
+
+			if (!this.isBusy()) {
+				this.belt.think();
+				this.footwork.think();
+				this.pearls.think();
+			}
 		}
 
 		this.belt.tick();
-		this.swordplay.prepare();
-		this.footwork.tick();
-		this.swordplay.strike();
-		this.pearls.tick();
+
+		if (!this.useCraft()) {
+			this.swordplay.prepare();
+			this.footwork.tick();
+			this.swordplay.strike();
+		}
+
+		if (!this.isBusy()) {
+			this.pearls.tick();
+		}
+	}
+
+	/** Gives true when one of them moved it in this tick. */
+	private boolean useCraft() {
+		for (Craft craft : this.crafts) {
+			if (craft.tick()) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/** If it does something that must not be interrupted, such as flying. */
+	boolean isBusy() {
+		for (Craft craft : this.crafts) {
+			if (craft.isBusy()) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/** If it does not need a place right next to whoever it fights. */
+	boolean staysAway() {
+		return this.isBusy() || this.archery != null && this.archery.shoots() || this.medic != null && this.medic.hasPotions();
 	}
 
 	/** Call this instead while it must not do anything. */
 	public void rest() {
 		this.focus.drop();
+		this.crafts.forEach(Craft::rest);
 		this.belt.rest();
 		this.footwork.rest();
 	}
 
 	public void setSkill(Skill skill) {
 		this.skill = skill;
+	}
+
+	/** How it uses what only some bots know. */
+	public void setHabits(Habits habits) {
+		this.habits = habits;
 	}
 
 	/** How long its leader has been too far away to get there, in ticks. */
@@ -118,6 +191,10 @@ public final class Brain {
 
 	Skill skill() {
 		return this.skill;
+	}
+
+	Habits habits() {
+		return this.habits;
 	}
 
 	boolean knows(Trick trick) {

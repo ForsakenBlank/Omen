@@ -4,14 +4,16 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ProjectileWeaponItem;
 
 /**
- * What a bot carries, and when it uses it: weapons, golden apples, its shield and totems. Everything is used like a player does
+ * What a bot carries, and when it uses it: weapons, golden apples, its shield and totems. The parts for {@link Craft} are used by those. Everything is used like a player does
  * it, so that cooldowns and the rules of the server count. {@link Pearls} decides about ender pearls.
  */
 public final class Belt {
@@ -21,8 +23,14 @@ public final class Belt {
 	public static final int APPLE = 2;
 	public static final int GREAT_APPLE = 3;
 	public static final int PEARL = 4;
+	/** The mace of someone who dives, or the bow of someone who shoots. */
+	public static final int SPECIAL = 5;
+	/** Rockets, potions or carts. */
+	public static final int TOOL = 6;
+	/** The elytra of someone who dives, and its chestplate while it wears the elytra. */
+	public static final int SPARE = 7;
 	/** Everything from here on is only kept. */
-	public static final int REST = 5;
+	public static final int REST = 8;
 
 	private static final int LONGEST_MEAL = 60;
 	/** The effect of a golden apple is over after this. */
@@ -84,7 +92,8 @@ public final class Belt {
 	/** Takes something in its hand, unless it is eating. */
 	void hold(int slot) {
 		if (!this.eating && this.body.getInventory().getSelectedSlot() != slot) {
-			this.lower();
+			// Its shield, or a bow that it does not need anymore.
+			this.body.stopUsingItem();
 			this.body.getInventory().setSelectedSlot(slot);
 			this.changedAt = this.brain.now();
 		}
@@ -178,23 +187,74 @@ public final class Belt {
 		}
 	}
 
+	// What only some have
+
+	/** What is in the place for a mace or a bow. */
+	ItemStack special() {
+		return this.body.getInventory().getItem(SPECIAL);
+	}
+
+	/** If it has something to glide with, worn or not. */
+	boolean hasWings() {
+		return this.wearsWings() || this.body.getInventory().getItem(SPARE).has(DataComponents.GLIDER);
+	}
+
+	boolean wearsWings() {
+		return this.body.getItemBySlot(EquipmentSlot.CHEST).has(DataComponents.GLIDER);
+	}
+
+	/** Puts on its elytra, or its chestplate again. */
+	void wearWings(boolean wings) {
+		if (wings == this.wearsWings() || wings && !this.hasWings()) {
+			return;
+		}
+
+		Inventory inventory = this.body.getInventory();
+		ItemStack worn = this.body.getItemBySlot(EquipmentSlot.CHEST);
+		// Makes the sound of putting it on by itself.
+		this.body.setItemSlot(EquipmentSlot.CHEST, inventory.getItem(SPARE));
+		inventory.setItem(SPARE, worn);
+	}
+
+	/** Uses one of these like with a right click, where it looks now. Gives false when nothing came of it. */
+	boolean use(Item item, int slot) {
+		if (this.eating || !this.take(item, slot)) {
+			return false;
+		}
+
+		ItemStack stack = this.body.getMainHandItem();
+		int before = stack.getCount();
+		this.body.gameMode.useItem(this.body, this.body.level(), stack, InteractionHand.MAIN_HAND);
+		boolean used = stack.getCount() < before;
+
+		if (used) {
+			this.body.swing(InteractionHand.MAIN_HAND);
+		}
+
+		return used;
+	}
+
+	/** Takes one of these in its hand, and uses it up. */
+	boolean spend(Item item, int slot) {
+		if (this.eating || !this.take(item, slot)) {
+			return false;
+		}
+
+		this.body.getMainHandItem().shrink(1);
+		this.body.swing(InteractionHand.MAIN_HAND);
+		return true;
+	}
+
+	/** If it has something to shoot with what it has for that. */
+	boolean canShoot() {
+		return this.special().getItem() instanceof ProjectileWeaponItem && !this.body.getProjectile(this.special()).isEmpty();
+	}
+
 	// Pearls
 
 	/** Throws an ender pearl where it looks now. Gives false when it could not. */
 	boolean throwPearl() {
-		if (this.eating || !this.take(Items.ENDER_PEARL, PEARL)) {
-			return false;
-		}
-
-		ItemStack pearls = this.body.getMainHandItem();
-		int before = pearls.getCount();
-		this.body.gameMode.useItem(this.body, this.body.level(), pearls, InteractionHand.MAIN_HAND);
-		boolean thrown = pearls.getCount() < before;
-
-		if (thrown) {
-			this.body.swing(InteractionHand.MAIN_HAND);
-		}
-
+		boolean thrown = this.use(Items.ENDER_PEARL, PEARL);
 		this.hold(SWORD);
 		return thrown;
 	}

@@ -9,6 +9,7 @@ import com.forsakenblank.omen.movement.MovementService;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -51,16 +52,21 @@ public final class NullRaid {
 	/**
 	 * How a raid goes.
 	 *
+	 * @param force who comes with every wave
+	 * @param boss  if the boss (NUL-15) comes with the last one
 	 * @param pause between two waves, in milliseconds
 	 */
-	public record Plan(int waves, int soldiers, int commanders, long pause, NullArrival arrival) {
+	public record Plan(int waves, NullForce force, boolean boss, long pause, NullArrival arrival) {
 		public static Plan normal(OmenServer omen) {
-			return new Plan(omen.settings.get(NullSettings.RAID_WAVES), omen.settings.get(NullSettings.RAID_SOLDIERS), omen.settings.get(NullSettings.RAID_COMMANDERS),
-				omen.settings.get(NullSettings.RAID_PAUSE), omen.settings.get(NullSettings.RAID_ARRIVAL));
+			Map<NullStyle, Integer> styles = new EnumMap<>(NullStyle.class);
+			NullSettings.RAID_STYLES.forEach((style, setting) -> styles.put(style, omen.settings.get(setting)));
+			return new Plan(omen.settings.get(NullSettings.RAID_WAVES), new NullForce(omen.settings.get(NullSettings.RAID_SOLDIERS), omen.settings.get(NullSettings.RAID_COMMANDERS), styles),
+				omen.settings.get(NullSettings.RAID_BOSS), omen.settings.get(NullSettings.RAID_PAUSE), omen.settings.get(NullSettings.RAID_ARRIVAL));
 		}
 
+		/** How many come at once. */
 		int size() {
-			return this.soldiers + this.commanders;
+			return this.force.size() + (this.boss ? 1 : 0);
 		}
 	}
 
@@ -243,7 +249,15 @@ public final class NullRaid {
 		this.wave++;
 		this.nextAt = -1;
 		ServerLevel level = place != null ? place.level : there.getFirst().level();
-		List<NullMember> all = this.army.muster(NullCall.of(this), this.plan.soldiers, this.plan.commanders, level, place != null ? place.where : there.getFirst().position());
+		Vec3 centre = place != null ? place.where : there.getFirst().position();
+		// Before the others, so that there is room for it.
+		NullMember boss = this.plan.boss && this.wave == this.plan.waves ? this.army.raidBoss(this, level, centre) : null;
+		List<NullMember> all = this.army.muster(NullCall.of(this), this.plan.force, level, centre);
+
+		if (boss != null) {
+			all.addFirst(boss);
+		}
+
 		this.came = all.size();
 
 		for (int i = 0; i < all.size(); i++) {

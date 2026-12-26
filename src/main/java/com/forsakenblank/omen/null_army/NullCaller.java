@@ -11,12 +11,15 @@ import com.forsakenblank.omen.setting.BooleanType;
 import com.forsakenblank.omen.setting.DurationType;
 import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.SettingGroup;
+import com.forsakenblank.omen.setting.SettingLayer;
 import com.forsakenblank.omen.setting.WholeType;
 import com.forsakenblank.omen.weapon.Aim;
 import com.forsakenblank.omen.weapon.WeaponKind;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -34,6 +37,8 @@ abstract class NullCaller extends WeaponKind {
 
 	private final Setting<Integer> soldiers;
 	private final Setting<Integer> commanders;
+	/** How many have each of the other styles. */
+	private final Map<NullStyle, Setting<Integer>> styles;
 	private final Setting<Long> stay;
 	private final Setting<Boolean> players;
 	private final Setting<Boolean> mobs;
@@ -43,7 +48,8 @@ abstract class NullCaller extends WeaponKind {
 		super(id, name, item, shared);
 		this.soldiers = this.what.add(Setting.of("soldiers", new WholeType(0, NullSettings.MOST), 10)
 			.name("Soldiers")
-			.describe("How many soldiers come. Fewer come when there is not enough room under the most null members at once."));
+			.describe("How many basic soldiers come. Fewer come when there is not enough room under the most null members at once."));
+		this.styles = NullStyleSettings.counts(this.what, "", true);
 		this.commanders = this.what.add(Setting.of("commanders", new WholeType(0, NullSettings.MOST), 1)
 			.name("Commanders")
 			.describe("How many commanders come with them. They come first when there is not enough room for all."));
@@ -63,16 +69,22 @@ abstract class NullCaller extends WeaponKind {
 			.describe("Off: they never fight the team of their leader, whatever happens. On: they do. Friendly fire of that team has to be on as well."));
 	}
 
-	final int soldiers(SavedItem item) {
-		return item.get(this.soldiers);
+	/** Who comes. */
+	final NullForce force(SavedItem item) {
+		Map<NullStyle, Integer> all = new EnumMap<>(NullStyle.class);
+		this.styles.forEach((style, setting) -> all.put(style, item.get(setting)));
+		return new NullForce(item.get(this.soldiers), item.get(this.commanders), all);
 	}
 
-	final int commanders(SavedItem item) {
-		return item.get(this.commanders);
+	/** For the one that calls some of each. */
+	public final void fill(SettingLayer values, NullForce force) {
+		values.put(this.soldiers, force.soldiers());
+		values.put(this.commanders, force.commanders());
+		this.styles.forEach((style, setting) -> values.put(setting, force.of(style)));
 	}
 
 	final NullCall call(SavedItem item, ItemUse use) {
-		return new NullCall(use.player().getUUID(), use.tag().id(), ticks(item.get(this.stay)), item.get(this.players), item.get(this.mobs), item.get(this.team), null);
+		return new NullCall(use.player().getUUID(), use.tag().id(), ticks(item.get(this.stay)), item.get(this.players), item.get(this.mobs), item.get(this.team), null, null);
 	}
 
 	@Override
@@ -80,7 +92,7 @@ abstract class NullCaller extends WeaponKind {
 		OmenServer omen = OmenServer.get();
 
 		if (omen != null) {
-			omen.army.requireCanCall(player, this.soldiers(item) + this.commanders(item));
+			omen.army.requireCanCall(player, this.force(item).size());
 		}
 
 		return this.isAimed() ? super.aim(player, item) : new Aim(Aim.Kind.HIT, player.position(), player.blockPosition());

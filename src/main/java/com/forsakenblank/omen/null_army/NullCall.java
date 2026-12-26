@@ -16,14 +16,19 @@ import org.jspecify.annotations.Nullable;
  * @param mobs    if they fight mobs for their leader
  * @param team    if they fight people on the team of their leader
  * @param raid    the raid they belong to, or null
+ * @param boss    the boss that they came with and follow, also for the boss itself. Null in a raid
  */
-record NullCall(@Nullable UUID caller, @Nullable UUID item, int stays, boolean players, boolean mobs, boolean team, @Nullable NullRaid raid) {
+record NullCall(@Nullable UUID caller, @Nullable UUID item, int stays, boolean players, boolean mobs, boolean team, @Nullable NullRaid raid, @Nullable NullBoss boss) {
 	/** Made by an admin, without a horn. */
 	static NullCall by(@Nullable ServerPlayer caller) {
-		return new NullCall(caller == null ? null : caller.getUUID(), null, 0, true, true, false, null);
+		return new NullCall(caller == null ? null : caller.getUUID(), null, 0, true, true, false, null, null);
 	}
 
 	static NullCall of(NullRaid raid) {
-		return new NullCall(null, null, 0, true, true, false, raid);
+		return new NullCall(null, null, 0, true, true, false, raid, null);
+	}
+
+	static NullCall of(NullBoss boss) {
+		return new NullCall(null, null, 0, true, true, false, null, boss);
 	}
 }

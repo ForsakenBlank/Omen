@@ -31,6 +31,12 @@ final class NullNames {
 		return name;
 	}
 
+	/** The one from the settings, when it is free. Otherwise one like other commanders. */
+	static String boss(OmenServer omen, Predicate<String> taken) {
+		String name = omen.settings.get(NullBossSettings.NAME);
+		return name.isEmpty() || taken.test(name) || omen.players.isKnownName(name) ? make(omen, NullRank.COMMANDER, taken) : name;
+	}
+
 	private static String scrambled(RandomSource random) {
 		StringBuilder name = new StringBuilder();
 
