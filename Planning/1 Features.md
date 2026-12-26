@@ -212,7 +212,7 @@ Super weapons are Omen items. A fishing rod is the default for most of them, and
   - Blue skulls break hard blocks such as obsidian like in vanilla. A switch turns that off.
 - **SWP-04 Null horn (1.1.0, phase 4).** A goat horn that calls null members. See NUL-05.
 - **SWP-05 Null rod (1.1.0, phase 4).** A fishing rod that calls null members with ender pearls from the sky. See NUL-06.
-- **SWP-06 More super weapons (1.1.0, phase 8).** Whatever is ticked in `9 Super weapon checklist.md`. Phase 8 has four parts. The chat of a part gives each idea its own ID in this file with its full behaviour before it codes it. Part 1 made SWP-07 to SWP-12 and RUL-19. Part 2 made SWP-13, SWP-14 and NUL-12.
+- **SWP-06 More super weapons (1.1.0, phase 8).** Whatever is ticked in `9 Super weapon checklist.md` and `10 Homebase checklist.md`. Phase 8 has five parts. The chat of a part gives each idea its own ID in this file with its full behaviour before it codes it. Part 1 made SWP-07 to SWP-12 and RUL-19. Part 2 made SWP-13, SWP-14 and NUL-12.
 - **SWP-07 Ammo (1.1.0, phase 8 part 1).** A weapon can need something for every shot, such as 64 TNT or 3 wither skulls. It is taken from the inventory of whoever uses it.
   - One switch for the whole server under Settings, Super weapons: "Weapons need ammo", off by default.
   - Each weapon has its own choice next to it: like the server (default), always, or never. And its own list of what one shot costs, with items and amounts. Empty means that it costs nothing.
@@ -395,7 +395,7 @@ They get all the shared extras from the top of this file.
 - **SOC-03 Ping marker (1.1.0, phase 10) (Client).** Point at a spot and press a key (default `V`), and teammates see a marker with the distance and who made it, through walls, for 8 seconds, with a sound.
   - On a block it stays there. On a mob or item it follows it. On a player it follows them as well, but never when they are hidden, and it ends when they get hidden. Pressing twice makes it a red danger marker.
   - Range 100 blocks. At most 1 each second and 3 at once for each player. Teammates without Omen get particles and a chat line. Without a team, a setting decides who sees it: nobody else (default), or everyone within 32 blocks.
-- **SOC-04 Safe trade screen (1.1.0, phase 10).** `/trade <player>`, then the other one accepts within 30 seconds. One chest screen for both, with each player's side, and the other side can only be looked at.
+- **SOC-04 Safe trade screen (1.1.0, phase 10).** `/trade <player>`, then the other one accepts within 30 seconds. One chest menu (UI-18) for both, with each player's side, and the other side can only be looked at.
   - Both press accept. Any change takes back both accepts, and there is a wait of 3 seconds before accepting again, so nobody can swap something at the last moment.
   - Leaving, dying, getting hurt, closing, or moving more than 10 blocks apart (setting) gives everything back. With a full inventory, what does not fit is dropped at their own feet. Item limits (RUL-06) count, and a trade that would break them is refused.
   - Saved like the Void chest, so a crash loses and doubles nothing. Every trade is in a log for admins. Works without Omen.
@@ -437,7 +437,7 @@ They get all the shared extras from the top of this file.
   - Each thing has a price, a stock for everyone, a limit for each player, and a time after which the stock is full again (off). Also for whom it is: everyone, roles or a team.
   - How players get there is a setting, and more than one can be on: the command `/shop [name]` (on), an NPC, an Omen item that opens it, and a tab in the UI. Shops can be closed, or only open during a session or event.
   - Every player has points to spend next to their score, and both go up together. Buying only takes from the points to spend, so nobody loses their place in the sidebar. A setting makes it one number.
-  - Hearts and lives follow RUL-02 and LIF rules, and are in the life log. Nothing is taken when the player has no room or already has what is sold. A chest screen, so it works without Omen. Every sale is logged, and an admin can undo it.
+  - Hearts and lives follow RUL-02 and LIF rules, and are in the life log. Nothing is taken when the player has no room or already has what is sold. A chest menu (UI-18), so it works without Omen, and what is shown in it can only be clicked and never taken. Every sale is logged, and an admin can undo it.
 - **EVT-14 Bounties (1.1.0, phase 11).** Put items on a player's head.
   - `/bounty <player>` opens a chest to put the reward in. `/bounty list` and a page show who has one, what is in it, and who placed it.
   - Whoever kills them gets everything, also when more than one player added something. What does not fit waits for `/bounty claim`. Kills by teammates and by the one who placed it do not count (setting).

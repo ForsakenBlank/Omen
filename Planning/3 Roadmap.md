@@ -1,6 +1,6 @@
 # Roadmap
 
-Update 1.1.0. Seventeen phases, in this order. Each is one chat, except phase 8, which has four parts with a chat each. Later phases use the systems from earlier ones. The phases of 1.0.0 are in `Archive/1.0.0/3 Roadmap.md`, and CORE-13 (vanilla sounds) and CORE-14 (singleplayer) still apply to everything.
+Update 1.1.0. Seventeen phases, in this order. Each is one chat, except phase 8, which has five parts with a chat each. Later phases use the systems from earlier ones. The phases of 1.0.0 are in `Archive/1.0.0/3 Roadmap.md`, and CORE-13 (vanilla sounds) and CORE-14 (singleplayer) still apply to everything.
 
 | Phase | Name | Model | Effort |
 | --- | --- | --- | --- |
@@ -15,6 +15,7 @@ Update 1.1.0. Seventeen phases, in this order. Each is one chat, except phase 8,
 | 8 part 2 | More super weapons: Wolves and portals | Claude Opus 5.6 | xhigh |
 | 8 part 3 | More super weapons: Null fighting styles and the boss | Claude Opus 5.6 | xhigh |
 | 8 part 4 | More super weapons: Bots that learn | Claude Opus 5.6 | xhigh |
+| 8 part 5 | More super weapons: Ideas from Homebase | Claude Opus 5.6 | xhigh |
 | 9 | Loot and mobs | Claude Sonnet 5.6 | high |
 | 10 | Profiles, leaderboards, pings and trades | Claude Opus 5.6 | high |
 | 11 | Shops, bounties and NPCs | Claude Opus 5.6 | high |
@@ -27,7 +28,7 @@ Update 1.1.0. Seventeen phases, in this order. Each is one chat, except phase 8,
 
 The model and effort levels are suggestions. Use the higher one if a phase goes badly.
 
-Phase 8 is made from what was ticked in `9 Super weapon checklist.md`.
+Phase 8 is made from what was ticked in `9 Super weapon checklist.md` and `10 Homebase checklist.md`.
 
 ## Phase 1: Items, ability items and recipes
 
@@ -169,7 +170,7 @@ Phase 8 is made from what was ticked in `9 Super weapon checklist.md`.
 
 **Features:** SWP-06 More super weapons, and everything that comes from it: SWP-07 and up, NUL-12 and up, and RUL-19.
 
-Four parts, made from what was ticked in `9 Super weapon checklist.md`. The rules for all weapons come first, so that every weapon after them follows them from the start.
+Five parts, made from what was ticked in `9 Super weapon checklist.md` and `10 Homebase checklist.md`. The rules for all weapons come first, so that every weapon after them follows them from the start.
 
 ### Part 1: Ammo, limits and storms
 
@@ -194,11 +195,10 @@ Four parts, made from what was ticked in `9 Super weapon checklist.md`. The rule
 
 ### Part 2: Wolves and portals
 
-**Section of the checklist:** 2. Guns and traps
+**Features:** SWP-13 Wolf shot, SWP-14 Portal barrage, NUL-12 Leave through portals.
 
 **What to do:**
 
-- Before coding, add everything that is ticked in this section to `1 Features.md` with an ID (SWP-13 and up, and NUL-12 for leaving through portals), full behaviour and default numbers. Then delete it from the checklist.
 - Build one shared way to make portals first: many of them scattered in an area, never overlapping, facing where they should, and gone again without a trace. The portal barrage and the Null leaving both use it.
 - The portals must never take a player to the Nether, and must not stay in the world after a ceasefire, a panic, a server stop or a crash.
 - TNT minecarts go through `Strike#explode`, so that arenas, bubbles, teams, the block log and the limit of explosives count. It is meant to be very destructive.
@@ -224,6 +224,7 @@ Four parts, made from what was ticked in `9 Super weapon checklist.md`. The rule
 - Each style has its own trim colour. The basic one keeps the netherite trims, and only has a shield and no totem. The ones with elytra and mace, and commanders, have enchanted golden apples.
 - All null members have a black shield with a white dot in the middle, made with banner patterns, so that players without Omen see it too.
 - Gear that was saved before this part must still load and look the same, apart from the new shield.
+- Also build what is ticked in `10 Homebase checklist.md` and marked with (Part 3).
 - Healers and cart users must not hurt their own side. Carts go through the same rules as super weapons.
 - The boss uses the brain, stasis and boss bar that are there. It works alone, with an army and in a raid, and its reward is given exactly once.
 
@@ -248,6 +249,7 @@ Four parts, made from what was ticked in `9 Super weapon checklist.md`. The rule
 - A bot only plays a move when it has the items for it and the situation is like the one at the start, such as the distance and the height.
 - A page for the moves: record, try on a dummy, rename, copy, change, delete, switch on and off, and choose which styles, ranks and single bots use it and how often.
 - Moves are saved in a file of their own with a version, have a longest length, and can be exported and imported like presets.
+- Also build what is ticked in `10 Homebase checklist.md` and marked with (Part 4).
 
 **Try in game:**
 
@@ -256,6 +258,21 @@ Four parts, made from what was ticked in `9 Super weapon checklist.md`. The rule
 - Give a move only to commanders, then switch it off.
 - Fight bots on Weak, Normal and Extreme, and compare them with before.
 - Rename, copy and delete a move, and restart the server.
+
+### Part 5: Ideas from Homebase
+
+**Checklist:** everything that is ticked in `10 Homebase checklist.md`, and what is ticked in sections 1 to 3 of `9 Super weapon checklist.md`.
+
+**What to do:**
+
+- When nothing is ticked, stop and ask, or go on with phase 9.
+- Look at the texts and pictures in the folder `Homebase Features` for the ideas that are ticked. Only take the idea, and never build anything with structures.
+- Before coding, add everything that is ticked to `1 Features.md` with an ID (the next free number of its kind, such as SWP, NUL, UI or RUL), full behaviour and default numbers. Then delete it from the checklist.
+- New weapons are a small `WeaponKind`, new portals come from `omen.portals`, new parts of the screen are a `HudPart`, and all colours come from the theme.
+- An idea that needs something from a later phase, such as points to spend, secret tasks or the event builder, is only written down with the number of that phase, and added to the roadmap and the prompt of it.
+- Chest menus follow UI-18. When one is ticked here, build the base class for them now, and take that out of phase 10.
+
+**Try in game:** the chat writes this list, because it depends on what was ticked.
 
 ## Phase 9: Loot and mobs
 
@@ -275,11 +292,12 @@ Four parts, made from what was ticked in `9 Super weapon checklist.md`. The rule
 
 ## Phase 10: Profiles, leaderboards, pings and trades
 
-**Features:** SOC-01 Player profile page, SOC-02 Leaderboards, SOC-03 Ping marker, SOC-04 Safe trade screen.
+**Features:** UI-18 Chest menus, SOC-01 Player profile page, SOC-02 Leaderboards, SOC-03 Ping marker, SOC-04 Safe trade screen.
 
 **What to do:**
 
 - Build one `stats` package that counts everything. Leaderboards, profiles and later the event builder all read it.
+- Build the base class for chest menus (UI-18) first, as described in the architecture. The trade screen is the first one, with real slots for the own side, and buttons for accepting and for the side of the other one. Phases 11 and 12 use it too.
 - The trade screen is about items, so read how the Void chest and team chest are saved first. Think through both players leaving, dying and crashing at every moment.
 - Pings, profiles and leaderboards must never tell anything about a hidden player.
 
@@ -289,6 +307,7 @@ Four parts, made from what was ticked in `9 Super weapon checklist.md`. The rule
 - Place a leaderboard as floating text, then change its stat.
 - Ping a block, a mob and a friend from a team.
 - Trade with a friend. Change something after they accepted, close it, and fill your inventory first.
+- Try to get the accept button and the items of the other side out of the trade screen: left and right click, shift click, number keys, the key for the other hand, double click, drag, Q, and the middle click in creative mode.
 
 ## Phase 11: Shops, bounties and NPCs
 
@@ -299,12 +318,14 @@ Four parts, made from what was ticked in `9 Super weapon checklist.md`. The rule
 - Items and points must never be lost or doubled. Take the price and give what was bought in the same moment, and save both together.
 - The items of a bounty belong to nobody until it is over. Keep them like the pages of the Void chest.
 - NPCs are mannequins that Omen makes again at every start and that are never saved in the world.
+- The shop and the list of bounties are chest menus (UI-18) from phase 10. A click on something in the shop buys it or opens the next page, and the item in the menu itself can never be taken. Only the chest for the reward of a bounty has real slots.
 - An NPC that runs commands as the server is dangerous, so check who sets it, and never put what a player typed in the command.
 
 **Try in game:**
 
 - Make a shop with a sword, a heart, a life and Cloak 1 for 10 minutes. Give yourself points and buy all of it.
 - Let the stock run out.
+- Try to take items out of the shop without paying: left and right click, shift click, number keys, the key for the other hand, double click, drag, Q, and the middle click in creative mode.
 - Put a bounty on a friend, kill them with a full inventory, and use `/bounty claim`.
 - Make an NPC that opens the shop, and one that runs a command. Restart the server.
 
@@ -318,6 +339,7 @@ Four parts, made from what was ticked in `9 Super weapon checklist.md`. The rule
 - Everything that is secret is only ever sent to the player it is for, and to a host who pressed Show.
 - All of it goes on after a restart: the time left, who is boogeyman, and every task with how far it is.
 - Every check of a task that Omen does itself is one small class, so that more can be added later.
+- If any screen here is a chest with items as buttons, it is a chest menu (UI-18).
 
 **Try in game:**
 
@@ -408,6 +430,7 @@ Four parts, made from what was ticked in `9 Super weapon checklist.md`. The rule
 
 - No new features. Go through every ID in `1 Features.md` that is marked with 1.1.0 and compare its full text with the code. Fix anything missing or different. Check that the features of 1.0.0 were not broken by it.
 - Check that every setting resets, every ability ends cleanly, every payload is checked on the server, and everything behaves without Omen on the client.
+- Go through every screen that is a chest, and check that no button item can be taken out in any way (UI-18).
 - Look for lost or duplicated items, leaks of hidden players, secrets that are sent to the wrong game, explosives and bots that stay behind, slow tick code and leftover files.
 - A world and a `client.json` from 1.0.0 must load without losing anything.
 - Bring `README.md` in the root up to date with the new features, commands and keys. Set the version to 1.1.0.

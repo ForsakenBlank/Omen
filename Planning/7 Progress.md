@@ -10,9 +10,10 @@ Update 1.1.0. Tick a phase when it is finished and pushed. The notes of 1.0.0 ar
 - [x] Phase 6: Smoke, shields and traps
 - [x] Phase 7: Possess
 - [x] Phase 8 part 1: Ammo, limits and storms
-- [ ] Phase 8 part 2: Wolves and portals
+- [x] Phase 8 part 2: Wolves and portals
 - [ ] Phase 8 part 3: Null fighting styles and the boss
 - [ ] Phase 8 part 4: Bots that learn
+- [ ] Phase 8 part 5: Ideas from Homebase
 - [ ] Phase 9: Loot and mobs
 - [ ] Phase 10: Profiles, leaderboards, pings and trades
 - [ ] Phase 11: Shops, bounties and NPCs
@@ -272,6 +273,41 @@ Phase 8 was split into four parts, made from what was ticked in the checklist an
 - Someone who was just hurt is safe for half a second, like always in Minecraft. So hundreds of arrows on one player do not hurt hundreds of times.
 - Weapons that exist already show their durability only after something about the weapon was changed.
 - Weapons in places that are not loaded count once they are seen, like maces.
+
+### Phase 8 part 2: Wolves and portals
+
+Branch: `claude/blissful-cori-kivltb`. Build: confirmed by GitHub Actions.
+
+Server and players need this same build, because the network protocol number went up to 22.
+
+Nothing was ticked in sections 1 and 3 of the checklist, so all of section 2 that was ticked is done.
+
+**What differs from the plan, or was decided:**
+
+- **Portals** are pictures made of block displays, and not real blocks. That is the only way in which nothing can stay behind after a crash, nobody can go to the Nether, and arenas and the block log have nothing to do. You can walk through the frame, and explosions do not break them.
+- They open with a sound, and break apart with the sound of glass. In narrow places they are up to half as large.
+- **Portal barrage.** 20 portals with 12 carts each are 240 explosions with a power of 6 in about 7 seconds. "Most explosives at once" still counts, so with many of them the rest comes later.
+- A cart goes off at the first thing that it hits, also in the air when someone is in the way. It flies through people that it must not hurt, and through those who are hidden.
+- The hole gets deeper while it goes on, because later carts fly into the crater.
+- Where no portal has room, the use is refused before anything is taken.
+- **Wolf shot.** Without someone to hunt, the wolves only wait until their user looks at the next one. Only wolves that were called to a place look for someone by themselves.
+- Bites on players count as done by the user, also in the death message. A mob that is bitten fights back against the wolves, but the kill and its XP count for the user.
+- The wolves can be killed, also by other super weapons. They do not hit back at whoever attacks them, and only hunt.
+- They also hunt players on Peaceful. The damage of a bite does not depend on the difficulty.
+- "Hurts whoever used it" is not a setting of the wolves, because they never do.
+- **Leaving through portals.** `/null leave`, and `/omen null order leave` for admins. Everyone opens a portal of their own when there is room for it, and otherwise goes to the closest one.
+- A ceasefire also takes these portals away. Then whoever is still on the way leaves in smoke.
+
+**Known limits:**
+
+- Portals can be seen from up to about 160 blocks away, and the minecarts only from about 57, like TNT. From further away, only the explosions can be seen.
+- The picture of a portal does not give light to the blocks around it.
+- A null member that is frozen by an admin cannot walk to its portal, and leaves in smoke when the time is over.
+
+**Also done in this chat, because you asked for it:**
+
+- The files about Homebase are in `Planning/Homebase Features`, and `10 Homebase checklist.md` has ideas from them to tick. A new part 5 of phase 8 builds those.
+- Chest screens with items as buttons got their own feature, UI-18, with a rule for every chat: a click only does what the button is for, and nobody can ever take the item out. Phase 10 builds it, and the shop and bounties in phase 11 use it. Nothing in the mod has such a screen yet. The grey glass panes in the inventory view of admins could be copied with a middle click in creative mode. That is fixed.
 
 ## Still open from 1.0.0
 

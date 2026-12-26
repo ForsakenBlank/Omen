@@ -29,6 +29,7 @@ Under `com.forsakenblank.omen` in `src/main/java`:
 | `storage` | Container screens of Omen, and saving players together with what they trade items with |
 | `items` | Omen items: vanilla items with hidden data, saved ones, ability items, and custom recipes in `items.recipe` (1.1.0) |
 | `weapon` | Super weapons: aiming, warning, what is in the air, ceasefire, and one class for each kind (1.1.0) |
+| `portal` | Pictures of nether portals, for super weapons and null members (1.1.0) |
 | `null_army` | Null members, their gear, who leads them, orders, the Totem of Null and raids. `null` is not allowed as a name in Java (1.1.0) |
 | `area` | Areas with an owner and an end, such as smoke, bubbles and runes (1.1.0) |
 | `stats` | Counting, profiles and leaderboards (1.1.0) |
@@ -178,6 +179,13 @@ New in 1.1.0, for null members:
 - `rules/tracking` has one `ItemTracker` for maces and super weapons. It hears of everything in the world once, and the subclasses only say what counts.
 - Explosions go through one place that asks arenas, border, grace period, teams and bubbles before blocks and players are hurt.
 
+## Portals
+
+- `omen.portals` is the only way to make a nether portal. `find` looks for a place in a `PortalField` and `open` puts one there. Whoever opened it closes it.
+- A portal is 20 block displays that are never saved, and not real blocks. So nothing in the world changes, nobody can go through it to the Nether, there is nothing for the block log or a rollback, and a crash leaves nothing behind. Players without Omen see them too.
+- Two portals never overlap, because each one keeps a round space around its middle that is as wide as its corners. That counts for all portals in a world, whoever opened them.
+- Every portal has a longest time, for when whoever opened it forgets it. Ceasefire and panic take all of them away.
+
 ## Order of a hit
 
 1. `combat/Attacks` says if it may happen at all: grace period, arenas, friendly fire, orders of null members.
@@ -198,6 +206,18 @@ New in 1.1.0, for null members:
 - UI text goes in `assets/omen/lang/en_us.json`. Messages from the server to players without Omen must include plain fallback text.
 
 - The skill tree has one map widget for the player screen, the creator and Try, with moving and zooming. It only draws what is on screen. The server sends each player their own state of each skill with the price and the reason why it is locked, and never the draft or skills they may not see.
+
+## Chest menus
+
+Some screens are a chest with items as buttons, so that they work without Omen (UI-18). Phase 10 builds one base class for them in `storage`, and every later one extends it. Nothing else may show button items.
+
+- The base class overrides `clicked` and never hands a click on a button to Minecraft. It runs what the button is for, with left or right as the only difference. Every other `ClickType` does nothing: `QUICK_MOVE`, `SWAP`, `CLONE`, `THROW`, `QUICK_CRAFT` and `PICKUP_ALL`.
+- Button slots also say no by themselves: `mayPickup`, `mayPlace`, `allowModification` and `canTakeItemForPickAll` give false, and `quickMoveStack` gives nothing. So another mod that goes around `clicked` gets nothing either.
+- The player's own inventory below is locked while the menu has no real slots. With real slots, such as in a trade, only those and the own inventory can be used, and a shift click never goes to a button.
+- After every click, the server sends the whole screen, the cursor and the other hand again. The game of the player has already moved the item in its own picture.
+- A button item is a copy with a mark in `CustomData`. An item with that mark is deleted when it is found in an inventory, on the ground or in a container. The packet for the creative inventory is refused for it.
+- The buttons are made on the server from what the player may see. A click carries only the number of the slot, and everything is checked again when it comes in, such as the price and the permission.
+- It implements `OmenMenu`, so that it is closed when the player dies or the server stops.
 
 ## Skill tree
 

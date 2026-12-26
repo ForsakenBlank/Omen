@@ -1,6 +1,6 @@
 # Prompts
 
-Update 1.1.0. One per chat, in order. Phase 8 has four parts with a prompt each. Pick the model and effort level shown at the top of the prompt before you send it.
+Update 1.1.0. One per chat, in order. Phase 8 has five parts with a prompt each. Pick the model and effort level shown at the top of the prompt before you send it.
 
 Each chat ends by pasting the next prompt with `PREVIOUS_BRANCH` filled in. If you copy one from this file yourself, replace `PREVIOUS_BRANCH` with the branch the last chat pushed. It is written in `7 Progress.md`.
 
@@ -211,7 +211,7 @@ When you are done: update "7 Progress.md" and "6 API notes.md", commit and push 
 
 ## Phase 8: More super weapons
 
-Four parts, one chat each, in this order. They are made from what was ticked in `9 Super weapon checklist.md`. More can still be ticked there, on the branch that is in the prompt.
+Five parts, one chat each, in this order. They are made from what was ticked in `9 Super weapon checklist.md` and `10 Homebase checklist.md`. More can still be ticked there, on the branch that is in the prompt.
 
 ## Phase 8 part 1: Ammo, limits and storms
 
@@ -220,7 +220,7 @@ Model: Claude Opus 5.6
 Effort: high
 Previous branch: PREVIOUS_BRANCH
 
-Code Phase 8 part 1 of 4 of update 1.1.0 of the Omen mod: Ammo, limits and storms.
+Code Phase 8 part 1 of 5 of update 1.1.0 of the Omen mod: Ammo, limits and storms.
 
 First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
 
@@ -253,7 +253,7 @@ Previous branch: PREVIOUS_BRANCH
 
 I have ticked what I want in "9 Super weapon checklist.md" on the previous branch.
 
-Code Phase 8 part 2 of 4 of update 1.1.0 of the Omen mod: Wolves and portals.
+Code Phase 8 part 2 of 5 of update 1.1.0 of the Omen mod: Wolves and portals.
 
 First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
 
@@ -282,16 +282,16 @@ Model: Claude Opus 5.6
 Effort: xhigh
 Previous branch: PREVIOUS_BRANCH
 
-I have ticked what I want in "9 Super weapon checklist.md" on the previous branch.
+I have ticked what I want in "9 Super weapon checklist.md" and "10 Homebase checklist.md" on the previous branch.
 
-Code Phase 8 part 3 of 4 of update 1.1.0 of the Omen mod: Null fighting styles and the boss.
+Code Phase 8 part 3 of 5 of update 1.1.0 of the Omen mod: Null fighting styles and the boss.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the folders Archive and "Homebase Features", starting with "4 Rules for every chat.md", and follow those rules.
 
 Build everything that is ticked in section "4. More Null" of "9 Super weapon checklist.md" fully (SWP-06).
 
 Focus:
-- Only build what is ticked in that section, and follow the notes under it.
+- Only build what is ticked in that section, and follow the notes under it. Also build what is ticked in "10 Homebase checklist.md" and marked with (Part 3), if there is anything.
 - Before coding, add every one of them to 1 Features.md with an ID (the next free NUL number and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
 - A style is a set of gear, items and a way to fight, on top of the two ranks. Everything in it can be changed in the UI: gear, trims, and what is in the inventory, such as totems, golden or enchanted golden apples, pearls, potions, rockets and carts.
 - Each style has its own trim colour. The basic one keeps the netherite trims, and only has a shield and no totem. The ones with elytra and mace, and commanders, have enchanted golden apples.
@@ -313,16 +313,16 @@ Model: Claude Opus 5.6
 Effort: xhigh
 Previous branch: PREVIOUS_BRANCH
 
-I have ticked what I want in "9 Super weapon checklist.md" on the previous branch.
+I have ticked what I want in "9 Super weapon checklist.md" and "10 Homebase checklist.md" on the previous branch.
 
-Code Phase 8 part 4 of 4 of update 1.1.0 of the Omen mod: Bots that learn.
+Code Phase 8 part 4 of 5 of update 1.1.0 of the Omen mod: Bots that learn.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the folders Archive and "Homebase Features", starting with "4 Rules for every chat.md", and follow those rules.
 
 Build everything that is ticked in section "5. Bots that learn" of "9 Super weapon checklist.md" fully (SWP-06).
 
 Focus:
-- Only build what is ticked in that section, and follow the notes under it.
+- Only build what is ticked in that section, and follow the notes under it. Also build what is ticked in "10 Homebase checklist.md" and marked with (Part 4), if there is anything.
 - Before coding, add every one of them to 1 Features.md with an ID (the next free NUL number and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
 - Better fighting comes first: list what the bots do badly now by reading bot.brain, and improve that for all of them. Weak ones must stay weak.
 - A move is recorded from an admin: start, fight a dummy or a bot, stop. Save what they did relative to the target and not as places in the world: moving, looking, jumping, switching items, hits, gliding, rockets, pearls and using items, with the time of each.
@@ -334,7 +334,35 @@ Focus:
 
 Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this part.
 
-When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 9 prompt, or this same prompt again if something ticked in this section is not built yet from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 8 part 5 prompt, or this same prompt again if something ticked in this section is not built yet from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
+```
+
+## Phase 8 part 5: Ideas from Homebase
+
+```text
+Model: Claude Opus 5.6
+Effort: xhigh
+Previous branch: PREVIOUS_BRANCH
+
+I have ticked what I want in "10 Homebase checklist.md" and "9 Super weapon checklist.md" on the previous branch.
+
+Code Phase 8 part 5 of 5 of update 1.1.0 of the Omen mod: Ideas from Homebase.
+
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules. This time also look at the texts and pictures in "Homebase Features", because the ideas come from there.
+
+Build everything that is ticked in "10 Homebase checklist.md", and everything that is still ticked in sections 1, 2 and 3 of "9 Super weapon checklist.md" (SWP-06). If nothing is ticked, stop and ask me.
+
+Focus:
+- Only build what is ticked, and follow my notes next to it. Only take ideas from Homebase, never code. Do not build anything with structures.
+- Before coding, add every one of them to 1 Features.md with an ID (the next free number of its kind, such as SWP, NUL, UI or RUL), full behaviour and default numbers, in the same style. Then delete it from the checklist.
+- An idea that needs something from a later phase is only written down with the number of that phase, and added to the roadmap and the prompt of that phase. Tell me which ones those are.
+- Use what is there: WeaponKind for weapons, omen.portals for portals, bot.brain for bots, HudPart for the screen, and the theme for all colours.
+- Any screen that is a chest or double chest with items as buttons follows UI-18: a left or right click only opens or changes something, and nobody can ever take the item out, in any way. If one is ticked here, build the base class for it now.
+- If there is more than fits in one chat, build a good part of it completely and leave the rest ticked.
+
+Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this part.
+
+When you are done: update "7 Progress.md" and "6 API notes.md", commit and push to your branch. Then tell me shortly what you built, where to get the jar and what to try in game. At the very end, paste the Phase 9 prompt, or this same prompt again if something ticked is not built yet from "5 Prompts.md" here in the chat in one code block so I can copy it into the next chat. Keep its model and effort lines at the top, and replace PREVIOUS_BRANCH with the branch you pushed. Keep this same instruction at the bottom of it, so that chat pastes the one after it too.
 ```
 
 ## Phase 9: Loot and mobs
@@ -346,7 +374,7 @@ Previous branch: PREVIOUS_BRANCH
 
 Code Phase 9 of update 1.1.0 of the Omen mod: Loot and mobs.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the folders Archive and "Homebase Features", starting with "4 Rules for every chat.md", and follow those rules.
 
 Build all of these fully, as described in "1 Features.md":
 - WLD-01 Loot editor
@@ -371,9 +399,10 @@ Previous branch: PREVIOUS_BRANCH
 
 Code Phase 10 of update 1.1.0 of the Omen mod: Profiles, leaderboards, pings and trades.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the folders Archive and "Homebase Features", starting with "4 Rules for every chat.md", and follow those rules.
 
 Build all of these fully, as described in "1 Features.md":
+- UI-18 Chest menus
 - SOC-01 Player profile page
 - SOC-02 Leaderboards
 - SOC-03 Ping marker
@@ -381,6 +410,7 @@ Build all of these fully, as described in "1 Features.md":
 
 Focus:
 - Build one stats package that counts everything. Leaderboards, profiles and later the event builder all read it.
+- Build the base class for chest menus (UI-18) first, as described under "Chest menus" in the architecture. Items in it are buttons: a left or right click only opens, changes or does something, and nobody can ever take the item out, not with shift click, number keys, the other hand, double click, dragging, dropping or creative mode. The trade screen is the first one that uses it, with real slots only for the own side.
 - The trade screen is about items, so read how the Void chest and team chest are saved first. Think through both players leaving, dying and crashing at every moment.
 - Pings, profiles and leaderboards must never tell anything about a hidden player.
 
@@ -398,7 +428,7 @@ Previous branch: PREVIOUS_BRANCH
 
 Code Phase 11 of update 1.1.0 of the Omen mod: Shops, bounties and NPCs.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the folders Archive and "Homebase Features", starting with "4 Rules for every chat.md", and follow those rules.
 
 Build all of these fully, as described in "1 Features.md":
 - WLD-03 NPCs
@@ -409,6 +439,7 @@ Focus:
 - Items and points must never be lost or doubled. Take the price and give what was bought in the same moment, and save both together.
 - The items of a bounty belong to nobody until it is over. Keep them like the pages of the Void chest.
 - NPCs are mannequins that Omen makes again at every start and that are never saved in the world.
+- The shop and the list of bounties are chest menus (UI-18). A click on something in the shop buys it or opens the next page, and the item in the menu itself can never be taken out, in any way. Only the chest for the reward of a bounty has real slots.
 - An NPC that runs commands as the server is dangerous, so check who sets it, and never put what a player typed in the command.
 
 Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
@@ -425,7 +456,7 @@ Previous branch: PREVIOUS_BRANCH
 
 Code Phase 12 of update 1.1.0 of the Omen mod: Sessions, boogeyman and secret tasks.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the folders Archive and "Homebase Features", starting with "4 Rules for every chat.md", and follow those rules.
 
 Build all of these fully, as described in "1 Features.md":
 - EVT-10 Session manager
@@ -437,6 +468,7 @@ Focus:
 - Everything that is secret is only ever sent to the player it is for, and to a host who pressed Show.
 - All of it goes on after a restart: the time left, who is boogeyman, and every task with how far it is.
 - Every check of a task that Omen does itself is one small class, so that more can be added later.
+- If any screen here is a chest with items as buttons, it is a chest menu (UI-18), so that nobody can take the items out.
 
 Do not test the mod or write tests, I will test it myself. Only make sure it compiles so I get a jar. Only build this phase.
 
@@ -452,7 +484,7 @@ Previous branch: PREVIOUS_BRANCH
 
 Code Phase 13 of update 1.1.0 of the Omen mod: Event builder.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the folders Archive and "Homebase Features", starting with "4 Rules for every chat.md", and follow those rules.
 
 Build all of these fully, as described in "1 Features.md":
 - EVT-09 Event builder
@@ -476,7 +508,7 @@ Previous branch: PREVIOUS_BRANCH
 
 Code Phase 14 of update 1.1.0 of the Omen mod: Skill tree.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the folders Archive and "Homebase Features", starting with "4 Rules for every chat.md", and follow those rules.
 
 Build all of these fully, as described in "1 Features.md":
 - SKL-01 Skill tree screen
@@ -506,7 +538,7 @@ Previous branch: PREVIOUS_BRANCH
 
 Code Phase 15 of update 1.1.0 of the Omen mod: Skill tree creator.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the folders Archive and "Homebase Features", starting with "4 Rules for every chat.md", and follow those rules.
 
 Build all of these fully, as described in "1 Features.md":
 - SKL-06 Skill tree creator
@@ -532,7 +564,7 @@ Previous branch: PREVIOUS_BRANCH
 
 Code Phase 16 of update 1.1.0 of the Omen mod: Maintenance and first time guide.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the folders Archive and "Homebase Features", starting with "4 Rules for every chat.md", and follow those rules.
 
 Build all of these fully, as described in "1 Features.md":
 - RUL-18 Maintenance mode
@@ -557,11 +589,12 @@ Previous branch: PREVIOUS_BRANCH
 
 Code Phase 17 of update 1.1.0 of the Omen mod: Final pass and 1.1.0.
 
-First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules.
+First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the folders Archive and "Homebase Features", starting with "4 Rules for every chat.md", and follow those rules.
 
 Focus:
 - No new features. Go through every ID in 1 Features.md that is marked with 1.1.0 and compare its full text with the code. Fix anything missing or different. Check that the features of 1.0.0 were not broken by it.
 - Check that every setting resets, every ability ends cleanly, every payload is checked on the server, and everything behaves without Omen on the client.
+- Go through every screen that is a chest, and check that no button item can be taken out in any way (UI-18).
 - Look for lost or duplicated items, leaks of hidden players, secrets that are sent to the wrong game, explosives and bots that stay behind, slow tick code and leftover files.
 - A world and a client.json from 1.0.0 must load without losing anything.
 - Bring README.md in the root up to date with the new features, commands and keys. Set the version to 1.1.0.
@@ -587,7 +620,7 @@ First fetch the previous branch above and merge it into your own branch. Then re
 I have ticked what I want in "8 Next update checklist.md". If nothing is ticked, stop and ask me to tick some first.
 
 - Follow any notes I wrote next to the ideas.
-- Move 1.1.0's roadmap, prompts, progress, ticked checklist and "9 Super weapon checklist.md" into "Planning/Archive/1.1.0/".
+- Move 1.1.0's roadmap, prompts, progress, ticked checklist, "9 Super weapon checklist.md", "10 Homebase checklist.md" and the folder "Homebase Features" into "Planning/Archive/1.1.0/".
 - Add every ticked idea to "1 Features.md" with an ID, full behaviour and a phase. Drop the ones I did not tick. Mark what is finished as 1.1.0 without a phase.
 - Update the architecture where the new features need it.
 - Write a new roadmap, progress file and prompts file in the same style, one prompt per phase, each with a model and effort level.

@@ -161,8 +161,8 @@ public final class InventoryViewMenu extends AbstractContainerMenu implements St
 
 	@Override
 	public void clicked(int slot, int button, ClickType type, Player player) {
-		// What came back wrong on the player's game is put right after this.
-		if (this.readOnly) {
+		// What came back wrong on the player's game is put right after this. The slots that only fill the row never give what is in them, also not a copy in creative mode.
+		if (this.readOnly || slot >= this.shown && slot < this.top) {
 			return;
 		}
 

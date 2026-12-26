@@ -644,3 +644,32 @@ For later phases:
 - `ItemKind#showsUses` shows the uses of an item as its durability.
 - `FormationTile` draws its picture from the same code as the real thing, in the UI. Good for other weapons with a pattern too.
 - To see a pattern without the game, a small Java class with the compiled classes and the Minecraft jar in the class path can draw it.
+
+## Phase 8 part 2: Wolves and portals
+
+Minecraft:
+
+- `Display` has public setters for everything in 1.21.11, such as `setTransformation`, `setTransformationInterpolationDuration`, `setBrightnessOverride` and `BlockDisplay#setBlockState`. The yaw and pitch of the entity turn the whole picture, with +Z as the front. So many displays at the same place with the same rotation stay together as one thing.
+- A display only grows smoothly when games knew the small size first. Wait 2 ticks, then set the size with a duration.
+- Displays are in the list of an explosion like everything else. `ignoreExplosion` leaves them out before the slow part.
+- Entities only send changes to players while their chunk ticks, so displays far away need a ticket too.
+- `MinecartTNT` explodes by itself in `tick`, `causeFallDamage`, `hurtServer`, `destroy` and on activator rails. All of that ends in `explode(DamageSource, double)`, which can be overridden. Entity event 10 makes it blink.
+- A minecart is turned by `yRot` as `atan2(-z, -x)` of its speed, and tilted up by a negative `xRot`.
+- `Wolf#actuallyHurt` gives all damage to the armour while there is some. `MAX_DAMAGE` on the armour item says how much.
+- `NeutralMob#updatePersistentAnger` calls `startPersistentAngerTimer` in every tick with a target, and `stopBeingAngry` when it is over. The red eyes come from `setPersistentAngerEndTime`.
+- `LivingEntity#setLastHurtByPlayer(player, ticks)` gives a player the kill and the XP, without making the mob angry at them.
+- Damage of the type `mob_attack` only depends on the difficulty when a player did not cause it.
+- `Holder#value()` of a `MobEffects` field does not work while the mod loads, like with sounds. `EffectAmount` keeps the holder.
+- `cdn.modrinth.com` was blocked again. A local compile without Carpet works, see phase 15 of 1.0.0 above.
+
+For later phases:
+
+- **Portals:** `omen.portals.find(level, new PortalField(...), random)` and then `open(level, spot, longest)`. `Portal#isOpen` tells when something can come out, `spot().front()` where to, and `spot().threshold()` is on the ground in the middle of it. `highest` 0 is for portals that someone walks through. A portal that null members come out of only needs these.
+- **Creatures of a weapon** implement `Explosive` with `isVulnerable` true, and `OnBehalf`, so that `Attacks.playerBehind` knows who they fight for. `WolfPack` shows how one `Salvo` leads them until the last one is gone. `Strike#add` says now if something came into the world.
+- `WeaponKind.Shared` has `self` now, for weapons that can never hurt whoever uses them.
+- **Effects in settings:** `EffectAmountType.list(most)` is a list of potion effects with a strength and a time, with its editor in the UI. `EffectAmount#create` makes the effect. Good for fighting styles, the boss, and armour sets.
+- `NullSight.anyone(viewer, range)` is public, for who someone looks at.
+- `NullMember#leaveTo` sends one somewhere and makes it ignore everything else. `NullExit` takes it out of the world. Part 3 has to keep that a leaving member does not go into stasis or come back.
+- `NullArmy#leaveAll` is like `sendAllAway`, but through portals.
+- A new order needs a line in `NullOrdersPage` (icon and text), and in `NullOrders#give` and `giveAll` when it is not only a way to behave.
+- **Chest menus (UI-18):** no screen with items as buttons exists yet. `InventoryViewMenu.Filler` is the only slot that cannot be taken.
