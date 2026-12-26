@@ -53,11 +53,6 @@ final class StrikeSkull extends WitherSkull implements Explosive {
 	}
 
 	@Override
-	public Strike strike() {
-		return this.strike;
-	}
-
-	@Override
 	public boolean shouldBeSaved() {
 		return false;
 	}

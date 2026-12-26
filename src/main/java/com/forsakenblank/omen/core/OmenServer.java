@@ -342,6 +342,7 @@ public final class OmenServer {
 		this.snapshots.appeared(player);
 		this.draw.joined(player);
 		this.polls.joined(player);
+		Features.NICKNAME.joined(this, player);
 		// Last, because this stops what the others gave back.
 		this.freeze.appeared(player);
 		this.punishments.joined(player);
@@ -389,6 +390,7 @@ public final class OmenServer {
 		this.itemLimits.left(player.getUUID());
 		this.items.left(player.getUUID());
 		this.weapons.left(player.getUUID());
+		this.army.left(player);
 		this.grace.left(player);
 		this.freeze.left(player.getUUID());
 		this.adminChat.left(player.getUUID());

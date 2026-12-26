@@ -1,5 +1,7 @@
 package com.forsakenblank.omen.null_army;
 
+import java.util.UUID;
+
 import com.google.common.collect.ImmutableMultimap;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
@@ -20,8 +22,13 @@ public final class NullLook {
 	private NullLook() {
 	}
 
-	/** @param textures the skin for games without Omen, or null for a normal one */
+	/** For a null member. Bots get an ID of their own later. */
 	static GameProfile profile(String name, @Nullable Property textures) {
+		return profile(Util.NIL_UUID, name, textures);
+	}
+
+	/** @param textures the skin for games without Omen, or null for a normal one */
+	public static GameProfile profile(UUID id, String name, @Nullable Property textures) {
 		ImmutableMultimap.Builder<String, Property> properties = ImmutableMultimap.builder();
 		properties.put(MARK, new Property(MARK, "1"));
 
@@ -29,8 +36,7 @@ public final class NullLook {
 			properties.put(TEXTURES, textures);
 		}
 
-		// Bots get an ID of their own later.
-		return new GameProfile(Util.NIL_UUID, name, new PropertyMap(properties.build()));
+		return new GameProfile(id, name, new PropertyMap(properties.build()));
 	}
 
 	/** If someone with this profile is completely black. */

@@ -5,10 +5,13 @@ import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
 import org.jspecify.annotations.Nullable;
 
@@ -50,7 +53,16 @@ public abstract class ItemKind {
 		return click == ItemClick.RIGHT;
 	}
 
-	/** If this use only ends what the same item started. Then the cooldown does not matter. */
+	/**
+	 * If a left click uses it. Then nothing is hit.
+	 *
+	 * @param air if the click was on nothing, and not on a block or an entity
+	 */
+	public boolean takesLeft(ServerPlayer player, ItemEntry entry, boolean air) {
+		return this.takes(entry, ItemClick.LEFT);
+	}
+
+	/** If this use only ends or steers what the same item started. Then the cooldown and the uses do not matter. */
 	public boolean ends(ItemUse use) {
 		return false;
 	}
@@ -61,5 +73,30 @@ public abstract class ItemKind {
 	/** What Minecraft's own item can do that these items need, such as saving someone from dying. Everything else is taken off. */
 	public Set<DataComponentType<?>> keeps() {
 		return Set.of();
+	}
+
+	/** Puts something on a new item that the look has no place for, such as an enchantment. */
+	protected void finish(OmenServer omen, ItemStack stack) {
+	}
+
+	/** If an item does nothing anymore, although what it was made from is still there. */
+	public boolean isDead(OmenServer omen, ItemTag tag) {
+		return false;
+	}
+
+	/** The lore of an item that does nothing anymore. */
+	public Component deadReason() {
+		return Text.tr("items.gone", "This item does nothing anymore. What it was made from was deleted.");
+	}
+
+	/** If something that this item started still goes on, so that it stays without any uses left. See {@link ItemUse.Outcome#STARTED}. */
+	protected boolean isWaiting(OmenServer omen, ServerPlayer player, UUID item) {
+		return omen.features.isOnThrough(item)
+			|| omen.players.get(player.getUUID()).restore.values().stream().anyMatch(saved -> saved.pass() != null && saved.pass().item().equals(item));
+	}
+
+	/** The lore of an item that has no uses left, and only stays because of that. */
+	protected Component waitingReason() {
+		return Text.tr("items.last_use", "It is on. Use it again to turn it off");
 	}
 }

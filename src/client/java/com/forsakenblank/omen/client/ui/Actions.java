@@ -137,7 +137,7 @@ public final class Actions {
 			case REPLAY -> open(new ReplaysPage());
 			case ITEMS -> open(new ItemsPage());
 			case WEAPONS -> open(new WeaponsPage());
-			case FIRE_WEAPONS -> {
+			case FIRE_WEAPONS, NULL_EVERYONE -> {
 				// Only a permission, so it is not in any list.
 			}
 			case RECIPES -> open(new OwnRecipesPage());

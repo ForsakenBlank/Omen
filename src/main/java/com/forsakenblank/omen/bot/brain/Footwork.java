@@ -36,6 +36,10 @@ final class Footwork {
 	private static final double RESTS = 1.2;
 	/** So far from its spot it starts walking again. */
 	private static final double FOLLOWS = 3.5;
+	/** The same for a spot that it was told to stand on. */
+	private static final double EXACT = 0.5;
+	private static final double LEAVES_EXACT = 0.9;
+	private static final double NEW_EXACT = 0.4;
 	private static final double RUNS = 6;
 	private static final double SAME_WAY = 12;
 	private static final double TOO_FAR = 40;
@@ -66,6 +70,8 @@ final class Footwork {
 	private @Nullable Vec3 spot;
 	private Vec3 spotFor = Vec3.ZERO;
 	private boolean rests;
+	/** Where it looks while it stands, or not a number for wherever it likes. */
+	private float facing = Float.NaN;
 	private @Nullable Vec3 refuge;
 	private int glanceFor;
 	private float glanceYaw;
@@ -211,10 +217,18 @@ final class Footwork {
 
 	private void follow(@Nullable LivingEntity leader) {
 		Vec3 centre = leader == null ? this.brain.cause.post() : leader.position();
+		Vec3 exact = leader == null ? null : this.brain.cause.spot();
+		this.facing = exact == null ? Float.NaN : leader.getYRot();
 
 		if (leader == null) {
 			// Only goes back when a fight led it away.
 			this.spot = centre;
+		} else if (exact != null) {
+			if (this.spot == null || !exact.closerThan(this.spotFor, NEW_EXACT)) {
+				this.spotFor = exact;
+				Vec3 found = Ground.find(leader.level(), exact.x, exact.y, exact.z, 3, 4);
+				this.spot = found == null ? centre : found;
+			}
 		} else if (this.spot == null || !centre.closerThan(this.spotFor, NEW_SPOT)) {
 			this.spotFor = centre;
 			this.spot = this.findSpot(leader);
@@ -228,7 +242,8 @@ final class Footwork {
 		}
 
 		double away = this.body.position().distanceTo(this.spot);
-		this.rests = away < (this.rests ? FOLLOWS : RESTS) && Math.abs(this.spot.y - this.body.getY()) < 3;
+		double settles = exact == null ? RESTS : EXACT;
+		this.rests = away < (this.rests ? exact == null ? FOLLOWS : LEAVES_EXACT : settles) && Math.abs(this.spot.y - this.body.getY()) < 3;
 
 		if (this.rests) {
 			this.stand();
@@ -237,7 +252,7 @@ final class Footwork {
 
 		this.way = Way.FOLLOW;
 		// From further away all of them go to the same place, so that they can share the way there.
-		this.brain.navigator.goTo(leader != null && away > SAME_WAY ? centre : this.spot, leader == null ? null : leader.getUUID(), RESTS - 0.3);
+		this.brain.navigator.goTo(leader != null && away > SAME_WAY ? centre : this.spot, leader == null ? null : leader.getUUID(), settles - 0.3);
 
 		if (leader == null || this.brain.navigator.stuckFor() < GIVES_UP) {
 			return;
@@ -308,7 +323,12 @@ final class Footwork {
 
 		switch (this.way) {
 			case STAND -> {
-				this.glance();
+				if (Float.isNaN(this.facing) || target != null) {
+					this.glance();
+				} else {
+					this.turn(this.facing, 0);
+				}
+
 				this.press(Vec3.ZERO, false, false, false);
 			}
 			case DUEL -> this.duel(target);

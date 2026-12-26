@@ -2,6 +2,7 @@ package com.forsakenblank.omen.weapon;
 
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.identity.Quiet;
+import com.forsakenblank.omen.items.ItemUse;
 import com.forsakenblank.omen.items.SavedItem;
 import com.forsakenblank.omen.moderation.FreezeService;
 import com.forsakenblank.omen.setting.BooleanType;
@@ -119,9 +120,9 @@ public final class SkullCannon extends WeaponKind {
 	}
 
 	@Override
-	protected Salvo load(SavedItem weapon, Aim aim, Zone zone, ServerPlayer shooter) {
+	protected Salvo load(SavedItem weapon, Aim aim, Zone zone, ItemUse use) {
 		return new Skulls(weapon.get(this.from), weapon.get(this.rounds), weapon.get(this.perTick), weapon.get(this.speed) / (double) TICKS_PER_SECOND,
-			weapon.get(this.spread), weapon.get(this.height), this.range(weapon), shooter.getEyePosition().distanceTo(aim.place()),
+			weapon.get(this.spread), weapon.get(this.height), this.range(weapon), use.player().getEyePosition().distanceTo(aim.place()),
 			new Blast(weapon.get(this.power).floatValue(), 1, false, weapon.get(this.breaksHard)),
 			new StrikeSkull.Hit((float) (weapon.get(this.hit) * HALF_HEARTS), weapon.get(this.wither), ticks(weapon.get(this.witherTime))));
 	}

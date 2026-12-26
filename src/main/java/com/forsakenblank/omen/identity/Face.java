@@ -3,6 +3,7 @@ package com.forsakenblank.omen.identity;
 import java.util.Objects;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 
 import org.jspecify.annotations.Nullable;
 
@@ -33,6 +34,11 @@ public record Face(boolean hidden, @Nullable Persona persona, @Nullable MobShape
 	/** If the list has Minecraft's own entry of this player. */
 	boolean hasRealEntry() {
 		return !this.hidden && this.persona == null && this.listing == Listing.SHOWN;
+	}
+
+	/** The name that someone has like this. */
+	String nameOf(ServerPlayer target) {
+		return this.persona == null ? target.getScoreboardName() : this.persona.name();
 	}
 
 	/** Games cannot show a player without an entry. Who is not in the list gets one that is not shown, but only while they are near. */

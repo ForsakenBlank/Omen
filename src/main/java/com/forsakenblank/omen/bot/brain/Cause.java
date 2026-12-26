@@ -12,6 +12,11 @@ public interface Cause {
 	/** Who it stays near. Null when nobody leads it, and also while it must not tell where its leader is. */
 	@Nullable LivingEntity leader();
 
+	/** Exactly where it has to stand next to its leader, such as in a formation, and then it looks where the leader looks. Null for anywhere near. */
+	default @Nullable Vec3 spot() {
+		return null;
+	}
+
 	/** Where it waits without a leader. */
 	Vec3 post();
 

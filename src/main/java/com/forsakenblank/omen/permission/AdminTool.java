@@ -35,7 +35,8 @@ public enum AdminTool {
 	FIRE_WEAPONS(Section.ITEMS, "fire_weapons", "Use super weapons", "Use super weapons that need a permission.", Items.FIRE_CHARGE),
 	RECIPES(Section.ITEMS, "recipes", "Custom recipes", "Make new recipes for crafting tables, furnaces, campfires and stonecutters.", Items.CRAFTING_TABLE),
 	MACES(Section.ITEMS, "maces", "Mace tracker", "See how many maces there are and where each one was last seen.", Items.MACE),
-	NULL(Section.NULL, "null", "Null", "Make null members, see who leads them, choose what they wear, and send them away.", Items.WITHER_SKELETON_SKULL),
+	NULL(Section.NULL, "null", "Null", "Make null members, see who leads them, give them orders, choose what they wear, start raids, and send them away.", Items.WITHER_SKELETON_SKULL),
+	NULL_EVERYONE(Section.NULL, "null_everyone", "Null: attack everyone", "Give null members the order to attack everyone near.", Items.NETHERITE_SWORD),
 	TEAMS(Section.EVENTS, "teams", "Teams", "Make teams, choose who is in them, and switch friendly fire on or off.", Items.WHITE_BANNER),
 	ARENAS(Section.EVENTS, "arenas", "Arenas", "Mark areas with their own rules, save them, and put them back how they were.", Items.IRON_SWORD),
 	TITLES(Section.EVENTS, "titles", "Titles and countdowns", "Show big titles, boss bars and countdowns, and play sounds, for everyone or a group.", Items.BELL),
@@ -109,7 +110,7 @@ public enum AdminTool {
 
 	/** If there is something to open. The others only are permissions. */
 	public boolean hasPage() {
-		return this != FIRE_WEAPONS;
+		return this != FIRE_WEAPONS && this != NULL_EVERYONE;
 	}
 
 	public String node() {

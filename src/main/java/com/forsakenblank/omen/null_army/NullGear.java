@@ -18,6 +18,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -56,6 +57,7 @@ public final class NullGear implements Savable {
 	private final JsonFile file;
 	/** Only what is different from the start. Nothing at all in a place is an empty stack. */
 	private final Map<NullRank, Map<Slot, ItemStack>> changed = new EnumMap<>(NullRank.class);
+	private @Nullable Totem totem;
 
 	/** A place for an item, in the order of the UI. */
 	public enum Slot implements Choice {
@@ -89,6 +91,19 @@ public final class NullGear implements Savable {
 		}
 	}
 
+	/** The newest Totem of Null, see {@link NullTotem}. It is in the same file. */
+	record Totem(UUID id, long made) {
+	}
+
+	@Nullable Totem totem() {
+		return this.totem;
+	}
+
+	void setTotem(Totem totem) {
+		this.totem = totem;
+		this.omen.saves.changed(this);
+	}
+
 	NullGear(OmenServer omen) {
 		this.omen = omen;
 		this.file = new JsonFile(omen.folder.resolve("null.json"), List.of(), omen.io, omen.problems);
@@ -102,8 +117,15 @@ public final class NullGear implements Savable {
 		if (json != null) {
 			try {
 				this.read(json.getAsJsonObject("gear"));
+
+				// Not in files from before there was a totem.
+				if (json.has("totem")) {
+					JsonObject totem = json.getAsJsonObject("totem");
+					this.totem = new Totem(UUID.fromString(totem.get("id").getAsString()), totem.get("made").getAsLong());
+				}
 			} catch (RuntimeException e) {
 				this.changed.values().forEach(Map::clear);
+				this.totem = null;
 				this.file.keepBroken();
 			}
 		}
@@ -140,6 +162,14 @@ public final class NullGear implements Savable {
 		});
 		JsonObject json = new JsonObject();
 		json.add("gear", gear);
+
+		if (this.totem != null) {
+			JsonObject totemJson = new JsonObject();
+			totemJson.addProperty("id", this.totem.id.toString());
+			totemJson.addProperty("made", this.totem.made);
+			json.add("totem", totemJson);
+		}
+
 		this.file.save(json);
 	}
 

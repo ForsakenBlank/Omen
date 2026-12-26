@@ -118,7 +118,7 @@ public final class SavedItem implements ItemEntry {
 
 	@Override
 	public int uses() {
-		return this.get(this.kind.common.uses);
+		return this.kind.uses(this);
 	}
 
 	@Override

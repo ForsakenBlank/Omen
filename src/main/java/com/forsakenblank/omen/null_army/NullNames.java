@@ -1,9 +1,7 @@
 package com.forsakenblank.omen.null_army;
 
 import com.forsakenblank.omen.core.OmenServer;
-import com.forsakenblank.omen.mixin.bot.UserNameCacheAccessor;
 
-import java.util.Locale;
 import java.util.function.Predicate;
 
 import net.minecraft.util.RandomSource;
@@ -26,7 +24,7 @@ final class NullNames {
 		String name = rank == NullRank.COMMANDER ? COMMANDER : scrambled(random);
 
 		// With very many commanders all of their names are taken at some point. Then two have the same one.
-		for (int tries = 0; tries < TRIES && (taken.test(name) || wasHere(omen, name)); tries++) {
+		for (int tries = 0; tries < TRIES && (taken.test(name) || omen.players.isKnownName(name)); tries++) {
 			name = rank == NullRank.COMMANDER ? COMMANDER + LETTERS.charAt(random.nextInt(LETTERS.length())) + COMMANDER : scrambled(random);
 		}
 
@@ -41,12 +39,5 @@ final class NullNames {
 		}
 
 		return name.toString();
-	}
-
-	/** If a real player has this name, now or at some time before. Never asks Mojang, because that takes too long. */
-	private static boolean wasHere(OmenServer omen, String name) {
-		return omen.server.getPlayerList().getPlayerByName(name) != null
-			|| omen.players.loaded().stream().anyMatch(player -> player.name.equalsIgnoreCase(name))
-			|| omen.server.services().nameToIdCache() instanceof UserNameCacheAccessor cache && cache.omen$names().containsKey(name.toLowerCase(Locale.ROOT));
 	}
 }

@@ -4,6 +4,8 @@ import com.forsakenblank.omen.core.Actor;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.data.PlayerData;
+import com.forsakenblank.omen.features.Features;
 import com.forsakenblank.omen.identity.NameSettings;
 import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.permission.Nodes;
@@ -78,6 +80,10 @@ final class IdentityCommands {
 			call.reply(CommandTools.line(Text.tr("identity.info_now", "Right now"), player == null ? Text.tr("identity.info_offline", "not online")
 				: look == null ? Text.tr("identity.info_real", "looks like themselves")
 				: look));
+
+			PlayerData data = omen.players.get(target.id());
+			call.reply(CommandTools.line(Features.NICKNAME.name(), picked(data.nickname)));
+			call.reply(CommandTools.line(Features.SKIN.name(), picked(data.skin)));
 		}
 
 		if (canChange(omen, call.actor())) {
@@ -85,6 +91,11 @@ final class IdentityCommands {
 				call.reply(CommandTools.line(setting.name(), value(omen, setting, target.id())));
 			}
 		}
+	}
+
+	/** What they picked for themselves with /nick and /skin. */
+	private static Component picked(String name) {
+		return name.isEmpty() ? Text.muted(Text.tr("none", "none")) : Text.value(name);
 	}
 
 	private static <T> Component value(OmenServer omen, Setting<T> setting, UUID player) {

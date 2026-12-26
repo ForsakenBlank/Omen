@@ -111,7 +111,9 @@ public record WatchPayload(int request, Kind kind, String target, int page) impl
 		/** Every null member. */
 		NULLS,
 		/** What one rank of null members wears. The target is the ID of the rank. */
-		NULL_GEAR;
+		NULL_GEAR,
+		/** What the null members do who the player who asks leads. */
+		NULL_ORDERS;
 
 		public static final String ROLE = "role:";
 		public static final String PLAYER_PREFIX = "player:";

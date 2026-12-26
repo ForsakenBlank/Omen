@@ -9,6 +9,8 @@ import com.forsakenblank.omen.client.ui.Area;
 import com.forsakenblank.omen.client.ui.Picture;
 import com.forsakenblank.omen.client.ui.Theme;
 import com.forsakenblank.omen.client.ui.layer.UiScreen;
+import com.forsakenblank.omen.client.ui.pick.PickPopup;
+import com.forsakenblank.omen.client.ui.pick.PlayerPopup;
 import com.forsakenblank.omen.client.ui.widget.Dropdown;
 import com.forsakenblank.omen.client.ui.widget.EntryRow;
 import com.forsakenblank.omen.client.ui.widget.Heading;
@@ -19,10 +21,14 @@ import com.forsakenblank.omen.client.ui.widget.UiButton;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.net.view.View;
 import com.forsakenblank.omen.net.view.WatchPayload;
+import com.forsakenblank.omen.null_army.NullArrival;
+import com.forsakenblank.omen.null_army.NullOrder;
 import com.forsakenblank.omen.null_army.NullRank;
 import com.forsakenblank.omen.null_army.NullSettings;
+import com.forsakenblank.omen.null_army.NullShape;
 import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.permission.Nodes;
+import com.forsakenblank.omen.setting.DurationType;
 import com.forsakenblank.omen.setting.WholeType;
 
 import java.util.ArrayList;
@@ -33,10 +39,11 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Items;
 
-/** NUL-01: every null member that is here, who leads them, and making and sending them away. */
+/** NUL-01: every null member that is here, who leads them, and making and sending them away. Also orders for all of them, the Totem of Null, and raids. */
 public final class NullPage extends ViewPage<View.Nulls> {
 	private static final WholeType COUNT = new WholeType(0, NullSettings.MOST);
 	private static final int MAX_DIGITS = 3;
+	private static final int MAX_TIME_LENGTH = 20;
 	private static final int HEALTH_PER_HEART = 2;
 	private static final String ME = "me";
 	private static final String NOBODY = "nobody";
@@ -45,6 +52,8 @@ public final class NullPage extends ViewPage<View.Nulls> {
 	private final UiButton spawn = new UiButton(Text.tr("ui.null.spawn", "Spawn..."), NullPage::askSpawn)
 		.look(UiButton.Look.PRIMARY)
 		.hint(Text.tr("ui.null.spawn.hint", "Make null members around you"));
+	private final UiButton raid = new UiButton(Text.tr("ui.null.raid", "Raid..."), this::askRaid)
+		.hint(Text.tr("ui.null.raid.hint", "Send null members in waves to attack someone"));
 	private final UiButton settings = new UiButton(Text.tr("ui.settings", "Settings"), () -> Actions.openPage(NullSettings.PAGE));
 	private final UiButton removeAll = new UiButton(Text.tr("ui.null.remove_all", "Send all away"), () -> Console.run("/omen null remove all")).look(UiButton.Look.DANGER);
 
@@ -70,6 +79,61 @@ public final class NullPage extends ViewPage<View.Nulls> {
 		UiScreen.show(popup);
 	}
 
+	private static void askOrder() {
+		UiScreen.show(new PickPopup<>(Text.tr("ui.null.order_which", "Which order?"), false, orders(), typed -> {
+			if (typed.equals(NullOrder.ATTACK.id())) {
+				UiScreen.show(new PlayerPopup(Text.tr("ui.null.order_who", "Who should they attack?"), name -> Console.run("/omen null order " + typed + " " + name)));
+			} else {
+				Console.run("/omen null order " + typed);
+			}
+		}));
+	}
+
+	/** As they are typed. A formation is there once for every shape. */
+	private static List<PickPopup.Choice<String>> orders() {
+		List<PickPopup.Choice<String>> all = new ArrayList<>();
+
+		for (NullOrder order : NullOrder.values()) {
+			if (order != NullOrder.FORMATION) {
+				all.add(PickPopup.Choice.of(order.id(), order.displayName(), order.id(), Picture.of(Items.GOAT_HORN)));
+				continue;
+			}
+
+			for (NullShape shape : NullShape.values()) {
+				String typed = order.id() + " " + shape.id();
+				all.add(PickPopup.Choice.of(typed, Text.tr("null.order.formation", "Formation: %s", shape.displayName()), typed, Picture.of(Items.WHITE_BANNER)));
+			}
+		}
+
+		return all;
+	}
+
+	private void askRaid() {
+		View.Nulls view = this.view();
+
+		if (view == null) {
+			return;
+		}
+
+		List<View.GroupInfo> goals = new ArrayList<>(List.of(new View.GroupInfo("here", Text.tr("ui.null.raid_here", "This place"))));
+		goals.addAll(view.groups());
+		FormPopup popup = new FormPopup(Text.tr("ui.null.raid_title", "Null raid"), Text.tr("ui.border.start", "Start"));
+		EventFields.Who who = new EventFields.Who(goals);
+		popup.row(Text.tr("ui.null.raid_who", "Who they attack"), who.field());
+		TextField waves = popup.text(Text.tr("ui.null.raid_waves", "Waves"), MAX_DIGITS, String.valueOf(view.plan().waves()));
+		TextField soldiers = popup.text(Text.tr("ui.null.raid_soldiers", "Soldiers in each wave"), MAX_DIGITS, String.valueOf(view.plan().soldiers()));
+		TextField commanders = popup.text(Text.tr("ui.null.raid_commanders", "Commanders in each wave"), MAX_DIGITS, String.valueOf(view.plan().commanders()));
+		TextField pause = popup.text(Text.tr("ui.null.raid_pause", "Time between waves"), MAX_TIME_LENGTH, DurationType.text(view.plan().pause()));
+		List<NullArrival> arrivals = List.of(NullArrival.values());
+		NullArrival[] arrival = {arrivals.stream().filter(how -> how.id().equals(view.plan().arrival())).findFirst().orElse(NullArrival.SMOKE)};
+		Component label = Text.tr("ui.null.raid_arrival", "How they come");
+		popup.row(label, new Dropdown<>(label, arrivals, arrival[0], NullArrival::displayName, picked -> arrival[0] = picked));
+		popup.note(Text.tr("ui.null.raid_note", "It is over when all of them are dead, or when everyone who is attacked died or left. Nobody leads them, so the Totem of Null does nothing, unless the settings say so. Players in creative mode are never attacked."));
+		popup.onSave(() -> Console.run("/omen null raid start " + who.id() + " " + NullSettings.RAID_WAVES.type().parse(waves.getValue()) + " " + COUNT.parse(soldiers.getValue()) + " "
+			+ COUNT.parse(commanders.getValue()) + " " + DurationType.text(((DurationType) NullSettings.RAID_PAUSE.type()).parse(pause.getValue())) + " " + arrival[0].id()));
+		UiScreen.show(popup);
+	}
+
 	private static Component leaderName(String leader) {
 		return switch (leader) {
 			case ME -> Text.tr("ui.null.me", "Me");
@@ -85,7 +149,7 @@ public final class NullPage extends ViewPage<View.Nulls> {
 
 	@Override
 	public List<UiButton> buttons() {
-		return List.of(this.settings, this.spawn, this.removeAll);
+		return List.of(this.settings, this.raid, this.spawn, this.removeAll);
 	}
 
 	@Override
@@ -102,6 +166,7 @@ public final class NullPage extends ViewPage<View.Nulls> {
 	protected void show(View.Nulls view) {
 		this.spawn.active = view.available();
 		this.removeAll.active = !view.members().isEmpty();
+		this.raid.active = view.available() && view.raid().isEmpty();
 		List<AbstractWidget> all = new ArrayList<>();
 
 		if (!view.available()) {
@@ -110,6 +175,19 @@ public final class NullPage extends ViewPage<View.Nulls> {
 
 		all.add(new Label(Text.tr("ui.null.note", "Many of them cost server speed. They are never saved, and are gone when the server stops.")).colour(Theme.textMuted()));
 		all.add(new Label(view.skin()).colour(Theme.textMuted()));
+
+		view.raid().ifPresent(raid -> {
+			all.add(new Heading(Text.tr("ui.null.raid_now", "Raid")));
+			all.add(new EntryRow(Items.OMINOUS_BOTTLE, Text.tr("ui.null.raid_runs", "A raid is going on"), raid)
+				.button(new UiButton(Text.tr("ui.grace.stop", "Stop"), () -> Console.run("/omen null raid stop")).look(UiButton.Look.DANGER)));
+		});
+
+		all.add(new Heading(Text.tr("ui.null.totem", "Totem of Null")));
+		all.add(new EntryRow(Items.TOTEM_OF_UNDYING, Text.tr("ui.null.totem_name", "Whoever carries it leads all of them"), view.totem())
+			.button(new UiButton(Text.tr("ui.items.give", "Give..."), () -> UiScreen.show(new PlayerPopup(Text.tr("ui.null.totem_who", "Who gets a new Totem of Null? Older ones stop working."), name -> Console.run("/omen null totem " + name))))));
+		all.add(new Heading(Text.tr("ui.null.orders", "Orders for all of them")));
+		all.add(new EntryRow(Items.GOAT_HORN, Text.tr("ui.null.orders_all", "Whoever leads them"), Text.tr("ui.null.orders_all.hint", "Every null member that is here gets the order"))
+			.button(new UiButton(Text.tr("ui.null.give_order", "Give"), NullPage::askOrder)));
 		all.add(new Heading(Text.tr("ui.null.gear", "What they wear and carry")));
 		all.add(gearRow(NullRank.SOLDIER, Text.tr("ui.null.gear_soldiers", "Soldiers")));
 		all.add(gearRow(NullRank.COMMANDER, Text.tr("ui.null.gear_commanders", "Commanders")));

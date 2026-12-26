@@ -58,6 +58,11 @@ public abstract class SavedKind extends ItemKind {
 		return true;
 	}
 
+	/** See {@link ItemEntry#uses}. */
+	protected int uses(SavedItem item) {
+		return item.get(this.common.uses);
+	}
+
 	/** See {@link ItemEntry#cooldown}. */
 	protected long cooldown(SavedItem item) {
 		return 0;

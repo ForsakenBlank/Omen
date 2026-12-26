@@ -72,6 +72,7 @@ public sealed interface View {
 			case WeaponLog view -> 32;
 			case Nulls view -> 33;
 			case NullGear view -> 34;
+			case NullOrders view -> 35;
 		};
 	}
 
@@ -112,6 +113,7 @@ public sealed interface View {
 			case 32 -> WeaponLog.CODEC;
 			case 33 -> Nulls.CODEC;
 			case 34 -> NullGear.CODEC;
+			case 35 -> NullOrders.CODEC;
 			default -> throw new DecoderException("Unknown view " + number);
 		};
 	}
@@ -962,13 +964,28 @@ public sealed interface View {
 	 * @param most      how many there can be at once
 	 * @param skin      what players without Omen see, in words
 	 */
-	record Nulls(boolean available, List<NullInfo> members, int most, Component skin) implements View {
+	record Nulls(boolean available, List<NullInfo> members, int most, Component skin, Component totem, Optional<Component> raid, List<GroupInfo> groups, NullPlan plan) implements View {
 		private static final StreamCodec<RegistryFriendlyByteBuf, Nulls> CODEC = StreamCodec.composite(
 			ByteBufCodecs.BOOL, Nulls::available,
 			NullInfo.CODEC.apply(ByteBufCodecs.list()), Nulls::members,
 			ByteBufCodecs.VAR_INT, Nulls::most,
 			ComponentSerialization.TRUSTED_STREAM_CODEC, Nulls::skin,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, Nulls::totem,
+			ByteBufCodecs.optional(ComponentSerialization.TRUSTED_STREAM_CODEC), Nulls::raid,
+			GroupInfo.CODEC.apply(ByteBufCodecs.list()), Nulls::groups,
+			NullPlan.CODEC, Nulls::plan,
 			Nulls::new);
+	}
+
+	/** How a raid goes when nobody says something else. */
+	record NullPlan(int waves, int soldiers, int commanders, long pause, String arrival) {
+		private static final StreamCodec<ByteBuf, NullPlan> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, NullPlan::waves,
+			ByteBufCodecs.VAR_INT, NullPlan::soldiers,
+			ByteBufCodecs.VAR_INT, NullPlan::commanders,
+			ByteBufCodecs.VAR_LONG, NullPlan::pause,
+			ByteBufCodecs.STRING_UTF8, NullPlan::arrival,
+			NullPlan::new);
 	}
 
 	/**
@@ -988,6 +1005,23 @@ public sealed interface View {
 			ByteBufCodecs.VAR_INT, NullInfo::fullHealth,
 			ComponentSerialization.TRUSTED_STREAM_CODEC, NullInfo::doing,
 			NullInfo::new);
+	}
+
+	/**
+	 * @param count    how many null members the player leads
+	 * @param order    the ID of the order that they have
+	 * @param shape    the ID of the shape for a formation
+	 * @param everyone if the player may let them attack everyone
+	 * @param totem    if the player carries the Totem of Null
+	 */
+	record NullOrders(int count, String order, String shape, boolean everyone, boolean totem) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, NullOrders> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, NullOrders::count,
+			ByteBufCodecs.STRING_UTF8, NullOrders::order,
+			ByteBufCodecs.STRING_UTF8, NullOrders::shape,
+			ByteBufCodecs.BOOL, NullOrders::everyone,
+			ByteBufCodecs.BOOL, NullOrders::totem,
+			NullOrders::new);
 	}
 
 	/**

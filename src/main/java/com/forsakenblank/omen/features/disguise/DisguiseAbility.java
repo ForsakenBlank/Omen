@@ -8,6 +8,7 @@ import com.forsakenblank.omen.feature.Activation;
 import com.forsakenblank.omen.feature.FeatureInfo;
 import com.forsakenblank.omen.feature.FeatureOption;
 import com.forsakenblank.omen.feature.StopReason;
+import com.forsakenblank.omen.features.Features;
 import com.forsakenblank.omen.identity.Disguise;
 import com.forsakenblank.omen.identity.IdentityService;
 import com.forsakenblank.omen.identity.MobShape;
@@ -108,6 +109,13 @@ public final class DisguiseAbility extends Ability {
 	@Override
 	protected void start(Activation activation) {
 		UUID id = activation.player().getUUID();
+		Activation other = activation.omen().features.active(id, Features.NULL_DISGUISE);
+
+		// First, because it takes off whatever disguise is on.
+		if (other != null) {
+			activation.omen().features.stop(other, StopReason.REPLACED);
+		}
+
 		Disguise ready = this.joining.remove(id);
 		activation.omen().identity.setDisguise(id, ready == null ? this.create(activation) : ready);
 	}

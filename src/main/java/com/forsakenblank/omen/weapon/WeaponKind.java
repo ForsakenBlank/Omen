@@ -21,8 +21,11 @@ import java.util.concurrent.TimeUnit;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * SWP-01: one kind of super weapon. A new one adds its own settings to {@link #what} in its constructor, and says how large its
@@ -36,33 +39,59 @@ public abstract class WeaponKind extends SavedKind {
 	private static final int MOST_DAYS = 30;
 
 	private final Setting<Long> cooldown;
-	private final Setting<Integer> range;
 	private final Setting<Long> delay;
-	private final Setting<Boolean> warning;
-	private final Setting<Boolean> breaksBlocks;
-	private final Setting<Boolean> drops;
-	private final Setting<Boolean> hurtsSelf;
-	private final Setting<Boolean> hurtsTeam;
+	/** Null for a weapon that is not aimed. */
+	private final @Nullable Setting<Integer> range;
+	private final @Nullable Setting<Boolean> warning;
+	/** Null for a weapon that does not explode. */
+	private final @Nullable Setting<Boolean> breaksBlocks;
+	private final @Nullable Setting<Boolean> drops;
+	private final @Nullable Setting<Boolean> hurtsSelf;
+	private final @Nullable Setting<Boolean> hurtsTeam;
 
-	protected WeaponKind(String id, String name) {
-		this(id, name, Items.FISHING_ROD);
+	/**
+	 * Which of the shared settings a kind has.
+	 *
+	 * @param aims     if it is aimed by looking. Otherwise it has no range, no circle and no warning
+	 * @param explodes if it hurts and breaks something by itself
+	 * @param delay    how long it takes at the start, in milliseconds
+	 * @param waits    what happens after the delay
+	 */
+	protected record Shared(boolean aims, boolean explodes, long delay, String waits) {
+		private static final Shared EXPLOSIVE = new Shared(true, true, TimeUnit.SECONDS.toMillis(2), "How long it takes until the first one starts to come down.");
+
+		/** Kinds in other packages make one too. */
+		public Shared {
+		}
 	}
 
-	protected WeaponKind(String id, String name, Item item) {
+	protected WeaponKind(String id, String name) {
+		this(id, name, Items.FISHING_ROD, Shared.EXPLOSIVE);
+	}
+
+	protected WeaponKind(String id, String name, Item item, Shared shared) {
 		super(id, name, item);
 		SettingGroup use = this.page.group("use", "Use");
 		this.cooldown = use.add(Setting.of("cooldown", DurationType.upToDays(MOST_DAYS), TimeUnit.SECONDS.toMillis(10))
 			.name("Cooldown")
 			.describe("How long someone has to wait before they can use one of these again."));
-		this.range = use.add(Setting.of("range", new WholeType(5, MOST_RANGE), 200)
+		this.range = !shared.aims ? null : use.add(Setting.of("range", new WholeType(5, MOST_RANGE), 200)
 			.name("Range")
 			.describe("How many blocks away it can be aimed. It cannot be aimed at what the server has not loaded, so the view distance of the server counts too."));
-		this.delay = use.add(Setting.of("delay", new DurationType(0, TimeUnit.MINUTES.toMillis(1)), TimeUnit.SECONDS.toMillis(2))
+		this.delay = use.add(Setting.of("delay", new DurationType(0, TimeUnit.MINUTES.toMillis(1)), shared.delay)
 			.name("Delay")
-			.describe("How long it takes until the first one starts to come down."));
-		this.warning = use.add(Setting.of("warning", BooleanType.INSTANCE, true)
+			.describe(shared.waits));
+		this.warning = !shared.aims ? null : use.add(Setting.of("warning", BooleanType.INSTANCE, true)
 			.name("Warning")
 			.describe("Red particles over the target and a sound that gets higher during the delay, so that people can run."));
+
+		if (!shared.explodes) {
+			this.breaksBlocks = null;
+			this.drops = null;
+			this.hurtsSelf = null;
+			this.hurtsTeam = null;
+			return;
+		}
 
 		SettingGroup hits = this.page.group("hits", "What it hits");
 		this.breaksBlocks = hits.add(Setting.of("breaks_blocks", BooleanType.INSTANCE, true)
@@ -77,6 +106,15 @@ public abstract class WeaponKind extends SavedKind {
 		this.hurtsTeam = hits.add(Setting.of("hurts_team", BooleanType.INSTANCE, false)
 			.name("Hurts their team")
 			.describe("If it hurts players on the team of whoever used it. Friendly fire of that team has to be on as well."));
+	}
+
+	/** If it is aimed by looking. */
+	public final boolean isAimed() {
+		return this.range != null;
+	}
+
+	private static boolean isOn(SavedItem weapon, @Nullable Setting<Boolean> setting) {
+		return setting != null && weapon.get(setting);
 	}
 
 	/** The target of one use. For most weapons that is what the player looks at. Refuses when there is none. */
@@ -98,7 +136,12 @@ public abstract class WeaponKind extends SavedKind {
 	protected abstract Zone.Size size(SavedItem weapon);
 
 	/** What one use of it puts in the world. */
-	protected abstract Salvo load(SavedItem weapon, Aim aim, Zone zone, ServerPlayer shooter);
+	protected abstract Salvo load(SavedItem weapon, Aim aim, Zone zone, ItemUse use);
+
+	/** The sound of using it. Runs while a click of this player is worked on, so nobody hears someone who is hidden. */
+	protected void playUse(SavedItem weapon, ServerPlayer shooter) {
+		shooter.level().playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), SoundEvents.CROSSBOW_SHOOT, shooter.getSoundSource(), 1, 0.6F);
+	}
 
 	@Override
 	public final ItemStore store(OmenServer omen) {
@@ -111,7 +154,7 @@ public abstract class WeaponKind extends SavedKind {
 	}
 
 	public final int range(SavedItem weapon) {
-		return weapon.get(this.range);
+		return this.range == null ? 0 : weapon.get(this.range);
 	}
 
 	/** A time from a setting in ticks. */
@@ -121,6 +164,10 @@ public abstract class WeaponKind extends SavedKind {
 
 	@Override
 	public List<Component> describe(SavedItem weapon) {
+		if (!this.isAimed()) {
+			return List.of(Component.empty().append(this.summary(weapon)).withStyle(ChatFormatting.BLUE));
+		}
+
 		return List.of(
 			Component.empty().append(this.summary(weapon)).withStyle(ChatFormatting.BLUE),
 			Component.empty().append(Text.tr("weapon.range", "Up to %s blocks away", this.range(weapon))).withStyle(ChatFormatting.BLUE));
@@ -132,7 +179,7 @@ public abstract class WeaponKind extends SavedKind {
 	}
 
 	@Override
-	public final ItemUse.Outcome use(ItemUse use) throws RefusedException {
+	public ItemUse.Outcome use(ItemUse use) throws RefusedException {
 		SavedItem weapon = (SavedItem) use.entry();
 		ServerPlayer player = use.player();
 
@@ -143,9 +190,10 @@ public abstract class WeaponKind extends SavedKind {
 		Aim aim = this.aim(player, weapon);
 		use.omen().weapons.requireTarget(player, aim);
 		Zone zone = Zone.at(player.getEyePosition(), aim.place(), this.size(weapon));
-		Strike.Rules rules = new Strike.Rules(ticks(weapon.get(this.delay)), weapon.get(this.warning), weapon.get(this.breaksBlocks),
-			weapon.get(this.drops), weapon.get(this.hurtsSelf), weapon.get(this.hurtsTeam));
-		use.omen().weapons.fire(player, weapon, new Strike(use.omen(), player, aim, zone, rules, this.load(weapon, aim, zone, player)));
+		Strike.Rules rules = new Strike.Rules(ticks(weapon.get(this.delay)), isOn(weapon, this.warning), isOn(weapon, this.breaksBlocks),
+			isOn(weapon, this.drops), isOn(weapon, this.hurtsSelf), isOn(weapon, this.hurtsTeam));
+		use.omen().weapons.fire(player, weapon, new Strike(use.omen(), player, aim, zone, rules, this.load(weapon, aim, zone, use)));
+		this.playUse(weapon, player);
 		return ItemUse.Outcome.USED;
 	}
 }

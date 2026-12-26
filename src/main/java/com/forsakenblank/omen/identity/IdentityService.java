@@ -5,6 +5,7 @@ import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.event.team.EventTeam;
 import com.forsakenblank.omen.data.PlayerData;
+import com.forsakenblank.omen.features.Features;
 import com.forsakenblank.omen.log.LifeEntry;
 import com.forsakenblank.omen.mixin.identity.AbstractArrowInvoker;
 import com.forsakenblank.omen.mixin.identity.ChunkMapAccessor;
@@ -36,6 +37,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
+import net.minecraft.network.protocol.game.ClientboundResetScorePacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket;
 import net.minecraft.network.protocol.game.ClientboundSetScorePacket;
 import net.minecraft.server.ServerScoreboard;
@@ -44,6 +46,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Leashable;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.level.entity.EntityTypeTest;
@@ -236,8 +239,37 @@ public final class IdentityService {
 		return persona == null ? target.getGameProfile().name() : persona.name();
 	}
 
+	/** If someone is shown with this name right now, by a disguise, a nickname or an admin. */
+	public boolean isShownName(String name) {
+		return this.plain.values().stream().anyMatch(face -> face.persona() != null && face.persona().name().equalsIgnoreCase(name));
+	}
+
+	/** Someone who is online and has this name by a nickname or an admin, or null. Only for people who see through that anyway. */
+	public @Nullable ServerPlayer byOwnShownName(String name) {
+		return this.omen.server.getPlayerList().getPlayers().stream().filter(player -> this.ownShownName(player).equalsIgnoreCase(name)).findFirst().orElse(null);
+	}
+
+	/** If a player knows someone else by this made up name. */
+	public boolean isMadeUp(ServerPlayer viewer, String name) {
+		return this.omen.server.getPlayerList().getPlayers().stream().map(player -> this.face(viewer, player).persona())
+			.anyMatch(persona -> persona != null && !persona.borrowed() && persona.name().equalsIgnoreCase(name));
+	}
+
+	/** What to call someone in front of a player, without telling who is behind a disguise as a mob. */
+	public Component seenName(ServerPlayer viewer, LivingEntity entity) {
+		MobShape mob = entity instanceof ServerPlayer player ? this.face(viewer, player).mob() : null;
+		return mob == null ? entity.getDisplayName() : mob.displayName();
+	}
+
+	/** The name others know a player by, for people who see the real one. Null when it is the same, or belongs to a disguise. */
+	@Nullable String otherName(UUID target) {
+		ServerPlayer player = this.omen.server.getPlayerList().getPlayer(target);
+		String shown = player == null || this.state(target).disguise != null ? null : this.ownShownName(player);
+		return shown == null || shown.equals(player.getGameProfile().name()) ? null : shown;
+	}
+
 	/**
-	 * The name that an admin gave this player, or their real one. A disguise as someone else does not count, because then
+	 * The name that an admin gave this player or that they picked themselves, or their real one. A disguise as someone else does not count, because then
 	 * both would have the same name in a list.
 	 */
 	public String ownShownName(ServerPlayer player) {
@@ -438,12 +470,21 @@ public final class IdentityService {
 		return new Face(false, persona, mob, listing, !this.omen.settings.get(NameSettings.HIDE_NAME_TAGS, id), state.cloak >= VEILED, false, null);
 	}
 
-	/** The name and skin an admin gave someone, or null when they have their own. */
+	/** The name and skin an admin gave someone, or that they picked themselves. What an admin says counts more. Null when they have their own. */
 	private @Nullable Persona givenPersona(ServerPlayer player) {
 		UUID id = player.getUUID();
 		String real = player.getGameProfile().name();
 		String name = this.omen.settings.get(NameSettings.SHOWN_NAME, id);
 		String skin = this.omen.settings.get(NameSettings.SHOWN_SKIN, id);
+		boolean picked = skin.isEmpty();
+
+		if (name.isEmpty()) {
+			name = Features.NICKNAME.of(this.omen, player);
+		}
+
+		if (picked) {
+			skin = Features.SKIN.of(this.omen, player);
+		}
 
 		if ((name.isEmpty() || name.equals(real)) && skin.isEmpty()) {
 			return null;
@@ -455,7 +496,8 @@ public final class IdentityService {
 			textures = SkinService.textures(player.getGameProfile());
 		} else {
 			SkinService.Skin found = this.skins.find(skin);
-			textures = found == null ? null : found.textures();
+			// While it is looked up, players who picked it themselves keep their own.
+			textures = found != null ? found.textures() : picked ? SkinService.textures(player.getGameProfile()) : null;
 		}
 
 		return new Persona(this.aliases.computeIfAbsent(id, key -> UUID.randomUUID()), name.isEmpty() ? real : name, textures, false);
@@ -538,7 +580,7 @@ public final class IdentityService {
 		if (state.disguise != null) {
 			parts.add(Text.tr("identity.disguised", "disguised as %s", state.disguise.name()));
 		} else if (persona != null) {
-			parts.add(Text.tr("identity.persona", "shown as %s", persona.name()));
+			parts.add(persona.name().equals(player.getGameProfile().name()) ? Text.tr("identity.other_skin", "with another skin") : Text.tr("identity.persona", "shown as %s", persona.name()));
 		}
 
 		if (parts.isEmpty()) {
@@ -705,6 +747,10 @@ public final class IdentityService {
 
 		this.setFace(viewer, id, next);
 
+		if (newEntry && !now.hidden() && !next.hidden()) {
+			this.moveScores(viewer, target, now.nameOf(target), next.nameOf(target));
+		}
+
 		if (newEntry) {
 			TabEntries.listed(target, next, this.anonymousId(id)).forEach(packet -> this.send(viewer, packet));
 		}
@@ -739,19 +785,45 @@ public final class IdentityService {
 			this.send(viewer, new ClientboundSetEntityLinkPacket((Entity) leashed, target));
 		}
 
-		ServerScoreboard scoreboard = this.omen.server.getScoreboard();
+		this.sendScores(viewer, target, this.face(viewer, target).nameOf(target));
+	}
+
+	/** Minecraft writes scores next to the real name, also on screens that everyone sees. So they go with the name that is shown. */
+	private void moveScores(ServerPlayer viewer, ServerPlayer target, String before, String after) {
+		if (before.equals(after)) {
+			return;
+		}
+
+		for (Objective objective : this.shownObjectives()) {
+			if (this.omen.server.getScoreboard().listPlayerScores(objective).stream().anyMatch(score -> score.owner().equals(target.getScoreboardName()))) {
+				this.send(viewer, new ClientboundResetScorePacket(before, objective.getName()));
+			}
+		}
+
+		this.sendScores(viewer, target, after);
+	}
+
+	private Set<Objective> shownObjectives() {
 		Set<Objective> shown = new HashSet<>();
 
 		for (DisplaySlot slot : DisplaySlot.values()) {
-			Objective objective = scoreboard.getDisplayObjective(slot);
+			Objective objective = this.omen.server.getScoreboard().getDisplayObjective(slot);
 
-			if (objective == null || !shown.add(objective)) {
-				continue;
+			if (objective != null) {
+				shown.add(objective);
 			}
+		}
 
+		return shown;
+	}
+
+	private void sendScores(ServerPlayer viewer, ServerPlayer target, String name) {
+		ServerScoreboard scoreboard = this.omen.server.getScoreboard();
+
+		for (Objective objective : this.shownObjectives()) {
 			for (PlayerScoreEntry score : scoreboard.listPlayerScores(objective)) {
 				if (score.owner().equals(target.getScoreboardName())) {
-					this.send(viewer, new ClientboundSetScorePacket(score.owner(), objective.getName(), score.value(),
+					this.send(viewer, new ClientboundSetScorePacket(name, objective.getName(), score.value(),
 						Optional.ofNullable(score.display()), Optional.ofNullable(score.numberFormatOverride())));
 				}
 			}

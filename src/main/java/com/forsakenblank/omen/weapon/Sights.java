@@ -56,7 +56,7 @@ final class Sights {
 	}
 
 	private Optional<SightPayload.Held> held(ServerPlayer player, InteractionHand hand) {
-		return this.omen.items.entryOf(player.getItemInHand(hand)) instanceof SavedItem weapon && weapon.kind() instanceof WeaponKind kind && kind.isAllowed(this.omen, player, weapon)
+		return this.omen.items.entryOf(player.getItemInHand(hand)) instanceof SavedItem weapon && weapon.kind() instanceof WeaponKind kind && kind.isAimed() && kind.isAllowed(this.omen, player, weapon)
 			? Optional.of(new SightPayload.Held(kind.range(weapon), kind.size(weapon)))
 			: Optional.empty();
 	}

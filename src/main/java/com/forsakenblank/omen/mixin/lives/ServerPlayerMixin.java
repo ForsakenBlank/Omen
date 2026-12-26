@@ -21,6 +21,7 @@ abstract class ServerPlayerMixin {
 
 		if (omen != null && !BotService.isBot(player)) {
 			omen.lives.dying(player, source);
+			omen.army.dying(player);
 		}
 	}
 }

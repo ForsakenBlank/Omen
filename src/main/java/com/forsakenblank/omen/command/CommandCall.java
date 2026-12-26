@@ -16,6 +16,7 @@ import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
 
 /** One command that is being run, with who runs it and what they typed. */
@@ -34,7 +35,24 @@ record CommandCall(OmenServer omen, Actor actor, CommandContext<CommandSourceSta
 	}
 
 	NameAndId player(String argument) throws RefusedException {
-		return this.omen.players.find(this.text(argument));
+		String typed = this.text(argument);
+
+		if (this.omen.server.getPlayerList().getPlayerByName(typed) == null) {
+			ServerPlayer viewer = this.actor.player();
+
+			if (this.omen.identity.seesThrough(this.actor)) {
+				ServerPlayer shown = this.omen.identity.byOwnShownName(typed);
+
+				if (shown != null) {
+					return shown.nameAndId();
+				}
+			} else if (viewer != null && this.omen.identity.isMadeUp(viewer, typed)) {
+				// Otherwise it would be about whoever really has this name, who may never have been here.
+				throw new RefusedException(Text.tr("player.unknown", "There is no player called %s.", typed));
+			}
+		}
+
+		return this.omen.players.find(typed);
 	}
 
 	Role role(String argument) throws RefusedException {

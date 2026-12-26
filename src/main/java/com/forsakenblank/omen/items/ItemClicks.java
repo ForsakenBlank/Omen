@@ -75,6 +75,6 @@ public final class ItemClicks {
 
 	private static InteractionResult leftClick(Player player) {
 		OmenServer omen = player instanceof ServerPlayer ? OmenServer.ifOnThread() : null;
-		return omen != null && omen.items.leftClick((ServerPlayer) player) ? InteractionResult.FAIL : InteractionResult.PASS;
+		return omen != null && omen.items.leftClick((ServerPlayer) player, false) ? InteractionResult.FAIL : InteractionResult.PASS;
 	}
 }

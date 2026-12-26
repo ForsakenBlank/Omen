@@ -134,6 +134,14 @@ final class SpokenNames {
 		}
 
 		Persona persona = face.persona();
+		// Only people who see through everything have a note about someone. They get both names, because others only talk about the made up one.
+		String other = face.note() == null ? null : this.identity.otherName(player);
+
+		if (other != null) {
+			Component both = Component.empty().append(coloured(text, this.identity.colour(player, null))).append(Component.literal(" (" + other + ")").withStyle(ChatFormatting.GRAY));
+			return this.tagged(both, player, null);
+		}
+
 		return this.tagged(coloured(persona == null ? text : this.ofPersona(player, persona), this.identity.colour(player, persona)), player, persona);
 	}
 

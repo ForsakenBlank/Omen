@@ -136,14 +136,15 @@ public final class Weapons {
 		BlockPos block = strike.block();
 		this.log.record(new WeaponEntry(Instant.now(), this.omen.identity.person(shooter), weapon.id(), weapon.name(),
 			block.getX() + " " + block.getY() + " " + block.getZ() + ", " + strike.level().dimension().identifier().toShortString(),
-			(int) Math.round(shooter.getEyePosition().distanceTo(strike.target()))));
-		// Runs while a click of this player is worked on, so nobody hears someone who is hidden.
-		strike.level().playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), SoundEvents.CROSSBOW_SHOOT, shooter.getSoundSource(), 1, 0.6F);
+			weapon.kind() instanceof WeaponKind kind && !kind.isAimed() ? 0 : Math.max(1, (int) Math.round(shooter.getEyePosition().distanceTo(strike.target())))));
 	}
 
 	/** One use of a weapon in words. */
 	public static Component describe(WeaponEntry entry, boolean reveals) {
-		return Text.tr("weapon.used", "%s used %s, aimed %s blocks away", reveals ? entry.who().name() : entry.who().shown(), entry.name(), entry.distance());
+		String who = reveals ? entry.who().name() : entry.who().shown();
+		return entry.distance() == 0
+			? Text.tr("weapon.used_here", "%s used %s", who, entry.name())
+			: Text.tr("weapon.used", "%s used %s, aimed %s blocks away", who, entry.name(), entry.distance());
 	}
 
 	public void tick() {

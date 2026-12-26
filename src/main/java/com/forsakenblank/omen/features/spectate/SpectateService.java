@@ -110,7 +110,8 @@ public final class SpectateService {
 		}
 
 		if (!bot && !this.omen.identity.looksLikePlayer(viewer, target)) {
-			return unknown(target.getGameProfile().name());
+			// They can have been found by a name that is not their own.
+			return unknown(this.nameFor(viewer, target));
 		}
 
 		String name = this.nameFor(viewer, target);

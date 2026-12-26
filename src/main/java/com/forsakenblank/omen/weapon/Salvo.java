@@ -11,4 +11,16 @@ public interface Salvo {
 	 * @return true when everything was made
 	 */
 	boolean fire(Strike strike, int ticks);
+
+	/** Every tick of the delay, before anything is made. */
+	default void waits(Strike strike, int age) {
+	}
+
+	/**
+	 * The strike is over, whatever the reason. Everything of it that was still in the air is gone already.
+	 *
+	 * @param stopped if it was stopped before it was done, such as by a ceasefire
+	 */
+	default void ended(Strike strike, boolean stopped) {
+	}
 }

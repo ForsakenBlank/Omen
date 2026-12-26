@@ -263,6 +263,8 @@ public final class Strike {
 			if (this.rules.warns) {
 				this.warn();
 			}
+
+			this.salvo.waits(this, this.age);
 		} else if (this.launched >= 0 || this.launch()) {
 			this.emptied = this.emptied || this.salvo.fire(this, this.age - this.launched);
 		}
@@ -304,11 +306,13 @@ public final class Strike {
 
 	/** Takes away everything that is still in the air, and leaves what was collected of the blocks. */
 	void end() {
+		boolean stopped = !this.isOver();
 		// Removing one can never make another one go off.
 		List.copyOf(this.flying.keySet()).forEach(Entity::discard);
 		this.flying.clear();
 		this.emptied = true;
 		this.loot.spill(this.level, this.target());
+		this.salvo.ended(this, stopped);
 	}
 
 	private void keepActive() {

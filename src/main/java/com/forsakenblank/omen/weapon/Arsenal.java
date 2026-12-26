@@ -13,7 +13,9 @@ public final class Arsenal {
 		cannon("stab_shot", "Stab shot", StrikeShape.STAB),
 		cannon("line_shot", "Line shot", StrikeShape.LINE),
 		cannon("scatter_shot", "Scatter shot", StrikeShape.SCATTER),
-		new ItemStore.Ready("wither_skull_cannon", "Wither skull cannon", ItemKinds.SKULLS, values -> { }));
+		new ItemStore.Ready("wither_skull_cannon", "Wither skull cannon", ItemKinds.SKULLS, values -> { }),
+		new ItemStore.Ready("null_horn", "Null horn", ItemKinds.NULL_HORN, values -> { }),
+		new ItemStore.Ready("null_rod", "Null rod", ItemKinds.NULL_ROD, values -> { }));
 
 	private Arsenal() {
 	}

@@ -22,8 +22,9 @@ import org.jspecify.annotations.Nullable;
  * @param left     the uses that are left, or {@link #NO_LIMIT}
  * @param of       the uses that the entry had when this was written
  * @param revision the revision of the entry when this was written
+ * @param made     when it was made, in milliseconds since 1970. 0 for items from before this was written down
  */
-public record ItemTag(String kind, String key, UUID id, int left, int of, int revision) {
+public record ItemTag(String kind, String key, UUID id, int left, int of, int revision, long made) {
 	public static final int NO_LIMIT = -1;
 	/** The revision of an item whose entry was deleted. */
 	static final int DEAD = -1;
@@ -33,7 +34,7 @@ public record ItemTag(String kind, String key, UUID id, int left, int of, int re
 	public static @Nullable ItemTag of(ItemStack stack) {
 		CompoundTag tag = find(stack);
 		return tag == null ? null : new ItemTag(tag.getStringOr("kind", ""), tag.getStringOr("key", ""), tag.read("id", UUIDUtil.CODEC).orElse(Util.NIL_UUID),
-			tag.getIntOr("left", 0), tag.getIntOr("of", 0), tag.getIntOr("revision", DEAD));
+			tag.getIntOr("left", 0), tag.getIntOr("of", 0), tag.getIntOr("revision", DEAD), tag.getLongOr("made", 0));
 	}
 
 	/** Quick, and works on the player's own game too. */
@@ -55,12 +56,13 @@ public record ItemTag(String kind, String key, UUID id, int left, int of, int re
 		tag.putInt("left", this.left);
 		tag.putInt("of", this.of);
 		tag.putInt("revision", this.revision);
+		tag.putLong("made", this.made);
 		CustomData.update(DataComponents.CUSTOM_DATA, stack, all -> all.put(TAG, tag));
 	}
 
 	/** A new item. */
 	static ItemTag fresh(ItemEntry entry) {
-		return new ItemTag(entry.kind().id(), entry.key(), UUID.randomUUID(), entry.uses() == 0 ? NO_LIMIT : entry.uses(), entry.uses(), entry.revision());
+		return new ItemTag(entry.kind().id(), entry.key(), UUID.randomUUID(), entry.uses() == 0 ? NO_LIMIT : entry.uses(), entry.uses(), entry.revision(), System.currentTimeMillis());
 	}
 
 	/** The same item after its entry changed. What was used already stays used, but nothing breaks because of a change. */
@@ -70,15 +72,20 @@ public record ItemTag(String kind, String key, UUID id, int left, int of, int re
 			: this.left == 0 ? 0
 			: this.left == NO_LIMIT ? uses
 			: Math.clamp((long) this.left + uses - this.of, 1, uses);
-		return new ItemTag(this.kind, this.key, this.id, now, uses, entry.revision());
+		return new ItemTag(this.kind, this.key, this.id, now, uses, entry.revision(), this.made);
 	}
 
+	/** Gets an ID of its own, because it can be a copy of one that still works. */
 	ItemTag dead() {
-		return new ItemTag(this.kind, this.key, this.id, this.left, this.of, DEAD);
+		return new ItemTag(this.kind, this.key, UUID.randomUUID(), this.left, this.of, DEAD, this.made);
+	}
+
+	public boolean isDead() {
+		return this.revision == DEAD;
 	}
 
 	ItemTag withLeft(int left) {
-		return new ItemTag(this.kind, this.key, this.id, left, this.of, this.revision);
+		return new ItemTag(this.kind, this.key, this.id, left, this.of, this.revision, this.made);
 	}
 
 	boolean isFor(ItemEntry entry) {

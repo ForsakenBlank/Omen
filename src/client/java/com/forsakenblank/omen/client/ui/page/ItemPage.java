@@ -136,6 +136,11 @@ final class ItemPage extends ViewPage<View.Items> {
 		all.add(new Label(Text.tr("ui.items.note", "Changes also count for items that already exist, as soon as someone has them or looks at them.")).colour(Theme.textMuted()));
 
 		for (SettingGroup group : kind.page().groups()) {
+			// Such as for an item that has nothing to set about what it does.
+			if (group.settings().stream().noneMatch(this.shown::contains)) {
+				continue;
+			}
+
 			all.add(new Heading(group.name()));
 
 			for (Setting<?> setting : group.settings()) {

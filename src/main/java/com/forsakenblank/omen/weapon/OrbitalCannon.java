@@ -2,6 +2,7 @@ package com.forsakenblank.omen.weapon;
 
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.items.ItemUse;
 import com.forsakenblank.omen.items.SavedItem;
 import com.forsakenblank.omen.setting.BooleanType;
 import com.forsakenblank.omen.setting.ChoiceType;
@@ -17,7 +18,6 @@ import java.util.concurrent.TimeUnit;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
@@ -152,11 +152,11 @@ public final class OrbitalCannon extends WeaponKind {
 	}
 
 	@Override
-	protected Salvo load(SavedItem weapon, Aim aim, Zone zone, ServerPlayer shooter) {
+	protected Salvo load(SavedItem weapon, Aim aim, Zone zone, ItemUse use) {
 		StrikeShape shape = weapon.get(this.shape);
 		int amount = weapon.get(this.amount);
 		int gap = weapon.get(this.gap);
-		RandomSource random = shooter.getRandom();
+		RandomSource random = use.player().getRandom();
 		List<TntSalvo.Round> rounds = switch (shape) {
 			case NUKE -> nuke(aim.place(), amount, weapon.get(this.rings), weapon.get(this.size), gap, random);
 			case STAB -> stab(aim.block(), amount, weapon.get(this.width), gap);

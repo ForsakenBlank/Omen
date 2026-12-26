@@ -2,12 +2,20 @@ package com.forsakenblank.omen.command;
 
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.event.Audience;
+import com.forsakenblank.omen.items.OmenItems;
 import com.forsakenblank.omen.null_army.NullArmy;
+import com.forsakenblank.omen.null_army.NullArrival;
 import com.forsakenblank.omen.null_army.NullGear;
 import com.forsakenblank.omen.null_army.NullMember;
+import com.forsakenblank.omen.null_army.NullOrder;
+import com.forsakenblank.omen.null_army.NullRaid;
 import com.forsakenblank.omen.null_army.NullRank;
 import com.forsakenblank.omen.null_army.NullSettings;
+import com.forsakenblank.omen.null_army.NullShape;
 import com.forsakenblank.omen.permission.AdminTool;
+import com.forsakenblank.omen.setting.ChoiceType;
+import com.forsakenblank.omen.setting.DurationType;
 import com.forsakenblank.omen.setting.EnchantmentLevelType;
 
 import java.util.List;
@@ -49,6 +57,16 @@ final class NullCommands {
 	private static final String ALL = "all";
 	private static final String ME = "me";
 	private static final String NOBODY = "nobody";
+	private static final String SHAPE = "shape";
+	private static final String WHO = "who";
+	private static final String WAVES = "waves";
+	private static final String TIME = "time";
+	private static final String ARRIVAL = "arrival";
+	/** Where whoever types it stands. */
+	private static final String HERE = "here";
+	private static final int MOST_WAVES = 50;
+	private static final ChoiceType<NullShape> SHAPES = new ChoiceType<>(NullShape.class);
+	private static final ChoiceType<NullArrival> ARRIVALS = new ChoiceType<>(NullArrival.class);
 
 	private NullCommands() {
 	}
@@ -73,6 +91,9 @@ final class NullCommands {
 					.then(leader().executes(CommandTools.admin(call -> spawn(call, call.number(COMMANDERS), leader(call))))))))
 			.then(Commands.literal("remove")
 				.then(CommandTools.word(NAME, call -> Stream.concat(Stream.of(ALL), call.omen().army.members().stream().map(NullMember::name))).executes(CommandTools.admin(NullCommands::remove))))
+			.then(orders())
+			.then(Commands.literal("totem").then(CommandTools.player(PLAYER).executes(CommandTools.admin(NullCommands::giveTotem))))
+			.then(raid())
 			.then(gear);
 	}
 
@@ -101,11 +122,21 @@ final class NullCommands {
 		}
 
 		call.reply(Text.title(Text.tr("null.list", "Null members (%s of %s)", army.members().size(), most)));
+		ServerPlayer carrier = army.totem.carrier();
+
+		if (carrier != null && call.omen().identity.mayKnow(call.actor().player(), carrier)) {
+			call.reply(Text.tr("null.totem.carrier", "%s carries the Totem of Null.", carrier.getGameProfile().name()));
+		}
+
+		if (army.raid() != null) {
+			call.reply(army.raid().describe());
+		}
+
 		army.members().forEach(member -> call.reply(Text.tr("null.entry", "%s: %s, %s, led by %s", Text.value(member.name()), member.rank().displayName(), member.doing(), leaderName(call, member))));
 	}
 
 	private static Component leaderName(CommandCall call, NullMember member) {
-		UUID leader = call.omen().army.leaderIdOf(member);
+		UUID leader = call.omen().army.shownLeader(call.actor().player(), member);
 		return leader == null ? Text.tr("null.no_leader", "nobody") : Text.plain(call.omen().players.name(leader));
 	}
 
@@ -147,6 +178,81 @@ final class NullCommands {
 		NullMember member = call.omen().army.require(call.text(NAME));
 		call.omen().army.remove(call.actor(), member);
 		call.reply(Text.tr("null.removed", "Sent away %s.", Text.value(member.name())));
+	}
+
+	// Orders
+
+	/** Orders for every null member there is, whoever leads them. */
+	private static LiteralArgumentBuilder<CommandSourceStack> orders() {
+		LiteralArgumentBuilder<CommandSourceStack> result = Commands.literal("order");
+
+		for (NullOrder order : NullOrder.values()) {
+			LiteralArgumentBuilder<CommandSourceStack> one = Commands.literal(order.id());
+			result.then(switch (order) {
+				case ATTACK -> one.then(CommandTools.player(PLAYER).executes(CommandTools.admin(call -> order(call, order, null, CommandTools.online(call, PLAYER)))));
+				case FORMATION -> one.executes(CommandTools.admin(call -> order(call, order, null, null)))
+					.then(CommandTools.word(SHAPE, call -> SHAPES.choices.stream().map(NullShape::id)).executes(CommandTools.admin(call -> order(call, order, SHAPES.parse(call.text(SHAPE)), null))));
+				default -> one.executes(CommandTools.admin(call -> order(call, order, null, null)));
+			});
+		}
+
+		return result;
+	}
+
+	private static void order(CommandCall call, NullOrder order, @Nullable NullShape shape, @Nullable ServerPlayer target) throws RefusedException {
+		int count = call.omen().army.orders.giveAll(call.actor(), order, shape, target);
+		call.reply(order == NullOrder.AWAY ? Text.tr("null.removed_all", "Sent away %s null members.", count)
+			: Text.tr("null.ordered_all", "%s null members got the order: %s", count, order.displayName()));
+	}
+
+	// The totem
+
+	private static void giveTotem(CommandCall call) throws RefusedException {
+		ServerPlayer player = CommandTools.online(call, PLAYER);
+		call.omen().items.give(player, call.omen().items.saved.requireReady(call.actor(), OmenItems.TOTEM), 1);
+		call.omen().audit.record(call.actor(), "null totem", player.getGameProfile().name(), "", "");
+		call.reply(Text.tr("null.totem.given", "%s has the newest Totem of Null now. All older ones are dead.", player.getGameProfile().name()));
+	}
+
+	// Raids
+
+	private static LiteralArgumentBuilder<CommandSourceStack> raid() {
+		return Commands.literal("raid")
+			.executes(CommandTools.run(call -> call.reply(call.omen().army.raid() == null ? Text.tr("null.raid.none", "There is no raid right now.") : call.omen().army.raid().describe())))
+			.then(Commands.literal("stop").executes(CommandTools.admin(call -> {
+				call.omen().army.stopRaid(call.actor());
+				call.reply(Text.tr("null.raid.stopped_reply", "Stopped the raid."));
+			})))
+			.then(Commands.literal("start").then(CommandTools.word(WHO, call -> Stream.concat(Stream.of(HERE), Stream.concat(Audience.groups(call.omen()).map(Audience::text), CommandTools.onlineNames(call))))
+				.executes(CommandTools.admin(call -> startRaid(call, 0)))
+				.then(Commands.argument(WAVES, IntegerArgumentType.integer(1, MOST_WAVES)).executes(CommandTools.admin(call -> startRaid(call, 1)))
+					.then(count(SOLDIERS).executes(CommandTools.admin(call -> startRaid(call, 2)))
+						.then(count(COMMANDERS).executes(CommandTools.admin(call -> startRaid(call, 3)))
+							.then(CommandTools.word(TIME, call -> Stream.of("0s", "20s", "1m")).executes(CommandTools.admin(call -> startRaid(call, 4)))
+								.then(CommandTools.word(ARRIVAL, call -> ARRIVALS.choices.stream().map(NullArrival::id)).executes(CommandTools.admin(call -> startRaid(call, 5))))))))));
+	}
+
+	/** @param given how many of the numbers after the target were typed. The others come from the settings */
+	private static void startRaid(CommandCall call, int given) throws RefusedException {
+		NullRaid.Plan normal = NullRaid.Plan.normal(call.omen());
+		NullRaid.Plan plan = new NullRaid.Plan(
+			given > 0 ? call.number(WAVES) : normal.waves(),
+			given > 1 ? call.number(SOLDIERS) : normal.soldiers(),
+			given > 2 ? call.number(COMMANDERS) : normal.commanders(),
+			given > 3 ? ((DurationType) NullSettings.RAID_PAUSE.type()).parse(call.text(TIME)) : normal.pause(),
+			given > 4 ? ARRIVALS.parse(call.text(ARRIVAL)) : normal.arrival());
+		CommandSourceStack source = call.context().getSource();
+		boolean here = call.id(WHO).equals(HERE);
+		NullRaid.Goal goal = here ? new NullRaid.Goal(null, new NullRaid.Place(source.getLevel(), source.getPosition())) : new NullRaid.Goal(Audience.parse(call.omen(), call.text(WHO)), null);
+
+		if (goal.group() != null && goal.group().players(call.omen()).stream().noneMatch(player -> call.omen().identity.mayKnow(call.actor().player(), player))) {
+			// The same as when nobody is here, because this must not tell that someone is hidden.
+			throw new RefusedException(Text.tr("items.nobody", "Nobody of them is online."));
+		}
+
+		call.omen().army.startRaid(call.actor(), goal, plan);
+		call.reply(Text.tr("null.raid.start_reply", "The raid has started: %s waves with %s soldiers and %s commanders each. Stop it with %s.", plan.waves(), plan.soldiers(), plan.commanders(), Text.value("/omen null raid stop")));
+		call.reply(Text.muted(Text.tr("null.raid.creative", "Players in creative mode are never attacked.")));
 	}
 
 	// Gear

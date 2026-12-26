@@ -54,11 +54,6 @@ final class StrikeTnt extends PrimedTnt implements Explosive {
 	}
 
 	@Override
-	public Strike strike() {
-		return this.strike;
-	}
-
-	@Override
 	public boolean shouldBeSaved() {
 		return false;
 	}

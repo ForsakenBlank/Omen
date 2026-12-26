@@ -1,13 +1,16 @@
 package com.forsakenblank.omen.combat;
 
+import com.forsakenblank.omen.bot.BotService;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.features.Features;
+import com.forsakenblank.omen.items.ItemRules;
 
 import java.util.function.Consumer;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 import org.jspecify.annotations.Nullable;
 
@@ -29,6 +32,10 @@ public final class Combat {
 
 	/** Comes after everything that can make a hit not count at all. */
 	public static float raise(LivingEntity victim, DamageSource source, float damage) {
+		if (victim instanceof ServerPlayer player && damage > 0 && source.getEntity() instanceof LivingEntity other && other != player) {
+			withOmen(omen -> omen.army.hurt(player, other));
+		}
+
 		ServerPlayer attacker = attacker(victim, source);
 
 		if (attacker == null || damage <= 0) {
@@ -58,6 +65,20 @@ public final class Combat {
 
 		if (victim instanceof ServerPlayer player && damage > 0) {
 			withOmen(omen -> omen.homes.hurt(player));
+		}
+	}
+
+	/** Someone has no health left, and Minecraft looks for a totem in their hands. One without power must not save them. */
+	public static void beforeTotem(LivingEntity victim) {
+		if (victim instanceof ServerPlayer player && !BotService.isBot(player) && (ItemRules.isOmenItem(player.getMainHandItem()) || ItemRules.isOmenItem(player.getOffhandItem()))) {
+			withOmen(omen -> omen.items.ended(player));
+		}
+	}
+
+	/** A totem saves someone, and is used up right after this. */
+	public static void popped(LivingEntity victim, ItemStack totem) {
+		if (victim instanceof ServerPlayer player && !BotService.isBot(player)) {
+			withOmen(omen -> omen.army.totem.popped(player, totem));
 		}
 	}
 

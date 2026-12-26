@@ -166,6 +166,24 @@ public final class ItemStore implements Savable {
 		this.changed(actor, "item rename", item.id(), before, clean);
 	}
 
+	/** Something ready made. When all of its kind were deleted, there is a new one. */
+	public SavedItem requireReady(Actor actor, Ready one) throws RefusedException {
+		for (SavedItem item : this.items.values()) {
+			if (item.kind() == one.kind()) {
+				return item;
+			}
+		}
+
+		return this.create(actor, one.kind(), one.name(), one.fill());
+	}
+
+	/** Something outside of the items changed what this kind of item is like. */
+	public void kindChanged(SavedKind kind) {
+		this.items.values().stream().filter(item -> item.kind() == kind).forEach(SavedItem::changed);
+		this.omen.saves.changed(this);
+		this.omen.items.entriesChanged();
+	}
+
 	/** Null goes back to the default. */
 	public <T> void set(Actor actor, SavedItem item, Setting<T> setting, @Nullable T value) throws RefusedException {
 		this.omen.permissions.require(actor, this.tool);

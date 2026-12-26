@@ -3,12 +3,22 @@ package com.forsakenblank.omen.data;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.mixin.bot.UserNameCacheAccessor;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
+
+import com.google.gson.JsonParser;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
@@ -17,9 +27,46 @@ import net.minecraft.server.players.NameAndId;
 public final class PlayerStore {
 	private final OmenServer omen;
 	private final Map<UUID, PlayerData> loaded = new HashMap<>();
+	/** The names of everyone who ever played here with Omen, in lower case. Empty until the files were read. */
+	private volatile Set<String> everyone = Set.of();
 
 	public PlayerStore(OmenServer omen) {
 		this.omen = omen;
+		Path folder = omen.folder.resolve("players");
+		omen.io.run("read the names of all players", () -> this.everyone = readNames(folder));
+	}
+
+	/** Minecraft forgets who played here after a month, so the files are asked too. */
+	private static Set<String> readNames(Path folder) throws IOException {
+		if (!Files.isDirectory(folder)) {
+			return Set.of();
+		}
+
+		Set<String> names = new HashSet<>();
+
+		try (Stream<Path> files = Files.list(folder)) {
+			for (Path file : files.filter(path -> path.toString().endsWith(".json")).toList()) {
+				try {
+					names.add(JsonParser.parseString(Files.readString(file)).getAsJsonObject().get("name").getAsString().toLowerCase(Locale.ROOT));
+				} catch (IOException | RuntimeException e) {
+					// It is reported when that player is really needed.
+				}
+			}
+		}
+
+		return names;
+	}
+
+	/** If a player with this name is or was here since Omen is on this server. */
+	public boolean hasPlayed(String name) {
+		return !name.isEmpty() && (this.everyone.contains(name.toLowerCase(Locale.ROOT)) || this.omen.server.getPlayerList().getPlayerByName(name) != null
+			|| this.loaded.values().stream().anyMatch(player -> player.name.equalsIgnoreCase(name)));
+	}
+
+	/** The same, and everyone else who Minecraft knows here. Those can also be accounts that somebody only looked up. Never asks Mojang, because that takes too long. */
+	public boolean isKnownName(String name) {
+		String key = name.toLowerCase(Locale.ROOT);
+		return this.hasPlayed(name) || !key.isEmpty() && (this.omen.server.services().nameToIdCache() instanceof UserNameCacheAccessor cache && cache.omen$names().containsKey(key));
 	}
 
 	public PlayerData get(UUID id) {

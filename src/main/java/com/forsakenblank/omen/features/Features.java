@@ -21,6 +21,9 @@ import com.forsakenblank.omen.features.homes.Homes;
 import com.forsakenblank.omen.features.inventoryview.InventoryView;
 import com.forsakenblank.omen.features.lifesteal.Lifesteal;
 import com.forsakenblank.omen.features.magnet.ItemMagnet;
+import com.forsakenblank.omen.features.nickname.Nickname;
+import com.forsakenblank.omen.features.nickname.OwnSkin;
+import com.forsakenblank.omen.features.nulldisguise.NullDisguise;
 import com.forsakenblank.omen.features.replay.DeathReplay;
 import com.forsakenblank.omen.features.scavenger.Scavenger;
 import com.forsakenblank.omen.features.secondwind.SecondWind;
@@ -34,6 +37,7 @@ import com.forsakenblank.omen.features.voidchest.VoidChest;
 import com.forsakenblank.omen.features.wallclimb.WallClimb;
 import com.forsakenblank.omen.features.waterwalker.WaterWalker;
 import com.forsakenblank.omen.features.xsense.XSense;
+import com.forsakenblank.omen.null_army.NullOrdersTool;
 
 import java.util.List;
 
@@ -41,6 +45,7 @@ import java.util.List;
 public final class Features {
 	public static final Cloak CLOAK = FeatureRegistry.register(new Cloak());
 	public static final DisguiseAbility DISGUISE = FeatureRegistry.register(new DisguiseAbility());
+	public static final NullDisguise NULL_DISGUISE = FeatureRegistry.register(new NullDisguise());
 	public static final SilentStep SILENT_STEP = FeatureRegistry.register(new SilentStep());
 	public static final Blink BLINK = FeatureRegistry.register(new Blink());
 	public static final Swap SWAP = FeatureRegistry.register(new Swap());
@@ -74,6 +79,9 @@ public final class Features {
 	public static final InventoryView INVENTORY_VIEW = FeatureRegistry.register(new InventoryView());
 	public static final Spectate SPECTATE = FeatureRegistry.register(new Spectate());
 	public static final DeathReplay DEATH_REPLAY = FeatureRegistry.register(new DeathReplay());
+	public static final Nickname NICKNAME = FeatureRegistry.register(new Nickname());
+	public static final OwnSkin SKIN = FeatureRegistry.register(new OwnSkin());
+	public static final NullOrdersTool NULL_ORDERS = FeatureRegistry.register(new NullOrdersTool());
 	public static final TeamChatTool TEAM_CHAT = FeatureRegistry.register(new TeamChatTool());
 	public static final TeamChestTool TEAM_CHEST = FeatureRegistry.register(new TeamChestTool());
 	public static final PollsTool POLLS = FeatureRegistry.register(new PollsTool());
@@ -88,6 +96,7 @@ public final class Features {
 	public static void register() {
 		CLOAK.registerRules();
 		DISGUISE.registerRules();
+		NULL_DISGUISE.registerRules();
 		FREEZE_TOUCH.registerRules();
 		SCAVENGER.registerRules();
 		DECOY.registerRules();

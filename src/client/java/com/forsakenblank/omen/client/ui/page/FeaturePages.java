@@ -16,7 +16,8 @@ public final class FeaturePages {
 		Features.HOMES, HomesPage::new,
 		Features.SPECTATE, SpectatePage::new,
 		Features.DEATH_REPLAY, ReplaysPage::new,
-		Features.POLLS, PollsPage::new);
+		Features.POLLS, PollsPage::new,
+		Features.NULL_ORDERS, NullOrdersPage::new);
 
 	private FeaturePages() {
 	}

@@ -59,6 +59,10 @@ public final class PlayerData implements Savable {
 	public @Nullable Mute mute;
 	/** The reasons of warnings they got while they were not here. */
 	public final List<String> warnings = new ArrayList<>();
+	/** The name they picked for themselves, or empty for their own. */
+	public String nickname = "";
+	/** The account whose skin they picked, or empty for their own. */
+	public String skin = "";
 	private final JsonFile file;
 
 	PlayerData(UUID id, JsonFile file, Problems problems) {
@@ -120,6 +124,10 @@ public final class PlayerData implements Savable {
 				json.getAsJsonArray("warnings").forEach(warning -> this.warnings.add(warning.getAsString()));
 			}
 
+			// Not in files from before 1.1.0.
+			this.nickname = json.has("nickname") ? json.get("nickname").getAsString() : "";
+			this.skin = json.has("skin") ? json.get("skin").getAsString() : "";
+
 			json.getAsJsonObject("restore").entrySet().forEach(entry -> this.restore.put(entry.getKey(), SavedAbility.read(entry.getValue().getAsJsonObject())));
 		} catch (RuntimeException e) {
 			this.grants.clear();
@@ -138,6 +146,8 @@ public final class PlayerData implements Savable {
 			this.away = null;
 			this.mute = null;
 			this.warnings.clear();
+			this.nickname = "";
+			this.skin = "";
 			file.keepBroken();
 		}
 	}
@@ -199,6 +209,14 @@ public final class PlayerData implements Savable {
 			JsonArray warningJson = new JsonArray();
 			this.warnings.forEach(warningJson::add);
 			json.add("warnings", warningJson);
+		}
+
+		if (!this.nickname.isEmpty()) {
+			json.addProperty("nickname", this.nickname);
+		}
+
+		if (!this.skin.isEmpty()) {
+			json.addProperty("skin", this.skin);
 		}
 
 		json.addProperty("maxHealth", this.maxHealth);

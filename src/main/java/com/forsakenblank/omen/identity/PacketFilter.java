@@ -35,6 +35,7 @@ import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.network.protocol.game.ClientboundResetScorePacket;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
@@ -124,6 +125,7 @@ final class PacketFilter {
 			case ClientboundPlayerInfoRemovePacket info -> this.infoRemoved(viewer, info);
 			case ClientboundSetPlayerTeamPacket team -> this.identity.teams.filter(viewer, team);
 			case ClientboundSetScorePacket score -> this.score(viewer, score);
+			case ClientboundResetScorePacket score -> this.scoreGone(viewer, score);
 			case ClientboundCommandSuggestionsPacket suggestions -> this.suggestions(viewer, suggestions);
 			case ClientboundSystemChatPacket chat -> this.identity.names.givesAway(viewer, chat.content()) ? List.of()
 				: this.text(viewer, chat.content(), text -> new ClientboundSystemChatPacket(text, chat.overlay()));
@@ -476,10 +478,24 @@ final class PacketFilter {
 		return ids.isEmpty() ? List.of() : List.of(new ClientboundPlayerInfoRemovePacket(ids));
 	}
 
-	/** Scores that change tell that someone is here. They are sent again when the player comes back. */
+	/** Scores that change tell that someone is here. They are sent again when the player comes back. Others get them under the name that they are shown with. */
 	private @Nullable List<Packet<?>> score(ServerPlayer viewer, ClientboundSetScorePacket score) {
 		ServerPlayer owner = this.identity.online(score.owner());
-		return owner != null && this.identity.face(viewer, owner).hidden() ? List.of() : null;
+
+		if (owner == null || owner == viewer) {
+			return null;
+		}
+
+		Face face = this.identity.face(viewer, owner);
+		return face.hidden() ? List.of()
+			: face.persona() == null ? null
+			: List.of(new ClientboundSetScorePacket(face.persona().name(), score.objectiveName(), score.score(), score.display(), score.numberFormat()));
+	}
+
+	private @Nullable List<Packet<?>> scoreGone(ServerPlayer viewer, ClientboundResetScorePacket score) {
+		ServerPlayer owner = this.identity.online(score.owner());
+		Persona persona = owner == null || owner == viewer ? null : this.identity.face(viewer, owner).persona();
+		return persona == null ? null : List.of(new ClientboundResetScorePacket(persona.name(), score.objectiveName()));
 	}
 
 	private @Nullable List<Packet<?>> suggestions(ServerPlayer viewer, ClientboundCommandSuggestionsPacket packet) {

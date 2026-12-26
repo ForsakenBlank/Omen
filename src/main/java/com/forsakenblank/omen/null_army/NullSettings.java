@@ -2,6 +2,7 @@ package com.forsakenblank.omen.null_army;
 
 import com.forsakenblank.omen.bot.brain.SkillLevel;
 import com.forsakenblank.omen.identity.PlayerNameType;
+import com.forsakenblank.omen.items.ItemKinds;
 import com.forsakenblank.omen.setting.BooleanType;
 import com.forsakenblank.omen.setting.ChoiceType;
 import com.forsakenblank.omen.setting.DurationType;
@@ -13,7 +14,7 @@ import com.forsakenblank.omen.setting.WholeType;
 
 import java.util.concurrent.TimeUnit;
 
-/** NUL-01 to NUL-04: everything about null members apart from what they wear, which is in {@link NullGear}. */
+/** NUL-01 to NUL-10: everything about null members apart from what they wear, which is in {@link NullGear}. */
 public final class NullSettings {
 	/** More than this cannot be set. */
 	public static final int MOST = 200;
@@ -75,6 +76,102 @@ public final class NullSettings {
 		Setting.of("stasis_uses", new WholeType(1, 100), 1)
 			.name("Stasis uses")
 			.describe("How often one commander can do this until it is called again.")
+			.gameWide());
+
+	private static final SettingGroup ORDERS = PAGE.group("null_orders", "Orders");
+	private static final SettingGroup DEATH = PAGE.group("null_death", "Dying and leaving");
+	private static final SettingGroup TOTEM = PAGE.group("null_totem", "Totem of Null");
+	private static final SettingGroup RAID = PAGE.group("null_raid", "Raids");
+
+	public static final Setting<Integer> EVERYONE_RANGE = ORDERS.add(
+		Setting.of("everyone_range", new WholeType(4, 48), 32)
+			.name("Range of Attack everyone near")
+			.describe("How many blocks around their leader null members look for players and hostile mobs with this order. The order itself needs a permission of its own.")
+			.gameWide());
+
+	public static final Setting<Boolean> KICKED = DEATH.add(
+		Setting.of("kicked", BooleanType.INSTANCE, true)
+			.name("Kicked when they die")
+			.describe("On: whoever dies leaves the game and does not come back. Off: they come back next to their leader, until their time is over or they are sent away. In a raid they never come back.")
+			.gameWide());
+
+	public static final Setting<Long> RESPAWN_TIME = DEATH.add(
+		Setting.of("respawn_time", new DurationType(TimeUnit.SECONDS.toMillis(1), TimeUnit.MINUTES.toMillis(10)), TimeUnit.SECONDS.toMillis(10))
+			.name("Time until they come back")
+			.describe("How long it takes after they died. Only counts when they are not kicked.")
+			.gameWide());
+
+	public static final Setting<Boolean> DEATH_MESSAGES = DEATH.add(
+		Setting.of("death_messages", BooleanType.INSTANCE, true)
+			.name("Death messages")
+			.describe("Null members die with a message like players do.")
+			.gameWide());
+
+	public static final Setting<Long> LEADER_GONE = DEATH.add(
+		Setting.of("leader_gone", new DurationType(TimeUnit.SECONDS.toMillis(1), TimeUnit.HOURS.toMillis(1)), TimeUnit.SECONDS.toMillis(30))
+			.name("Leave without their leader")
+			.describe("How long after their leader left the game they leave too, unless someone else has the Totem of Null.")
+			.gameWide());
+
+	public static final Setting<Long> TOTEM_DELAY = TOTEM.add(
+		Setting.of("totem_delay", new DurationType(0, TimeUnit.MINUTES.toMillis(1)), TimeUnit.SECONDS.toMillis(3))
+			.name("Time until they die")
+			.describe("When the Totem of Null pops, or its carrier dies with it, every null member stands still for this long, and then all of them die at once.")
+			.gameWide());
+
+	public static final Setting<Boolean> TOTEM_LEADS = TOTEM.add(
+		Setting.of("totem_leads", BooleanType.INSTANCE, true)
+			.name("Leads every null member")
+			.describe("Whoever carries the Totem of Null leads all of them, whoever called them. Off: they always obey whoever called them.")
+			.gameWide());
+
+	public static final Setting<Boolean> CALL_NEEDS_TOTEM = TOTEM.add(
+		Setting.of("call_needs_totem", BooleanType.INSTANCE, false)
+			.name("Calling needs the totem")
+			.describe("Null horns and rods only work for whoever carries the Totem of Null.")
+			.gameWide());
+
+	public static final Setting<Boolean> TOTEM_SAVES = TOTEM.add(
+		Setting.of("totem_saves", BooleanType.INSTANCE, true)
+			.name("Saves its carrier")
+			.describe("It pops like a normal totem when it is in a hand, and saves its carrier once. Off: it never pops, and only goes when its carrier dies.")
+			.gameWide()
+			.onChange(omen -> omen.items.saved.kindChanged(ItemKinds.TOTEM_OF_NULL)));
+
+	public static final Setting<Integer> RAID_WAVES = RAID.add(
+		Setting.of("raid_waves", new WholeType(1, 50), 3)
+			.name("Waves")
+			.describe("How many waves a raid has, when nobody says something else at the start.")
+			.gameWide());
+
+	public static final Setting<Integer> RAID_SOLDIERS = RAID.add(
+		Setting.of("raid_soldiers", new WholeType(0, MOST), 10)
+			.name("Soldiers in each wave")
+			.describe("Only as many come as there is room for under the most at once.")
+			.gameWide());
+
+	public static final Setting<Integer> RAID_COMMANDERS = RAID.add(
+		Setting.of("raid_commanders", new WholeType(0, MOST), 1)
+			.name("Commanders in each wave")
+			.describe("How many commanders come with every wave.")
+			.gameWide());
+
+	public static final Setting<Long> RAID_PAUSE = RAID.add(
+		Setting.of("raid_pause", new DurationType(0, TimeUnit.HOURS.toMillis(1)), TimeUnit.SECONDS.toMillis(20))
+			.name("Time between waves")
+			.describe("How long it takes after a wave is beaten until the next one comes.")
+			.gameWide());
+
+	public static final Setting<NullArrival> RAID_ARRIVAL = RAID.add(
+		Setting.of("raid_arrival", new ChoiceType<>(NullArrival.class), NullArrival.SMOKE)
+			.name("How they come")
+			.describe("Out of dark smoke around their target, or with ender pearls from the sky. Under a roof it is always smoke.")
+			.gameWide());
+
+	public static final Setting<Boolean> RAID_TOTEM = RAID.add(
+		Setting.of("raid_totem", BooleanType.INSTANCE, false)
+			.name("Totem of Null takes over raids")
+			.describe("Off: nobody leads the null members of a raid, and the Totem of Null does nothing to them. On: whoever carries it takes them over.")
 			.gameWide());
 
 	/** The settings that both ranks have. */

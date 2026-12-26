@@ -61,6 +61,13 @@ abstract class ServerGamePacketListenerImplMixin {
 		return target;
 	}
 
+	/** Whoever reads a book sees who signed it. That is the name that others know them by. */
+	@ModifyExpressionValue(method = "signBook", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;getPlainTextName()Ljava/lang/String;"))
+	private String omen$shownAuthor(String name) {
+		IdentityService identity = IdentityService.get();
+		return identity == null ? name : identity.shownProfile(this.player).name();
+	}
+
 	@WrapOperation(method = "tickPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;doTick()V"))
 	private void omen$tickQuietly(ServerPlayer player, Operation<Void> original) {
 		ServerPlayer before = Quiet.enter(player);

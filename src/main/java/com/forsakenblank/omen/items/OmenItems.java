@@ -45,6 +45,8 @@ import org.jspecify.annotations.Nullable;
  * from, and runs them when someone clicks. What a kind of item does is in its {@link ItemKind}.
  */
 public final class OmenItems {
+	/** The one item that every world starts with. */
+	public static final ItemStore.Ready TOTEM = new ItemStore.Ready("totem_of_null", "Totem of Null", ItemKinds.TOTEM_OF_NULL, ItemKinds.TOTEM_OF_NULL::fill);
 	private static final int TICKS_PER_SECOND = 20;
 	private static final int MILLISECONDS_PER_TICK = 50;
 	/** A button that is held down clicks every 4 ticks. */
@@ -81,7 +83,7 @@ public final class OmenItems {
 
 	public OmenItems(OmenServer omen) {
 		this.omen = omen;
-		this.saved = new ItemStore(omen, "items.json", AdminTool.ITEMS);
+		this.saved = new ItemStore(omen, "items.json", AdminTool.ITEMS, List.of(TOTEM));
 		omen.scheduler.every(TICKS_PER_SECOND, () -> List.copyOf(omen.server.getPlayerList().getPlayers()).forEach(this::check));
 	}
 
@@ -129,12 +131,12 @@ public final class OmenItems {
 
 	/** A new item. */
 	public ItemStack create(ItemEntry entry) {
-		return build(entry.kind(), entry.look(), entry.cooldown(), ItemTag.fresh(entry));
+		return this.build(entry.kind(), entry.look(), entry.cooldown(), ItemTag.fresh(entry));
 	}
 
-	private static ItemStack build(@Nullable ItemKind kind, ItemLook look, long cooldown, ItemTag tag) {
+	private ItemStack build(@Nullable ItemKind kind, ItemLook look, long cooldown, ItemTag tag) {
 		ItemStack stack = new ItemStack(look.item());
-		Set<DataComponentType<?>> kept = kind == null ? Set.of() : kind.keeps();
+		Set<DataComponentType<?>> kept = kind == null || tag.isDead() ? Set.of() : kind.keeps();
 
 		for (DataComponentType<?> type : TAKEN_OFF) {
 			if (!kept.contains(type)) {
@@ -144,8 +146,8 @@ public final class OmenItems {
 
 		List<Component> lines = new ArrayList<>(look.lore());
 
-		if (tag.revision() != ItemTag.DEAD && tag.left() != ItemTag.NO_LIMIT) {
-			lines.add(Component.empty().append(uses(tag.left())).withStyle(ChatFormatting.DARK_GRAY));
+		if (!tag.isDead() && tag.left() != ItemTag.NO_LIMIT) {
+			lines.add(Component.empty().append(uses(kind, tag.left())).withStyle(ChatFormatting.DARK_GRAY));
 		}
 
 		stack.set(DataComponents.MAX_STACK_SIZE, 1);
@@ -159,12 +161,17 @@ public final class OmenItems {
 		}
 
 		tag.write(stack);
+
+		if (kind != null && !tag.isDead()) {
+			kind.finish(this.omen, stack);
+		}
+
 		return stack;
 	}
 
-	private static Component uses(int left) {
+	private static Component uses(@Nullable ItemKind kind, int left) {
 		return switch (left) {
-			case 0 -> Text.tr("items.last_use", "It is on. Use it again to turn it off");
+			case 0 -> kind == null ? Component.empty() : kind.waitingReason();
 			case 1 -> Text.tr("items.one_use", "1 use left");
 			default -> Text.tr("items.uses", "%s uses left", left);
 		};
@@ -216,11 +223,11 @@ public final class OmenItems {
 
 		ItemEntry entry = this.find(tag.kind(), tag.key());
 
-		if (entry == null) {
-			return tag.revision() == ItemTag.DEAD ? stack : keepOther(stack, build(ItemKinds.get(tag.kind()), deadLook(stack), 0, tag.dead()));
+		if (entry == null || entry.kind().isDead(this.omen, tag)) {
+			return tag.isDead() ? stack : this.dead(stack, tag);
 		}
 
-		if (tag.left() == 0 && entry.uses() != 0 && !this.isWaiting(player, tag.id())) {
+		if (tag.left() == 0 && entry.uses() != 0 && !entry.kind().isWaiting(this.omen, player, tag.id())) {
 			return ItemStack.EMPTY;
 		}
 
@@ -231,8 +238,14 @@ public final class OmenItems {
 		return this.rebuild(stack, entry, tag.follow(entry));
 	}
 
+	/** The same item, but it does nothing anymore and says why. For everything else that is still true, see {@link ItemKind#isDead}. */
+	public ItemStack dead(ItemStack stack, ItemTag tag) {
+		ItemKind kind = ItemKinds.get(tag.kind());
+		return keepOther(stack, this.build(kind, deadLook(stack, kind), 0, tag.dead()));
+	}
+
 	private ItemStack rebuild(ItemStack old, ItemEntry entry, ItemTag tag) {
-		return keepOther(old, build(entry.kind(), entry.look(), entry.cooldown(), tag));
+		return keepOther(old, this.build(entry.kind(), entry.look(), entry.cooldown(), tag));
 	}
 
 	/** Other hidden data stays, such as the ID of a mace. */
@@ -249,19 +262,13 @@ public final class OmenItems {
 		return fresh;
 	}
 
-	private static ItemLook deadLook(ItemStack stack) {
+	private static ItemLook deadLook(ItemStack stack, @Nullable ItemKind kind) {
 		return new ItemLook(stack.getItem(), Component.empty().append(stack.getHoverName()).withStyle(ChatFormatting.GRAY),
-			List.of(Component.empty().append(gone()).withStyle(ChatFormatting.RED)), false);
+			List.of(Component.empty().append(kind == null ? gone() : kind.deadReason()).withStyle(ChatFormatting.RED)), false);
 	}
 
 	private static Component gone() {
 		return Text.tr("items.gone", "This item does nothing anymore. What it was made from was deleted.");
-	}
-
-	/** If the item has no uses left, but what it started still goes on or comes back at the next login. */
-	private boolean isWaiting(ServerPlayer player, UUID item) {
-		return this.omen.features.isOnThrough(item)
-			|| this.omen.players.get(player.getUUID()).restore.values().stream().anyMatch(saved -> saved.pass() != null && saved.pass().item().equals(item));
 	}
 
 	/** Brings everything up to date that a player has and looks at. */
@@ -320,7 +327,7 @@ public final class OmenItems {
 		}
 	}
 
-	/** What an item started is over. When that was its last use, it breaks. */
+	/** What an item started is over, or an item has to be right at this very moment. When that was its last use, it breaks. */
 	public void ended(ServerPlayer player) {
 		this.check(player);
 	}
@@ -354,7 +361,7 @@ public final class OmenItems {
 		boolean held = now - clicks.right <= HELD_TICKS;
 		clicks.right = now;
 
-		if (hand == InteractionHand.MAIN_HAND && this.takes(tag, ItemClick.RIGHT)) {
+		if (hand == InteractionHand.MAIN_HAND && this.takesRight(tag)) {
 			clicks.main = now;
 		}
 
@@ -365,9 +372,9 @@ public final class OmenItems {
 		return true;
 	}
 
-	private boolean takes(ItemTag tag, ItemClick click) {
+	private boolean takesRight(ItemTag tag) {
 		ItemEntry entry = this.find(tag.kind(), tag.key());
-		return entry != null && entry.kind().takes(entry, click);
+		return entry != null && entry.kind().takes(entry, ItemClick.RIGHT);
 	}
 
 	/** The player's arm swings because of a right click that did something else, such as opening a chest. */
@@ -375,8 +382,12 @@ public final class OmenItems {
 		this.clicks(player).swung = this.omen.scheduler.now();
 	}
 
-	/** A left click on a block or an entity. Gives true when it used the item, so that nothing is hit. */
-	public boolean leftClick(ServerPlayer player) {
+	/**
+	 * A left click. Gives true when it used the item, so that nothing is hit.
+	 *
+	 * @param air if it was on nothing, and not on a block or an entity
+	 */
+	public boolean leftClick(ServerPlayer player, boolean air) {
 		ItemStack stack = player.getMainHandItem();
 		ItemTag tag = ItemTag.of(stack);
 
@@ -389,7 +400,9 @@ public final class OmenItems {
 		boolean held = now - clicks.left <= HELD_TICKS;
 		clicks.left = now;
 
-		if (!this.takes(tag, ItemClick.LEFT)) {
+		ItemEntry entry = this.find(tag.kind(), tag.key());
+
+		if (entry == null || !entry.kind().takesLeft(player, entry, air)) {
 			return false;
 		}
 
@@ -404,7 +417,7 @@ public final class OmenItems {
 	public void swung(ServerPlayer player) {
 		if (ItemRules.isOmenItem(player.getMainHandItem()) && this.omen.scheduler.now() - this.clicks(player).swung > SWING_TICKS
 			&& !Inspector.isInspecting(player) && !this.omen.arenas.isSelecting(player)) {
-			this.leftClick(player);
+			this.leftClick(player, true);
 		}
 	}
 
@@ -421,7 +434,8 @@ public final class OmenItems {
 			return;
 		}
 
-		if (!entry.kind().takes(entry, click)) {
+		// A left click was looked at before it got here.
+		if (click == ItemClick.RIGHT && !entry.kind().takes(entry, click)) {
 			return;
 		}
 
