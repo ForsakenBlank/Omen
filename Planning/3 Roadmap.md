@@ -259,7 +259,7 @@ Five parts, made from what was ticked in `9 Super weapon checklist.md` and `10 H
 
 ### Part 5: Ideas from Homebase
 
-**Checklist:** everything that is ticked in `10 Homebase checklist.md`, and what is ticked in sections 1 to 3 of `9 Super weapon checklist.md`.
+**Checklist:** everything that is ticked in `10 Homebase checklist.md`, and what is ticked in sections 1 to 4 of `9 Super weapon checklist.md`.
 
 **What to do:**
 

@@ -350,7 +350,7 @@ Code Phase 8 part 5 of 5 of update 1.1.0 of the Omen mod: Ideas from Homebase.
 
 First fetch the previous branch above and merge it into your own branch, because main may not have the latest work. Then read everything in the Planning folder except the Archive folder, starting with "4 Rules for every chat.md", and follow those rules. This time also look at the texts and pictures in "Homebase Features", because the ideas come from there.
 
-Build everything that is ticked in "10 Homebase checklist.md", and everything that is still ticked in sections 1, 2 and 3 of "9 Super weapon checklist.md" (SWP-06). If nothing is ticked, stop and ask me.
+Build everything that is ticked in "10 Homebase checklist.md", and everything that is still ticked in sections 1, 2, 3 and 4 of "9 Super weapon checklist.md" (SWP-06). If nothing is ticked, stop and ask me.
 
 Focus:
 - Only build what is ticked, and follow my notes next to it. Only take ideas from Homebase, never code. Do not build anything with structures.
