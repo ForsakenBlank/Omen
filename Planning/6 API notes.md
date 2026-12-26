@@ -596,3 +596,29 @@ For later phases:
 - **Bubbles:** new weapons and hits need nothing when they use `hurtServer` with a source, a `Projectile` or `Strike#explode`. Something else that flies into a bubble belongs in `BubbleRules.isWatched` and `moved`. `Forceful` tells how much something costs a bubble, and `Explosive#caught` that it lies on one.
 - **Possess:** `Pack#canJoin` has to leave out a possessed mob, and `Pack.spares` tells if a mob obeys someone.
 - `omen.identity.nameTagsChanged()` updates only name tags, and is much cheaper than `changed()`.
+
+## Phase 7: Possess
+
+Minecraft:
+
+- `Entity#isClientAuthoritative` on the server and `isLocalClientAuthoritative` in a game decide who moves an entity. With both true for a mob, that game ignores what the server says about its place, and on the server its AI, gravity and `travel` stand still. That is how horses and boats work too, and nothing of it is saved.
+- `LivingEntity#applyInput` is right before jumping and moving. `xxa`, `zza`, `setSpeed` and `setJumping` belong there. An Enderman takes back its jump before that.
+- For a mob, `zza` is its speed and not 1. So its real speed goes with the square of `MOVEMENT_SPEED`, and is about 2.2 times that square on the ground. Many mobs have a value that only fits to their AI, such as 0.7 for fish.
+- `ServerLevel#tickNonPassenger` is the one place where mobs tick. Everything in `getDeltaMovement` that was not there after it came from outside, such as hits, explosions and other mobs.
+- A mob that is moved by a player needs `horizontalCollision` and `onGround` told, because on the server it never bumps into anything.
+- The entry in the player list has the game mode, and everyone gets it. The own game of a player finds out from the same entry if they are a spectator.
+- Spectators see everything that is invisible, and other spectators.
+- `Camera#setup` asks its entity for the view with `getViewYRot` and `getViewXRot` in every frame.
+- `Mob#isPersistenceRequired` is only the answer. The value that is saved is read from its field.
+- `randomTeleport` works for every living entity, and gives false when there is no room.
+- `cdn.modrinth.com` was blocked again. A local compile works without Carpet, see phase 15 above. The build on GitHub has it.
+
+For later phases:
+
+- `omen.possess.conceals(viewer, target)` is for everything new that finds or shows players, next to `omen.smoke.conceals`. The ping marker (SOC-03) and profiles (SOC-01) need it.
+- `Attacks.playerBehind(entity)` gives the player inside of a mob too, and for what that mob shot. Bounties and the boogeyman can ask it with `source.getEntity()`. `omen.lastHits` does not know those hits.
+- `PossessService.isPossessed(entity)` is quick and safe for mixins. Mob tuning (WLD-02) must not count twice for such a mob: `MobDrive` reads `MOVEMENT_SPEED` for all of them, also for those that fly or swim.
+- **A new right click** is a `PowerKind` with a `Power`, and a text in `en_us.json`. `inside.aim` is the place that the player looks at, and `inside.target` who they clicked on. After moving the mob, call `inside.putHere`.
+- A `Scene` can do more than showing something now: `isOnlyWatched` false for something that the player controls, `wayBack` for coming out somewhere else, and `over` for what happens after that.
+- `Landing.find` looks for a good place for a player on the ground, near something or far below it. `Ground` in `bot.brain` is public for that.
+- `omen.arenas.requireMove(player, from, to)` is for something that a player moves and that is not the player.

@@ -25,6 +25,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
@@ -146,11 +147,11 @@ public final class Possess extends Ability {
 		return null;
 	}
 
-	/** By its real size, and not by one that something gave it. Small slimes and young camels are not large. */
+	/** By its real size, and not by one that something gave it. Small slimes and young camels are not large. A Warden is thin, but counts too. */
 	private static boolean isLarge(Mob mob) {
 		double scale = mob.getScale();
 		double width = mob.getBbWidth() / scale;
-		return width * width * mob.getBbHeight() / scale >= LARGE_VOLUME;
+		return width * width * mob.getBbHeight() / scale >= LARGE_VOLUME || mob instanceof Warden;
 	}
 
 	@Override

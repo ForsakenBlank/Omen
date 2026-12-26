@@ -512,14 +512,12 @@ public final class Possession implements Scene {
 
 	/** Others see and hear these jump. For all other mobs that is only a movement. */
 	private void showHop() {
-		Quiet.asNobody(() -> {
-			if (this.mob instanceof Rabbit) {
-				this.level.broadcastEntityEvent(this.mob, RABBIT_JUMPS);
-				this.mob.playSound(SoundEvents.RABBIT_JUMP, 1, 1);
-			} else if (this.mob instanceof Slime slime) {
-				slime.playSound(((SlimeInvoker) slime).omen$getJumpSound(), 0.4F * slime.getSize(), 1);
-			}
-		});
+		if (this.mob instanceof Rabbit) {
+			this.level.broadcastEntityEvent(this.mob, RABBIT_JUMPS);
+			this.mob.playSound(SoundEvents.RABBIT_JUMP, 1, 1);
+		} else if (this.mob instanceof Slime slime) {
+			slime.playSound(((SlimeInvoker) slime).omen$getJumpSound(), 0.4F * slime.getSize(), 1);
+		}
 	}
 
 	/** Only mobs that fly can stay in the air. Everything else that tries goes down a bit. */
@@ -546,18 +544,15 @@ public final class Possession implements Scene {
 		this.look(click.yaw(), click.pitch());
 		this.target = click.target();
 
-		// The mob does it, so everyone hears it, also when the player inside has a cloak on.
-		Quiet.asNobody(() -> {
-			try {
-				if (click.power() || this.kind != null && this.kind.isAttack()) {
-					this.usePower();
-				} else {
-					this.hit();
-				}
-			} catch (RefusedException e) {
-				this.user.displayClientMessage(Text.bad(e.reason()), true);
+		try {
+			if (click.power() || this.kind != null && this.kind.isAttack()) {
+				this.usePower();
+			} else {
+				this.hit();
 			}
-		});
+		} catch (RefusedException e) {
+			this.user.displayClientMessage(Text.bad(e.reason()), true);
+		}
 	}
 
 	private void usePower() throws RefusedException {

@@ -8,7 +8,7 @@ Update 1.1.0. Tick a phase when it is finished and pushed. The notes of 1.0.0 ar
 - [x] Phase 4: The Null army
 - [x] Phase 5: New abilities and traits
 - [x] Phase 6: Smoke, shields and traps
-- [ ] Phase 7: Possess
+- [x] Phase 7: Possess
 - [ ] Phase 8: More super weapons
 - [ ] Phase 9: Loot and mobs
 - [ ] Phase 10: Profiles, leaderboards, pings and trades
@@ -208,6 +208,41 @@ Server and players need this same build, because the network protocol number wen
 
 - Without Omen, blindness is a bit further than 2 blocks, stops sprinting, and does not hide name tags of players outside.
 - That a body disappears tells a changed game that someone went out of sight, but not where they are.
+
+### Phase 7: Possess
+
+Branch: `claude/jolly-bell-ollkav`. Build: confirmed by GitHub Actions.
+
+Server and players need this same build, because the network protocol number went up to 20.
+
+**What differs from the plan, or was decided:**
+
+- **Command.** `/possess [level]`, level 3 by default. Using it again gets out, like holding sneak for a second.
+- **How it moves.** The player's own game moves the mob right away, like it does with a horse that the player rides. So a high ping does not matter. The server checks every step: speed, walls, flying, arenas and the world border. When a step is not possible, the mob is put back.
+- Mobs that fly or swim go where the player looks, and jump goes up. Sneak does not go down, because it is for getting out.
+- "Its own speed" is how fast the mob walks around by itself. Sprinting is about 1.7 times as fast, for every mob. A few that would hardly move, such as camels, are a bit faster than normal.
+- Slimes and rabbits only get forward by hopping, because sliding over the ground would give them away.
+- **Attacks.** Left click hits once per second, like mobs do. Mobs without an attack, such as cows, do nothing with it. For mobs that only shoot or throw, such as ghasts and witches, left and right click are the same. A bee can only sting once.
+- **Right click** also has something for these mobs, besides the ones in the plan: witch, snow golem, llama, drowned with a trident, everyone with a bow or crossbow, breeze, evoker, shulker, guardian, Warden, chicken (one egg), pufferfish, squid and armadillo.
+- A creeper burns its fuse as long as always, and another right click puts it out. When it explodes, the player loses no hearts.
+- An iron golem throws up everything in front of it, without other damage than from falling. A spider climbs while right click is held.
+- **Large** is everything with more room than 4 blocks: also ghasts, camels, sniffers, elder guardians and big slimes. Those and the Warden need level 3.
+- **Where the player comes out.** On the ground at or near the mob, also far below it when it flies. They never come out in a wall, in lava, in a portal or in the air. When there is no such place, such as over the void, they are back where they went in. After a crash too.
+- A mob that goes through a portal leaves the player on the side where they were.
+- **Rules.** What the mob does counts as done by the player for the grace period, teams, arenas, the block log and the life log. Whoever is hit only sees the mob, also in the death message.
+- **What others notice.** The body is gone, and the player list does not show that the player is a spectator. Tracker keeps pointing at where they went in. X-Sense, footprints, the locator bar, shared maps and chat through Eavesdrop do not find them.
+- Admins who see hidden players see "<name> is inside" above the mob, and a note in the player list.
+- Nobody can ride a mob while someone is inside, and it does not get into boats. That is the only thing that a very careful player could notice.
+- A mob without AI cannot be possessed. Trying it on a mob where someone is inside already gives the same message as looking at nothing.
+- Whoever is inside does not see invisible players or spectators, although Minecraft shows those to spectators.
+- "Turn on again at login" does nothing useful here, because the player would have to look at a mob again.
+
+**Known limits:**
+
+- Mobs that are possessed do not feel the pull of a lead. It breaks when they are too far away.
+- Someone who uses `/spectate` on a player who is inside of a mob is told that they are not playing right now.
+- Operators with cheats can still find the place of a player with Minecraft's own commands, such as `/tp`.
+- The beam of a guardian is only seen by others and in third person, because Minecraft does not draw it for the mob itself.
 
 ## Still open from 1.0.0
 

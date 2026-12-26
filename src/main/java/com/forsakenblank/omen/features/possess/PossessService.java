@@ -3,6 +3,7 @@ package com.forsakenblank.omen.features.possess;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.feature.Activation;
+import com.forsakenblank.omen.identity.Quiet;
 import com.forsakenblank.omen.net.PossessActPayload;
 import com.forsakenblank.omen.net.PossessMovePayload;
 
@@ -142,7 +143,8 @@ public final class PossessService {
 		Possession inside = this.players.get(player.getUUID());
 
 		if (inside != null && inside.user() == player) {
-			inside.moved(move);
+			// The mob does it, so everyone hears its steps, also when the player inside has a cloak on.
+			Quiet.asNobody(() -> inside.moved(move));
 		}
 	}
 
@@ -150,7 +152,7 @@ public final class PossessService {
 		Possession inside = this.players.get(player.getUUID());
 
 		if (inside != null && inside.user() == player) {
-			inside.clicked(click);
+			Quiet.asNobody(() -> inside.clicked(click));
 		}
 	}
 

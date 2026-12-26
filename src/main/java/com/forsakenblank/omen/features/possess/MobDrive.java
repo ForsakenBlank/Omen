@@ -12,6 +12,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
+import net.minecraft.world.entity.animal.armadillo.Armadillo;
 import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.entity.animal.squid.Squid;
 import net.minecraft.world.entity.monster.Slime;
@@ -219,6 +220,13 @@ public final class MobDrive {
 
 		if (hops(this.mob) && !wet) {
 			this.hop(wish);
+		}
+
+		// Nobody walks in there.
+		if (this.mob instanceof Armadillo armadillo && armadillo.isScared()) {
+			this.mob.xxa = 0;
+			this.mob.zza = 0;
+			this.mob.setJumping(false);
 		}
 	}
 
