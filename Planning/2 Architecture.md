@@ -41,7 +41,8 @@ Under `com.forsakenblank.omen` in `src/main/java`:
 | `skill` | Skill trees, tokens, prices, goals, and what each player has unlocked. `skill.draft` has the work of the creator (1.1.0) |
 | `event.builder` | Saved events, their steps, and the one that runs (1.1.0) |
 | `log` | Audit, life, block, punishment and cheat flag logs. From 1.1.0 also weapons, trades and sales |
-| `bot` | `BotService` and the Carpet part behind it. `bot.brain` has path finding and fighting (1.1.0) |
+| `bot` | `BotService` and the Carpet part behind it. `bot.brain` has path finding and fighting, and `bot.motion` what a move is made of (1.1.0) |
+| `moves` | Moves that null members learned: recording, saving, who uses which one, and trying them out (1.1.0) |
 | `features.<name>` | One package per feature |
 | `mixin` | Mixins, grouped by feature |
 
@@ -112,6 +113,7 @@ Everything is under `<world>/omen/`, so each singleplayer world has its own. The
 | `rollbacks.json`, `rollbacks/<id>.nbt` | The last 20 rollbacks, and what is needed to undo each one |
 | `items.json`, `recipes.json`, `weapons.json` | JSON. Saved Omen items, custom recipes with how often they were made, and super weapons (1.1.0) |
 | `null.json` | JSON. Gear of soldiers, every style, commanders and the boss, and the ID of the Totem of Null that works. The members themselves are never saved (1.1.0) |
+| `moves/<id>.json` | JSON. One learned move with its settings, in the same form as an exported one (1.1.0) |
 | `null-rewards.json` | JSON. Rewards for the boss that wait for someone who is dead or offline (1.1.0) |
 | `loot.json`, `mobs.json`, `npcs.json` | JSON (1.1.0) |
 | `stats/<uuid>.json`, `leaderboards.json` | JSON. Numbers of each player, and where floating leaderboards are (1.1.0) |
@@ -123,7 +125,7 @@ Everything is under `<world>/omen/`, so each singleplayer world has its own. The
 | `logs/blocks/<dimension>/<region>/` | One JSON entry per line, split by 512x512 region with one file per day, kept 30 days by default |
 
 - Home layouts with their pins and folders, macros, keys, stars, theme and HUD places belong to the client: `config/omen/client.json`. It is at version 2. Version 1 had one set of pins, which becomes the layout Main. The first time guide makes it version 3, with what was seen already.
-- Exported presets go to `config/omen/presets/`, outside of the world, so they can be moved between worlds and servers. The UI uses the folder on the player's own game, and commands use the one on the server.
+- Exported presets go to `config/omen/presets/` and exported moves to `config/omen/moves/`, outside of the world, so they can be moved between worlds and servers. The UI uses the folder on the player's own game, and commands use the one on the server. `ShareFolder` has both.
 - Every file has a `version` number and a place for upgrades between versions.
 - Write to a temporary file, then rename. Copy data on the server thread, write on the IO thread, and flush on world save and server stop.
 - A file that cannot be read is renamed to `.broken` and reported. Never overwrite it with defaults.
@@ -166,6 +168,15 @@ New in 1.1.0, for null members:
 - A null member has a rank and a style. Both together give a `NullKit`, which is what gear and numbers are saved for. What only one style can do is a `Trick` with a `Craft` in `bot.brain`, and not in `null_army`.
 - A `Craft` takes over from walking and hitting for as long as it needs, such as a dive. Everything else of the brain waits until it is done.
 - The boss is a normal null member with a `NullBoss`. Its phases are times in stasis.
+- What clever players look out for, such as explosives, arrows and edges, is in `Caution`. How often a bot thinks of it is `wits` in its `Skill`, which is 0 for weak ones. It decides once for every time that something happens, and never again every tick.
+
+## Learned moves
+
+- A `Motion` has one `Frame` for each tick and a list of `Act`s, such as a hit or a rocket. Everything in it is seen from the target and from the direction to it (`Axis`), and never a place in the world.
+- `Performer` in `bot.brain` is the first `Craft` of every bot. In each tick it finds the frame that fits best to where the bot is, steers to the next ones with the keys of a player, and does the acts on the way. It never moves a body by itself. While an act has to wait, such as a hit without reach, the motion stands still.
+- While it glides, it works out many ways to look in advance and takes the best one, like a dive does. So other rockets and a target that moves are fine.
+- The brain only knows a `Routine`: a motion and when it fits. `Cause#routines` says which ones a bot has. Who uses what is in `moves` and never in the brain.
+- A saved `Move` keeps the whole recording. What is cut off is only left out when its `Routine` is made.
 
 ## Omen items
 

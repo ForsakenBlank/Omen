@@ -2,7 +2,7 @@
 
 More super weapons and Null ideas for update 1.1.0, because you asked for some. Phase 8 builds what is ticked here, in five parts. What is built already is not in this list anymore, see `1 Features.md`. You can still tick more or write notes, on the branch that is named in the next prompt.
 
-Parts 1, 2 and 3 are done. Part 4 builds section 5. Something that is ticked in section 1, 2, 3 or 4 from now on is built in part 5, together with what is ticked in `10 Homebase checklist.md`.
+Parts 1 to 4 are done, and with them the section about bots that learn. Something that is ticked here from now on is built in part 5, together with what is ticked in `10 Homebase checklist.md`.
 
 These are in the update already, so they are not in this list: Nuke, Stab, Line and Scatter shot, the wither skull cannon, the Null horn and rod, orders, the Totem of Null, and raids. Every new weapon gets the same shared settings as those: item, uses, cooldown, range, warning, and if it breaks blocks.
 
@@ -46,13 +46,6 @@ These are in the update already, so they are not in this list: Nuke, Stab, Line 
 - [ ] **Null portal**: They arrive by walking out of a dark portal that opens for a few seconds.
 - [ ] **Your own armies**: Make other armies the same way, with their own names, skins, gear and leader item.
 
-## 5. Bots that learn
-
-Sorted from your own ideas. Your words are kept as notes.
-
-- [x] **Better bot fighting (Big)**: "i think just advancing the bot ai".
-- [x] **Moves that bots learn (Big)**: "there was this cool feature i thought of where you start a play and then use it on a bot and then end it and then thats like a skill the bot learns like if you elytra mace a lot then that bot will do that combo in battle and can customise which bots can use that skill, if the skill is saved, skill UI to change or delete them, renamaing ect. There is a lot you can do with this so it would be fun."
-
-## 6. Your own ideas
+## 5. Your own ideas
 
 - [ ]

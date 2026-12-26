@@ -702,3 +702,28 @@ For later phases:
 - `omen.army.boss()` is the fight that runs, or null. `startBoss` starts one, for the event builder (EVT-09). `NullRewards` can give any prize later when somebody is dead or offline, and could be used for rewards of events and tasks.
 - `MaxHearts.limit(player)` is the limit for one player, because a boss has none.
 - `Entries.pick` knows choices now, so a `ListType` of a `ChoiceType` has its editor in the UI. With `entry -> new Object()` as the key, the same entry can be in a list twice.
+
+## Phase 8 part 4: Bots that learn
+
+Minecraft:
+
+- `ServerPlayer#getLastClientInput` has the keys of a player on the server, also for players without Omen.
+- The attack of a spear is `PiercingWeapon#attack`, from the packet `STAB`. It goes around `Player#attack` and `AttackEntityCallback`. The charge with it is `KineticWeapon`, and does damage by `getKnownSpeed`.
+- `ServerPlayer#setKnownMovement` can be called for a bot. Then spears hit, and what it throws gets its speed like for a player.
+- A right click with a sword also sends a use packet, before the one for the other hand. So `UseItemCallback` comes for items that do nothing.
+- Weapons are ready again by `attackStrengthTicker`, which only starts over in the next tick after another item is in the hand. So a hit in the same tick as the change still has the charge of the old one.
+- `hurtTime` is 10 right after a hit, and 9 at the end of a tick when a packet did it.
+- `MinecartTNT#isPrimed` is false for carts of strikes, because they only show that they burn.
+- A complete local build with Carpet worked, with the mirror from the top of this file. `genSources` too.
+
+For later phases:
+
+- **Another thing that clever players do** goes in `Caution`, with `brain.thinksOf()` asked once when it begins. `Footwork`, `Swordplay` and `Belt` ask `Caution` what to do.
+- `Cause#isHarmless` and `Explosive#spares` tell if an explosive cannot hurt a bot. A new explosive of a weapon should override `spares`.
+- `Belt#hold(Predicate)`, `useAny` and `count` work with everything that a bot has, wherever it is. The fixed places in the hotbar are only for the normal way to fight.
+- `Ballistics.aim` and `Gliding` are for everything that flies. `Archery` and `Flight` use them too.
+- `Brain#perform(routine, target)` plays a motion at once, and `outcome` tells how it went. `Brain.findStart` finds a place to start from. Good for a boss with moves of its own, or for bot duels.
+- `Need` is an item as a move needs it: any sword, or exactly one item.
+- `ShareFolder` is for everything that can be exported. One more needs a constant in there, and a line in `OmenNetworking`, `FileTransfer` and a page with an `ImportPopup`.
+- `SettingPage.saved` with a `SettingLayer` in each saved thing works well for new kinds of saved things. `MovePage` shows how little a page needs for it.
+- `NullGear#carried` is a list of what a kit has, without making a bot.

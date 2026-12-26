@@ -236,18 +236,16 @@ Five parts, made from what was ticked in `9 Super weapon checklist.md` and `10 H
 
 ### Part 4: Bots that learn
 
-**Section of the checklist:** 5. Bots that learn
+**Features:** NUL-16 Better bot fighting, NUL-17 Moves that bots learn.
 
 **What to do:**
 
-- Before coding, add everything that is ticked in this section to `1 Features.md` with an ID (the next free NUL number and up), full behaviour and default numbers. Then delete it from the checklist.
 - Better fighting comes first: list what the bots do badly now by reading `bot.brain`, and improve that for all of them. Weak ones must stay weak.
 - A move is recorded from an admin: start, fight a dummy or a bot, stop. Save what they did relative to the target and not as places in the world: moving, looking, jumping, switching items, hits, gliding, rockets, pearls and using items, with the time of each.
 - When a bot plays a move, the server moves it by the normal rules. It goes on by aiming at the target of now, stops when it cannot work anymore, and the normal brain takes over.
 - A bot only plays a move when it has the items for it and the situation is like the one at the start, such as the distance and the height.
 - A page for the moves: record, try on a dummy, rename, copy, change, delete, switch on and off, and choose which styles, ranks and single bots use it and how often.
 - Moves are saved in a file of their own with a version, have a longest length, and can be exported and imported like presets.
-- Also build what is ticked in `10 Homebase checklist.md` and marked with (Part 4).
 
 **Try in game:**
 

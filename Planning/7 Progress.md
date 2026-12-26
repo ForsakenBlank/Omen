@@ -12,7 +12,7 @@ Update 1.1.0. Tick a phase when it is finished and pushed. The notes of 1.0.0 ar
 - [x] Phase 8 part 1: Ammo, limits and storms
 - [x] Phase 8 part 2: Wolves and portals
 - [x] Phase 8 part 3: Null fighting styles and the boss
-- [ ] Phase 8 part 4: Bots that learn
+- [x] Phase 8 part 4: Bots that learn
 - [ ] Phase 8 part 5: Ideas from Homebase
 - [ ] Phase 9: Loot and mobs
 - [ ] Phase 10: Profiles, leaderboards, pings and trades
@@ -343,6 +343,48 @@ Everything that was ticked in section 4 is done. Nothing with (Part 3) was ticke
 - The mace of a diver also pushes null members away who stand next to the target, like in Minecraft. It does not hurt them.
 - Divers need a rocket for every take off, and fight on the ground when they have none left.
 - The dive and the shots were worked out with numbers, and not seen in game. If divers miss too often or too rarely, "How good they are" under Null styles changes it.
+
+### Phase 8 part 4: Bots that learn
+
+Branch: `claude/magical-hopper-9d5slu`. Build: confirmed by GitHub Actions.
+
+Server and players need this same build, because the network protocol number went up to 24.
+
+Both things that were ticked in section 5 are done, as NUL-16 and NUL-17. Nothing with (Part 4) was ticked in the Homebase checklist, so "Getting out of traps" and "All weapons" are not in it.
+
+**What the bots did badly before**, from reading `bot.brain`:
+
+- They stood still next to burning TNT, burning carts and creepers, and only stepped out of fire while nobody fought them.
+- They ran straight at someone with a bow, and never raised their shield against arrows.
+- They did nothing about someone who came down on them with a mace.
+- They walked up to someone and hit without a jump, so the first hit of a fight was mostly a plain one.
+- They let themselves be pushed off edges, and never pushed anyone else.
+- In a group they all hit at the same time, and most of those hits did nothing, because someone who was just hurt is safe for half a second.
+- Soldiers ate while someone was hitting them, and nobody ate in a quiet moment.
+- They did not change anything about how they moved when they were hit.
+
+All of that is better now, more so the better they are. Weak ones do none of it, so they fight like before.
+
+**What differs from the plan, or was decided:**
+
+- **Whoever has no items cannot use a move.** Only divers have an elytra, a mace and rockets. The page of a move says what it needs and who has all of it. The setting "Items for this many uses" gives everyone who may use it the same items that you used, so with it soldiers can do an elytra dive too.
+- **Recording** starts when you do something, and what comes after the last hit is left out when you only walk away. So there is no hurry with the menu. One command starts and stops it, which is good for a key (Interface, Keys, a command).
+- It is against one target: whoever you look at when it starts, or the closest dummy. Hits on others are not in it.
+- What the traits of Omen do for you, such as Dash and Double jump, no bot can do. A move with those is stopped where the bot cannot follow.
+- Bots do not use your exact timing. They follow your way around the target, and wait for a hit until they are close enough. So a target that moves is fine, and rockets with another strength too.
+- **Tries.** The bot for it is as good as Extreme and does not count for the most null members at once. It never attacks anyone but the dummy. When there is no room around the dummy, nothing appears and a message says so.
+- **Single bots** are chosen by their name. Null members get a new name every time, so a name goes away from the list when that one leaves. The name of the boss stays.
+- Commanders are "Basic" in the list of styles, unless you gave them another style in the Null settings.
+- When a bot takes over a move while it could also dive by itself, the move goes first.
+- An exported move has no names of bots in it.
+
+**Commands:** `/omen moves` with `record`, `stop [name]`, `cancel`, `info`, `try <move> [dummy]`, `on`, `off`, `set`, `reset`, `rename`, `copy`, `delete`, `export` and `import`.
+
+**Known limits:**
+
+- A move that goes through a door, over a wall or around a corner is only played where the same is free. Bots check the way first, and do not play it when something is in it.
+- The other hand is only in a move when it was used, such as for a shield or rockets. Changing what is in it is not.
+- Flying and hitting were worked out with numbers, and not seen in game. If a move fails often, the message of Try says why. Cutting off the start or the end, or allowing more distance, helps the most.
 
 ## Still open from 1.0.0
 
