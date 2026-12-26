@@ -236,7 +236,7 @@ public final class NullMember implements Bot.Life, Cause {
 	private @Nullable LivingEntity prey() {
 		ServerPlayer body = this.body();
 
-		if (this.prey != null && (!this.prey.isAlive() || this.prey.isRemoved() || this.prey.isSpectator() || IdentityService.isHidden(this.prey)
+		if (this.prey != null && (!this.prey.isAlive() || this.prey.isRemoved() || this.prey.isSpectator() || IdentityService.isHidden(this.prey) || this.army.spares(this, this.prey)
 			|| body != null && (this.prey.level() != body.level() || !this.prey.closerThan(body, HUNTS_WITHIN)))) {
 			this.prey = null;
 		}

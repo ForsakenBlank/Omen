@@ -5,7 +5,7 @@ Update 1.1.0. Tick a phase when it is finished and pushed. The notes of 1.0.0 ar
 - [x] Phase 1: Items, ability items and recipes
 - [x] Phase 2: Super weapons
 - [x] Phase 3: Null members and how they fight
-- [ ] Phase 4: The Null army
+- [x] Phase 4: The Null army
 - [ ] Phase 5: New abilities and traits
 - [ ] Phase 6: Smoke, shields and traps
 - [ ] Phase 7: Possess
@@ -114,6 +114,54 @@ No account for the black skin was in the prompt, so that setting is empty. Playe
 - Two commanders can have the same name when there are more than about 50. In the UI, Send away still takes the right one.
 - The skin for players without Omen is looked up at Mojang once. Null members that came before it was found keep the normal skin.
 - XP orbs do not fly to bots anymore, also not to test dummies, because bots cannot pick them up.
+
+### Phase 4: The Null army
+
+Branch: `claude/vibrant-feynman-0uffds`. Build: confirmed by GitHub Actions.
+
+Server and players need this same build, because the network protocol number went up to 18.
+
+**What differs from the plan, or was decided:**
+
+- **Horn and rod.** They are in the list of super weapons, also in worlds that have weapons already. The delay is 3 seconds for both. They have no settings about explosions, and the horn has no range and no circle.
+- A horn or rod with one use does not break at the click. It stays with 0 uses until everyone it called is gone, so that it can still give orders.
+- "How many (default 10)" are the soldiers. The commander comes on top.
+- Whoever comes down more than 40 blocks away from their leader stays there and fights around that place. They follow again when their leader is within 24 blocks or gives an order. Otherwise a rod that is aimed far away would only teleport them back at once.
+- With the rod, a player counts as the target when the aim is close to them, and more generously further away. Someone who looks like a mob is never a target like that, because it would tell who it is.
+- **Orders.** An order belongs to the leader. When the totem goes to someone else, their own order counts, which is Follow at first.
+- Sneaking and using goes through Follow, Attack, Attack everyone near, Hold, the three formations, and Stop. Send away is not in there, because hitting the air does that, and one click too many would lose the army.
+- Attack while going through the orders waits until someone is looked at for half a second. With `/null attack` it is whoever is looked at right now.
+- "Everyone near" are players and hostile mobs. Cows and villagers are left alone. The order has its own permission, "Null: attack everyone", which only admins have at first.
+- Stop also means that they do not hit back.
+- The same can be done with `/omen null order <order>` for all null members, also those of others and of a raid.
+- **Totem of Null.** "Anywhere in the inventory" is every slot, the other hand, the cursor and the small crafting grid. In a shulker box or bundle it counts as put away, so nobody leads with it.
+- Every totem knows when it was made. It counts from the first time that someone has it, so one that is still in a crafter does not end the old one.
+- When there are two of the same, such as after a snapshot, a rollback or a copy in creative mode, the one of who carries it now stays, and the other one is dead. A totem that popped or was lost works again when a snapshot gives it back, as long as nobody made a newer one.
+- When its carrier dies and keeps their inventory, the army still dies, and they keep the totem.
+- Someone who is locked down carries it but leads nobody. Lockdown also sends away everyone that player called.
+- When its carrier is hidden, admins who cannot see that player are shown that nobody has it.
+- RUL-04 can switch off totems. Then this one does not save anyone either.
+- **Dying.** In a raid they never come back, also when "Kicked when they die" is off.
+- **Raid.** One at a time. The next wave comes 20 seconds after the last one was beaten. `here` attacks everyone who comes within 48 blocks of that place.
+- A target who dies once is out of the raid. Someone who is offline, or too far away from a place that is attacked, is out after 30 seconds. Players in creative mode are never attacked.
+- Raiders run after their target, and get there with a teleport when it is far away, also in other dimensions.
+- **Null disguise.** It ends a normal disguise, and the other way around. Someone who looks like a null member is in the player list with the made up name, also when null members are not in it.
+- **Nickname and skin.** They need their permission all the time. Without it, or during a lockdown, the real name is back. The nickname itself is kept and counts again later.
+- Nicknames of others are refused too, not only real names. When someone joins who really has that name, the nickname is taken back.
+- Admins who see hidden players see "Real name (Nickname)" in chat, and the note in the player list. In commands they can use both names.
+
+**Places where a name could leak that were fixed on the way.** Most of them were there before, for names given by admins:
+
+- Scores on Minecraft's own sidebar, player list and below names used the real name.
+- The author of a signed book was the real name.
+- Spectating someone who is disguised as a mob and has another name answered with the real name.
+- An admin who does not see hidden players and typed a made up name in a command could hit the real account with that name. Now there is no such player.
+
+**Known limits:**
+
+- Your own game shows you as yourself, like with every disguise.
+- The names of players who were here before Omen was installed are only known for about a month, because Minecraft forgets them.
+- The owner of a tamed pet is sent to games with the ID of the real account. Minecraft shows it nowhere, but a changed game could read it.
 
 ## Still open from 1.0.0
 

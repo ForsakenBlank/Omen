@@ -276,7 +276,7 @@ public final class NullArmy {
 
 		if (leader != null) {
 			for (Quarrel quarrel : this.quarrels.getOrDefault(leader, new ArrayDeque<>())) {
-				if (member.isFor(quarrel.target)) {
+				if (member.isFor(quarrel.target) && !this.spares(member, quarrel.target)) {
 					return quarrel.target;
 				}
 			}

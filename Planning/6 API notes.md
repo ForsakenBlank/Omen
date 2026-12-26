@@ -521,3 +521,33 @@ For later phases:
 - `BrainService.findPlace` finds room for someone near a place.
 - `Messages#arrivalOf` and `crowd` are join and leave messages for those who are no players.
 
+## Phase 4: The Null army
+
+Minecraft:
+
+- `checkTotemDeathProtection` only looks at what is in the hands, and uses the totem up with `ItemStack#shrink` in the middle of it. `DeathProtection.TOTEM_OF_UNDYING` makes any item a totem.
+- `ServerPlayer#die` at `HEAD` is the last moment at which everything is still in the inventory. `AFTER_DEATH` is too late.
+- Curse of Vanishing does nothing with the game rule for keeping the inventory.
+- A `ThrownEnderpearl` without an owner teleports nobody. On `onHit`, the game of each player makes the particles itself.
+- `SoundEvents.GOAT_HORN_SOUND_VARIANTS` has the 8 horns in order. The range of an instrument is its volume times 16.
+- `ClientboundSetScorePacket` and `ClientboundResetScorePacket` have the real name of a player as text. `PacketFilter` changes both.
+- `ServerGamePacketListenerImpl#signBook` writes the name of the author into the book for good.
+- `ServerPlayer#isShiftKeyDown` is right on the server when a click comes in, also for players without Omen.
+- `cdn.modrinth.com` was not tried again. The local compile was without Carpet.
+
+For later phases:
+
+- **A weapon that does not explode** gives `WeaponKind` a `Shared`, which says if it is aimed and if it explodes. The settings that make no sense are then not there. `playUse` is its sound.
+- `Salvo#waits` runs during the delay, and `Salvo#ended` always runs once at the end, also after a ceasefire. Clean up there.
+- `ItemKind` has more to override now: `takesLeft` knows the player and if the click was in the air, `finish` changes a new item, `isDead` and `deadReason` are for items that lost their power, and `isWaiting` with `waitingReason` for items without uses that stay for a while.
+- `ItemTag#made` is when an item was made. Items from before have 0.
+- `ItemStore#requireReady` gives a ready made item, and makes it again when it was deleted.
+- `omen.army.leaderIdOf(member)` is still the only place for who leads whom. `omen.army.totem.carrier()` is who carries the totem, and can be asked at any time. `shownLeader` is for everything that people read.
+- `omen.army.startRaid(actor, goal, plan)` starts a raid, for the event builder (EVT-09). `Plan.normal(omen)` has the settings. `omen.army.raid()` is null when it is over.
+- A trade (SOC-04), a shop or anything else with items needs nothing for the totem. It is looked for in the inventories in every tick.
+- Null members look at `NullMember#enemies` and `spares`. Smoke and bubbles belong in the brain and in `Attacks`, and not there. For Mob Command (ABL-18), leave out everything where `BotService.isBot` is true.
+- `Features.NULL_DISGUISE.isTakenForOne(omen, entity)` tells if null members believe that someone is one of them.
+- `Cause#spot` puts a bot on an exact place next to its leader.
+- `IdentityService#ownShownName` has nicknames too. `seenName(viewer, entity)` is the name of anyone for one reader, without telling who is behind a mob. `byOwnShownName` finds someone by a nickname, only for people who see through them.
+- `omen.players.hasPlayed(name)` knows everyone who was here with Omen. `isKnownName` also has accounts that somebody only looked up.
+- A profile page (SOC-01) must not open for a nickname, unless the reader sees through it.
