@@ -85,6 +85,8 @@ public final class NullArmy {
 	public final NullGear gear;
 	public final NullTotem totem;
 	public final NullOrders orders;
+	/** Those who leave through portals. */
+	final NullExit exit;
 	private final Map<UUID, NullMember> members = new LinkedHashMap<>();
 	private final Deque<Arrival> arrivals = new ArrayDeque<>();
 	/** Who comes with a pearl that is still in the air. */
@@ -114,6 +116,7 @@ public final class NullArmy {
 		this.gear = new NullGear(omen);
 		this.totem = new NullTotem(omen, this, this.gear);
 		this.orders = new NullOrders(omen, this);
+		this.exit = new NullExit(omen, this);
 		// Looks the skin up before anyone needs it.
 		omen.scheduler.after(1, this::skinChanged);
 	}
@@ -205,8 +208,9 @@ public final class NullArmy {
 		return this.members.values().stream().anyMatch(member -> player.equals(this.leaderIdOf(member)));
 	}
 
+	/** Without those who are leaving already. */
 	public int countLedBy(UUID player) {
-		return (int) this.members.values().stream().filter(member -> player.equals(this.leaderIdOf(member))).count();
+		return (int) this.members.values().stream().filter(member -> !member.isLeaving() && player.equals(this.leaderIdOf(member))).count();
 	}
 
 	/** Someone else has the Totem of Null now. */
@@ -372,7 +376,7 @@ public final class NullArmy {
 		boolean passed = false;
 
 		for (NullMember other : this.members.values()) {
-			if (other.body() == null || !other.side().equals(side)) {
+			if (other.body() == null || other.isLeaving() || !other.side().equals(side)) {
 				continue;
 			}
 
@@ -659,7 +663,8 @@ public final class NullArmy {
 		}
 
 		for (NullMember member : List.copyOf(this.members.values())) {
-			if (member.raid() != over) {
+			// Those who are leaving do that by themselves.
+			if (member.raid() != over || member.isLeaving()) {
 				continue;
 			}
 
@@ -756,6 +761,18 @@ public final class NullArmy {
 		this.sendAway(member -> true);
 	}
 
+	/** All of them leave through portals. Also ends a raid. Gives how many that are. */
+	int leaveAll() {
+		List<NullMember> all = this.members.values().stream().filter(member -> !member.isLeaving()).toList();
+		this.exit.start(all);
+
+		if (this.raid != null) {
+			this.raid.stopped();
+		}
+
+		return all.size();
+	}
+
 	void sendAway(Predicate<NullMember> which) {
 		List.copyOf(this.members.values()).stream().filter(which).forEach(this::leave);
 	}
@@ -765,8 +782,10 @@ public final class NullArmy {
 		this.sendAway(member -> player.equals(member.call().caller()));
 	}
 
-	private void leave(NullMember member) {
+	/** Takes one away, with a leave message. */
+	void leave(NullMember member) {
 		if (this.members.remove(member.id()) != null) {
+			this.exit.forget(member);
 			boolean known = !member.isNew() || !member.tells();
 			member.takeAway();
 			NullPearl pearl = this.falling.remove(member);
@@ -785,13 +804,14 @@ public final class NullArmy {
 
 	/** Something else took it out of the world, or it died before. */
 	void gone(NullMember member) {
-		if (this.isHere(member) && member.wasKilled() && !member.isDoomed() && member.raid() == null && !this.omen.settings.get(NullSettings.KICKED)) {
+		if (this.isHere(member) && member.wasKilled() && !member.isDoomed() && !member.isLeaving() && member.raid() == null && !this.omen.settings.get(NullSettings.KICKED)) {
 			member.comeBackLater();
 			this.omen.views.changed();
 			return;
 		}
 
 		if (this.members.remove(member.id()) != null) {
+			this.exit.forget(member);
 			this.left.add(member.name());
 			this.omen.views.changed();
 		}
@@ -925,6 +945,9 @@ public final class NullArmy {
 			this.raid.tick();
 		}
 
+		// Also when nobody is here anymore, because the last portal is still open then.
+		this.exit.tick();
+
 		if (this.members.isEmpty()) {
 			return;
 		}
@@ -958,6 +981,7 @@ public final class NullArmy {
 			this.raid.close();
 		}
 
+		this.exit.close();
 		this.members.values().forEach(NullMember::takeAway);
 		this.members.clear();
 		this.arrivals.clear();

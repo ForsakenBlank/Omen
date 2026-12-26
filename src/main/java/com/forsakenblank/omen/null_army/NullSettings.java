@@ -89,6 +89,18 @@ public final class NullSettings {
 			.describe("How many blocks around their leader null members look for players and hostile mobs with this order. The order itself needs a permission of its own.")
 			.gameWide());
 
+	public static final Setting<Integer> LEAVE_SHARE = ORDERS.add(
+		Setting.of("leave_share", new WholeType(1, MOST), 1)
+			.name("Null members for each portal")
+			.describe("How many of them share a portal when they leave through portals. With 1 everyone makes their own. There are never more than 30 portals at once, and then they share.")
+			.gameWide());
+
+	public static final Setting<Long> LEAVE_TIME = ORDERS.add(
+		Setting.of("leave_time", new DurationType(TimeUnit.SECONDS.toMillis(3), TimeUnit.MINUTES.toMillis(2)), TimeUnit.SECONDS.toMillis(15))
+			.name("Time to get to a portal")
+			.describe("Whoever is not in a portal after this leaves in smoke instead.")
+			.gameWide());
+
 	public static final Setting<Boolean> KICKED = DEATH.add(
 		Setting.of("kicked", BooleanType.INSTANCE, true)
 			.name("Kicked when they die")

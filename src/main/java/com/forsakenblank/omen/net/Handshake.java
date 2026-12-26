@@ -28,7 +28,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Handshake {
 	/** Raise this whenever a payload changes. A client with another number counts as not having Omen. */
-	public static final int PROTOCOL = 21;
+	public static final int PROTOCOL = 22;
 
 	private final OmenServer omen;
 	private final Map<UUID, HelloPayload> clients = new ConcurrentHashMap<>();

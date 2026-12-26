@@ -241,6 +241,10 @@ public final class BubbleRules {
 				cart.setPos(from);
 				cart.setDeltaMovement(Vec3.ZERO);
 				cart.needsSync = true;
+
+				if (cart instanceof Explosive explosive) {
+					explosive.caught();
+				}
 			}
 			default -> rest(entity, crossing);
 		}

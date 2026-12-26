@@ -165,13 +165,17 @@ public final class Strike {
 	 * Puts something in the world that belongs to this strike.
 	 *
 	 * @param life how many ticks it can stay at most
+	 * @return false when something kept it out of the world
 	 */
-	public <E extends Entity & Explosive> void add(E explosive, int life) {
+	public <E extends Entity & Explosive> boolean add(E explosive, int life) {
 		this.room--;
 
-		if (this.level.addFreshEntity(explosive)) {
-			this.flying.put(explosive, this.age + life);
+		if (!this.level.addFreshEntity(explosive)) {
+			return false;
 		}
+
+		this.flying.put(explosive, this.age + life);
+		return true;
 	}
 
 	/** If the target is under the open sky. Otherwise things start under the ceiling. */
@@ -231,7 +235,7 @@ public final class Strike {
 
 	/** If this strike can hurt someone or something. Asks every rule there is, and tells nobody. */
 	boolean mayHurt(Entity victim) {
-		if (victim instanceof Explosive || !this.rules.breaksBlocks && (victim instanceof BlockAttachedEntity || victim instanceof ArmorStand)) {
+		if (victim instanceof Explosive own && !own.isVulnerable() || !this.rules.breaksBlocks && (victim instanceof BlockAttachedEntity || victim instanceof ArmorStand)) {
 			return false;
 		}
 

@@ -212,7 +212,7 @@ Super weapons are Omen items. A fishing rod is the default for most of them, and
   - Blue skulls break hard blocks such as obsidian like in vanilla. A switch turns that off.
 - **SWP-04 Null horn (1.1.0, phase 4).** A goat horn that calls null members. See NUL-05.
 - **SWP-05 Null rod (1.1.0, phase 4).** A fishing rod that calls null members with ender pearls from the sky. See NUL-06.
-- **SWP-06 More super weapons (1.1.0, phase 8).** Whatever is ticked in `9 Super weapon checklist.md`. Phase 8 has four parts. The chat of a part gives each idea its own ID in this file with its full behaviour before it codes it. Part 1 made SWP-07 to SWP-12 and RUL-19.
+- **SWP-06 More super weapons (1.1.0, phase 8).** Whatever is ticked in `9 Super weapon checklist.md`. Phase 8 has four parts. The chat of a part gives each idea its own ID in this file with its full behaviour before it codes it. Part 1 made SWP-07 to SWP-12 and RUL-19. Part 2 made SWP-13, SWP-14 and NUL-12.
 - **SWP-07 Ammo (1.1.0, phase 8 part 1).** A weapon can need something for every shot, such as 64 TNT or 3 wither skulls. It is taken from the inventory of whoever uses it.
   - One switch for the whole server under Settings, Super weapons: "Weapons need ammo", off by default.
   - Each weapon has its own choice next to it: like the server (default), always, or never. And its own list of what one shot costs, with items and amounts. Empty means that it costs nothing.
@@ -240,6 +240,22 @@ Super weapons are Omen items. A fishing rod is the default for most of them, and
   - It has 1 durability left and breaks like a fishing rod when it is used. In the UI it is a switch when giving a weapon, and in commands `/omen weapon give <weapon> <who> <count> once`.
   - A Null rod or horn like this breaks right away too. The army then gets its orders from `/null` and the page in the UI.
   - Every other weapon with limited uses shows how many are left as its durability as well.
+- **SWP-13 Wolf shot (1.1.0, phase 8 part 2).** A fishing rod that calls a pack of angry wolves in armour that hunt whoever its user looks at.
+  - Aimed at a player or mob, up to 200 blocks away: after the delay the wolves come out of smoke around that one and hunt them. Aimed at a place: they come there and hunt the closest player or hostile mob within 24 blocks.
+  - When nobody is left to hunt, they go for whoever the user looks at for half a second, up to 64 blocks away. They lose track of someone who hides with Cloak 3 or in smoke, like null members do.
+  - They run after their target, and come out of smoke close to it when it is more than 32 blocks away.
+  - Settings: wolves (default 8, at most 50), how long they stay (default 1 minute, at most 10), health (default 10 hearts), damage of one bite (default 2 hearts), armour (on), and how much damage the armour takes until it breaks (default 64, like in Minecraft).
+  - Effects: a list of any potion effects, each with a strength and a time. Default Speed II, Strength I and Fire Resistance I for 1 minute. A time of 0 lasts as long as the wolf is there.
+  - They never hurt their user, or the user's team unless "hurts their team" is on. What they do counts as done by the user, so kills, grace period, arenas and friendly fire work.
+  - They are never saved, drop nothing, and cannot be tamed, fed, led or possessed. A ceasefire, a panic, a server stop and the end of their time make them vanish in smoke.
+  - Ammo: 16 bones.
+- **SWP-14 Portal barrage (1.1.0, phase 8 part 2).** Nether portals open all around the spot that is looked at, and all of them shoot TNT minecarts at it. Meant to be very destructive.
+  - The portals are scattered: on the ground and in the air, at random distances and heights, and never in rows. They never overlap, not with each other and not with those of another use. Each one faces the spot, and the ones in the air are tilted down to it.
+  - They open one after the other with a sound, shoot, and break apart when all carts are out. A cart goes off when it hits a block, a player or a mob.
+  - Settings: portals (default 20, at most 60), radius (default 24), height of the highest ones (default 14), carts from each portal (default 12, at most 100), ticks between two carts of the same portal (default 8), speed (default 30 blocks a second), spread of the carts around the spot (default 8), explosion power (default 6, TNT has 4), damage multiplier (default 1), and fire (off).
+  - The portals are only pictures of portals, see "Portals" in `2 Architecture.md`. Nobody can go through one to the Nether, no block is changed by them, they are never saved, and nothing of them is left after a ceasefire, a panic, a server stop or a crash.
+  - Where there is little room, such as in a cave, the portals are smaller and fewer. With no room at all, the use is refused.
+  - Ammo: 64 TNT and 10 obsidian.
 
 ## NUL: Null
 
@@ -293,6 +309,13 @@ Null is an army of fake players with black skins and scrambled names that obeys 
   - **Nickname** (`/nick <name>`, `/nick reset`): 3 to 16 characters, letters, numbers and `_`. The name of someone who has played here is refused, unless a setting allows it. A list of words that are not allowed.
   - **Skin** (`/skin <username>`, `/skin reset`): the skin of any account.
   - Nickname and skin stay after relogging until they are reset. Admins who see hidden players see the real name next to it. Every change is logged with the real name. A name or skin that an admin set with RUL-13 counts more than the player's own.
+- **NUL-12 Leave through portals (1.1.0, phase 8 part 2).** One more order: all null members open portals, walk into them, and are gone.
+  - `/null leave` for whoever leads them, `/omen null order leave` for admins and every null member there is, and in both places in the UI, as a pin and as a key. It is not part of going through the orders with sneak, because it cannot be taken back.
+  - They stop fighting at once. Portals like those of SWP-14 open near them, scattered and never overlapping. Everyone runs to one, vanishes in it with a sound and particles, and leaves with the normal leave message. A portal closes when nobody needs it anymore.
+  - Setting for how many null members share a portal (default 1, so everyone makes their own). There are never more than 30 at once, and then they share.
+  - Whoever did not reach a portal after 15 seconds (setting) leaves anyway, in smoke. The same goes for those who find no room for a portal. Those who are in stasis or on the way here are gone right away.
+  - They can still be attacked on the way, and do not hit back. A new order, a new leader or the Totem of Null does not bring them back.
+  - For admins it also ends a raid.
 
 ## New abilities
 
@@ -481,3 +504,10 @@ Players unlock abilities and traits and make them stronger in a tree that admins
   - A `?` button on every page plays its tutorial again. The Interface page has: hints on or off, start the tour again, and forget what was seen.
   - It only shows what that player has access to, so a normal player gets a short one and the owner the whole one. During a tour nothing is really changed on the server.
   - Hints also show once in the game for things that are easy to miss, such as the dash key after getting Dash. Saved in `client.json`.
+- **UI-18 Chest menus (1.1.0, phase 10).** Some screens of Omen are a chest or double chest with items in it, so that they work without Omen, such as the points shop. The items in them are buttons, and nobody can ever take one out.
+  - A left or right click on a button only does what the button is for: open another page, buy, change something, or nothing. Left and right can do different things, and the lore says which.
+  - Every other way to move an item does nothing: shift click, number keys, the key for the other hand, double click, dragging, dropping with Q or by clicking outside, and the middle click in creative mode. Nothing can be put in either, and the player's own inventory below stands still while the menu is open.
+  - The server decides. After every click the game gets the whole screen again, also what is on the cursor and in the other hand, so that no item seems to be there that is not.
+  - Every button is marked with hidden data. If one gets out anyway, such as through another mod, it is deleted as soon as it is in an inventory, on the ground or in a container.
+  - Slots for real items, such as the own side of a trade or the reward of a bounty, are a different kind of slot in the same screen. Only those can be used normally, and a screen says which ones they are.
+  - Used by the trade screen (SOC-04), the points shop (EVT-13), bounties (EVT-14), and every later screen that is a chest with buttons.

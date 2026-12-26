@@ -20,7 +20,7 @@ public final class WeaponSettings {
 	public static final Setting<Integer> MOST_EXPLOSIVES = LIMITS.add(
 		Setting.of("most_explosives", new WholeType(10, 10000), 1000)
 			.name("Most explosives at once")
-			.describe("How much TNT and how many skulls, arrows and lightning bolts of super weapons can be in the world at the same time, of all players together. The rest waits for its turn, so nothing is lost.")
+			.describe("How much TNT and how many skulls, arrows, lightning bolts, minecarts and wolves of super weapons can be in the world at the same time, of all players together. The rest waits for its turn, so nothing is lost.")
 			.gameWide());
 
 	public static final Setting<List<String>> BANNED_ARENAS = LIMITS.add(

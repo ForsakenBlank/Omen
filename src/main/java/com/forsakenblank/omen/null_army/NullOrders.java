@@ -114,6 +114,11 @@ public final class NullOrders {
 			return Text.tr("null.removed_all", "Sent away %s null members.", count);
 		}
 
+		if (order == NullOrder.LEAVE) {
+			this.army.exit.start(this.army.members().stream().filter(member -> leader.getUUID().equals(this.army.leaderIdOf(member))).toList());
+			return Text.tr("null.leaving", "%s null members leave through portals.", count);
+		}
+
 		if (order == NullOrder.EVERYONE && !this.mayAttackEveryone(leader)) {
 			throw new RefusedException(Text.tr("null.everyone_denied", "You do not have the permission to let them attack everyone."));
 		}
@@ -128,7 +133,7 @@ public final class NullOrders {
 		return this.describe(leader, next);
 	}
 
-	/** Sneaking with a horn or rod goes through all orders. Sending them away is not one of them, because that has a click of its own. */
+	/** Sneaking with a horn or rod goes through all orders. Sending them away is not one of them, because that has a click of its own, and neither is leaving through portals, because it cannot be taken back. */
 	Component next(ServerPlayer leader) throws RefusedException {
 		List<Given> all = new ArrayList<>(List.of(NOTHING, new Given(NullOrder.ATTACK, NullShape.CIRCLE)));
 
@@ -178,6 +183,14 @@ public final class NullOrders {
 
 		if (order == NullOrder.AWAY) {
 			return this.army.removeAll(actor);
+		}
+
+		if (order == NullOrder.LEAVE) {
+			if (this.army.members().isEmpty() && this.army.raid() == null) {
+				throw new RefusedException(Text.tr("null.none_here", "There are no null members."));
+			}
+
+			return this.army.leaveAll();
 		}
 
 		if (order == NullOrder.ATTACK && target == null) {

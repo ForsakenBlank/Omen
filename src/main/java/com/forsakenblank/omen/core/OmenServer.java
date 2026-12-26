@@ -61,6 +61,7 @@ import com.forsakenblank.omen.permission.PermissionService;
 import com.forsakenblank.omen.permission.LoadoutStore;
 import com.forsakenblank.omen.permission.RoleStore;
 import com.forsakenblank.omen.permission.TemporaryService;
+import com.forsakenblank.omen.portal.Portals;
 import com.forsakenblank.omen.rules.Border;
 import com.forsakenblank.omen.rules.CommandRules;
 import com.forsakenblank.omen.rules.DimensionLocks;
@@ -127,6 +128,8 @@ public final class OmenServer {
 	public final BrainService brains;
 	public final DecoyService decoys;
 	public final DummyService dummies;
+	/** Pictures of nether portals, for super weapons and null members. */
+	public final Portals portals = new Portals();
 	public final NullArmy army;
 	public final FootprintService footprints;
 	public final ListenerService listeners;
@@ -286,6 +289,8 @@ public final class OmenServer {
 		this.guard("silence", this.silence::tick);
 		this.guard("areas", this.areas::tick);
 		this.guard("decoys", this.decoys::tick);
+		// Before everyone who uses them.
+		this.guard("portals", this.portals::tick);
 		this.guard("null members", this.army::tick);
 		this.guard("what fake players think", this.brains::tick);
 		this.guard("fake players", this.bots::tick);

@@ -64,6 +64,7 @@ public final class Attacks {
 			}
 			case AreaEffectCloud cloud -> personally(cloud.getOwner());
 			case Mob mob when PossessService.behind(mob) != null -> PossessService.behind(mob);
+			case OnBehalf fighter -> fighter.fightsFor();
 			case OwnableEntity pet -> pet.getRootOwner() instanceof ServerPlayer player ? player : null;
 			case null, default -> null;
 		};

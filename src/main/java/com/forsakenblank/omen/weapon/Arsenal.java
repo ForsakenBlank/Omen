@@ -16,6 +16,8 @@ public final class Arsenal {
 		new ItemStore.Ready("wither_skull_cannon", "Wither skull cannon", ItemKinds.SKULLS, values -> { }),
 		new ItemStore.Ready("arrow_storm", "Arrow storm", ItemKinds.ARROW_STORM, values -> { }),
 		new ItemStore.Ready("lightning_storm", "Lightning storm", ItemKinds.LIGHTNING_STORM, values -> { }),
+		new ItemStore.Ready("wolf_shot", "Wolf shot", ItemKinds.WOLVES, values -> { }),
+		new ItemStore.Ready("portal_barrage", "Portal barrage", ItemKinds.PORTAL_BARRAGE, values -> { }),
 		new ItemStore.Ready("null_horn", "Null horn", ItemKinds.NULL_HORN, values -> { }),
 		new ItemStore.Ready("null_rod", "Null rod", ItemKinds.NULL_ROD, values -> { }));
 

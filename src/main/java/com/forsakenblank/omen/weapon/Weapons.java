@@ -245,7 +245,10 @@ public final class Weapons {
 	}
 
 	public Stopped stopAll() {
-		return this.stop(strike -> true);
+		Stopped stopped = this.stop(strike -> true);
+		// Also the ones through which null members leave.
+		this.omen.portals.clear();
+		return stopped;
 	}
 
 	/** Stops everything that this player fired. */

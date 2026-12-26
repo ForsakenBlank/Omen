@@ -76,7 +76,7 @@ public final class NullOrdersPage extends ViewPage<View.NullOrders> {
 		}
 
 		UiButton give = button(Text.tr("ui.null.give_order", "Give"), order.id(), view);
-		return row.button(order == NullOrder.AWAY ? give.look(UiButton.Look.DANGER) : give.selected(() -> on)).button(ListTab.pinButton(target(order)));
+		return row.button(order == NullOrder.AWAY || order == NullOrder.LEAVE ? give.look(UiButton.Look.DANGER) : give.selected(() -> on)).button(ListTab.pinButton(target(order)));
 	}
 
 	private static PinTarget target(NullOrder order) {
@@ -97,6 +97,7 @@ public final class NullOrdersPage extends ViewPage<View.NullOrders> {
 			case HOLD -> Items.SHIELD;
 			case FORMATION -> Items.WHITE_BANNER;
 			case STOP -> Items.WHITE_WOOL;
+			case LEAVE -> Items.OBSIDIAN;
 			case AWAY -> Items.BARRIER;
 		};
 	}
@@ -109,6 +110,7 @@ public final class NullOrdersPage extends ViewPage<View.NullOrders> {
 			case HOLD -> Text.tr("ui.null.order.hold", "They stay here and only fight who comes close");
 			case FORMATION -> Text.tr("ui.null.order.formation", "They stand around you in a shape that turns with you");
 			case STOP -> Text.tr("ui.null.order.stop", "They follow you, but fight nobody and do not hit back");
+			case LEAVE -> Text.tr("ui.null.order.leave", "They open portals near them, walk in, and leave the game. This cannot be taken back");
 			case AWAY -> Text.tr("ui.null.order.away", "All of them leave the game");
 		};
 	}

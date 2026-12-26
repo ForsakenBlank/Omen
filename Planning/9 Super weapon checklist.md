@@ -1,8 +1,8 @@
 # Super weapon checklist
 
-More super weapons and Null ideas for update 1.1.0, because you asked for some. Phase 8 builds what is ticked here, in four parts. What is built already is not in this list anymore, see `1 Features.md`. You can still tick more or write notes, on the branch that is named in the next prompt.
+More super weapons and Null ideas for update 1.1.0, because you asked for some. Phase 8 builds what is ticked here, in five parts. What is built already is not in this list anymore, see `1 Features.md`. You can still tick more or write notes, on the branch that is named in the next prompt.
 
-Part 1 is done. Part 2 builds section 2, part 3 builds section 4, and part 4 builds section 5. Something that is ticked in section 1 or 3 from now on is built in part 2.
+Parts 1 and 2 are done. Part 3 builds section 4, and part 4 builds section 5. Something that is ticked in section 1, 2 or 3 from now on is built in part 5, together with what is ticked in `10 Homebase checklist.md`.
 
 These are in the update already, so they are not in this list: Nuke, Stab, Line and Scatter shot, the wither skull cannon, the Null horn and rod, orders, the Totem of Null, and raids. Every new weapon gets the same shared settings as those: item, uses, cooldown, range, warning, and if it breaks blocks.
 
@@ -20,11 +20,7 @@ These are in the update already, so they are not in this list: Nuke, Stab, Line 
 
 ## 2. Guns and traps
 
-- [x] **Wolf shot**: A rod that calls a pack of angry wolves in armour that hunt whoever you look at. Settings for how many, armour and time. Also settings for their effects like strength, speed and fire resistance and their time.
 - [ ] **Pearl cannon**: Fires you, or your whole team, to the place you look at, up to 500 blocks away, without fall damage.
-- [x] **Portal barrage (Big)**: Loads of nether portals spawn all around in an area where you look at and they all shoot TNT minecarts out from the portals. (very destructive) like clownpierces super weapon 
-  - Your note: the portals spawn all around, not in an orderly fashion. They have to be scattered, but not overlapping.
-- [x] **Null leave through portals**: From your own ideas. The commander or an admin can command the null members to leave. Then they all make portals, go through them, and are gone. Uses the same portals as the portal barrage.
 - [ ] **Sculk prison (Big)**: A closed sculk dome grows around the target with small Wardens inside. After 15 seconds everything goes back to how it was.
 - [ ] **Black hole**: Pulls in players, mobs, items and arrows for 5 seconds, then explodes.
 - [ ] **Guardian laser**: A beam from the sky that you steer by looking. It burns whatever it touches while you hold it.

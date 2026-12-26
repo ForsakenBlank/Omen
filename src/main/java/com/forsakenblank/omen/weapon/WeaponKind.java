@@ -59,8 +59,9 @@ public abstract class WeaponKind extends SavedKind {
 	/** Null for a weapon that breaks nothing by itself. */
 	private final @Nullable Setting<Boolean> breaksBlocks;
 	private final @Nullable Setting<Boolean> drops;
-	/** Null for a weapon that hurts nobody by itself. */
+	/** Null for a weapon that never hurts whoever uses it. */
 	private final @Nullable Setting<Boolean> hurtsSelf;
+	/** Null for a weapon that hurts nobody by itself. */
 	private final @Nullable Setting<Boolean> hurtsTeam;
 
 	/**
@@ -69,14 +70,19 @@ public abstract class WeaponKind extends SavedKind {
 	 * @param aims   if it is aimed by looking. Otherwise it has no range, no circle and no warning
 	 * @param hurts  if it hurts someone by itself
 	 * @param breaks if it breaks blocks by itself. Only together with {@code hurts}
+	 * @param self   if it could hurt whoever uses it. Only together with {@code hurts}
 	 * @param delay  how long it takes at the start, in milliseconds
 	 * @param waits  what happens after the delay
 	 * @param ammo   what one shot costs at the start, when weapons need ammo
 	 */
-	protected record Shared(boolean aims, boolean hurts, boolean breaks, long delay, String waits, List<ItemAmount> ammo) {
+	protected record Shared(boolean aims, boolean hurts, boolean breaks, boolean self, long delay, String waits, List<ItemAmount> ammo) {
 
 		/** Kinds in other packages make one too. */
 		public Shared {
+		}
+
+		public Shared(boolean aims, boolean hurts, boolean breaks, long delay, String waits, List<ItemAmount> ammo) {
+			this(aims, hurts, breaks, hurts, delay, waits, ammo);
 		}
 	}
 
@@ -128,7 +134,7 @@ public abstract class WeaponKind extends SavedKind {
 		this.drops = !shared.breaks ? null : hits.add(Setting.of("drops", BooleanType.INSTANCE, false)
 			.name("Broken blocks drop items")
 			.describe("Off: nothing is left of the blocks, and what was in chests is gone too. On: all of it lies at the target when the shot is over, in at most 100 stacks."));
-		this.hurtsSelf = hits.add(Setting.of("hurts_self", BooleanType.INSTANCE, true)
+		this.hurtsSelf = !shared.self ? null : hits.add(Setting.of("hurts_self", BooleanType.INSTANCE, true)
 			.name("Hurts whoever used it")
 			.describe("If the one who fires it can be hurt by it."));
 		this.hurtsTeam = hits.add(Setting.of("hurts_team", BooleanType.INSTANCE, false)

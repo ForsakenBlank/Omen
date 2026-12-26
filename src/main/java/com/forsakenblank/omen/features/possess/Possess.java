@@ -12,6 +12,7 @@ import com.forsakenblank.omen.setting.DurationType;
 import com.forsakenblank.omen.setting.ListType;
 import com.forsakenblank.omen.setting.Setting;
 import com.forsakenblank.omen.setting.WholeType;
+import com.forsakenblank.omen.weapon.Explosive;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -124,7 +125,7 @@ public final class Possess extends Ability {
 			return Text.tr("possess.has_name", "A mob with a name tag cannot be possessed.");
 		}
 
-		if (mob instanceof EnderDragon || mob instanceof WitherBoss || mob.isNoAi() || activation.setting(this.banned).contains(mob.getType())) {
+		if (mob instanceof EnderDragon || mob instanceof WitherBoss || mob instanceof Explosive || mob.isNoAi() || activation.setting(this.banned).contains(mob.getType())) {
 			return Text.tr("possess.banned", "This mob cannot be possessed: %s.", name);
 		}
 

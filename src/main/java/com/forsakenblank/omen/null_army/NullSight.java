@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Finds who someone looks at. Never someone who they may not know about. */
-final class NullSight {
+public final class NullSight {
 	/** How far next to someone still counts as looking at them, and how much more that is for each block of distance. */
 	private static final double NEXT_TO = 0.4;
 	private static final double FURTHER = 0.02;
@@ -22,7 +22,7 @@ final class NullSight {
 	}
 
 	/** A player who is looked at, from far away. Gives null for someone who looks like a mob, because that would tell who it is. */
-	static @Nullable ServerPlayer player(ServerPlayer viewer, double range) {
+	public static @Nullable ServerPlayer player(ServerPlayer viewer, double range) {
 		OmenServer omen = OmenServer.get();
 
 		if (omen == null) {
@@ -47,7 +47,7 @@ final class NullSight {
 	}
 
 	/** Anyone who is looked at, also mobs. */
-	static @Nullable LivingEntity anyone(ServerPlayer viewer, double range) {
+	public static @Nullable LivingEntity anyone(ServerPlayer viewer, double range) {
 		OmenServer omen = OmenServer.get();
 
 		if (omen == null) {

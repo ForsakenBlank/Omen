@@ -6,6 +6,8 @@ import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.feature.Feature;
 import com.forsakenblank.omen.items.AbilityType;
 import com.forsakenblank.omen.setting.CommandNameType;
+import com.forsakenblank.omen.setting.EffectAmount;
+import com.forsakenblank.omen.setting.EffectAmountType;
 import com.forsakenblank.omen.setting.EnchantmentCap;
 import com.forsakenblank.omen.setting.EnchantmentCapType;
 import com.forsakenblank.omen.setting.EnchantmentLevel;
@@ -19,6 +21,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import com.mojang.brigadier.tree.CommandNode;
@@ -53,6 +56,7 @@ public final class Entries {
 			case Item item -> new ItemStack(item).getHoverName();
 			case ItemAmount amount -> new ItemStack(amount.item()).getHoverName();
 			case MobEffect effect -> effect.getDisplayName();
+			case EffectAmount amount -> amount.effect().value().getDisplayName();
 			case EntityType<?> entity -> entity.getDescription();
 			case Potion potion -> Text.tr("ui.entry.potion", "%s (%s)", PotionContents.createItemStack(Items.POTION, BuiltInRegistries.POTION.wrapAsHolder(potion)).getHoverName(),
 				String.valueOf(BuiltInRegistries.POTION.getKey(potion).getPath()));
@@ -69,6 +73,7 @@ public final class Entries {
 			case Item item -> Picture.of(item);
 			case ItemAmount amount -> Picture.of(amount.item());
 			case MobEffect effect -> Picture.of(effect);
+			case EffectAmount amount -> Picture.of(amount.effect().value());
 			case EntityType<?> entity -> Picture.of(entity);
 			case Potion potion -> Picture.of(Items.POTION);
 			case EnchantmentCap cap -> Picture.of(Items.ENCHANTED_BOOK);
@@ -125,6 +130,9 @@ public final class Entries {
 			UiScreen.show(new ItemPopup(title, item -> onPick.accept((T) item)));
 		} else if (type == ItemAmountType.INSTANCE) {
 			UiScreen.show(new ItemPopup(title, item -> onPick.accept((T) new ItemAmount(item, 1))));
+		} else if (type == EffectAmountType.INSTANCE) {
+			UiScreen.show(new PickPopup<>(title, false, choices(RegistryType.EFFECT),
+				effect -> onPick.accept((T) new EffectAmount(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect), 1, TimeUnit.MINUTES.toMillis(1)))));
 		} else if (type == EnchantmentCapType.INSTANCE) {
 			UiScreen.show(new PickPopup<>(title, false, enchantments(), cap -> onPick.accept((T) cap)));
 		} else if (type instanceof EnchantmentLevelType) {

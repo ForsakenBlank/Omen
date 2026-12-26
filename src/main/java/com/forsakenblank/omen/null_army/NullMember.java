@@ -92,6 +92,8 @@ public final class NullMember implements Bot.Life, Cause {
 	private boolean posted;
 	/** Who it was sent to attack, before anything else. */
 	private @Nullable LivingEntity prey;
+	/** Where it goes to leave through a portal, or null. It listens to nobody anymore. */
+	private @Nullable Vec3 exit;
 	private List<LivingEntity> near = List.of();
 	private long searchedAt = -SEARCH_EVERY;
 
@@ -170,6 +172,8 @@ public final class NullMember implements Bot.Life, Cause {
 			return Text.tr("null.dies", "dead");
 		} else if (this.isDoomed()) {
 			return Text.tr("null.doomed", "dies soon");
+		} else if (this.isLeaving()) {
+			return Text.tr("null.leaves", "leaves through a portal");
 		} else if (FreezeService.isFrozen(body)) {
 			return Text.tr("null.frozen", "frozen");
 		} else if (this.brain != null && this.brain.isHealing()) {
@@ -215,6 +219,10 @@ public final class NullMember implements Bot.Life, Cause {
 
 	/** Its side got a new order. */
 	void ordered(NullOrder order) {
+		if (this.isLeaving()) {
+			return;
+		}
+
 		this.posted = false;
 		this.prey = null;
 		ServerPlayer body = this.body();
@@ -247,6 +255,10 @@ public final class NullMember implements Bot.Life, Cause {
 	/** Following someone who is hidden, or who only watches, would tell where they are. In a raid, it goes after its target like after a leader. */
 	@Override
 	public @Nullable LivingEntity leader() {
+		if (this.isLeaving()) {
+			return null;
+		}
+
 		if (this.isInRaid()) {
 			return this.order().order() == NullOrder.HOLD ? null : this.raid().prey(this);
 		}
@@ -268,7 +280,17 @@ public final class NullMember implements Bot.Life, Cause {
 
 	@Override
 	public Vec3 post() {
-		return this.post;
+		return this.exit == null ? this.post : this.exit;
+	}
+
+	/** It goes here from now on, and does nothing else until {@link NullExit} takes it out of the world. */
+	void leaveTo(Vec3 place) {
+		this.exit = place;
+		this.prey = null;
+	}
+
+	boolean isLeaving() {
+		return this.exit != null;
 	}
 
 	/** If it is meant to fight this kind of enemy for its leader. */
@@ -281,7 +303,7 @@ public final class NullMember implements Bot.Life, Cause {
 		NullOrders.Given order = this.order();
 		LivingEntity prey = this.prey();
 
-		if (order.order() == NullOrder.STOP) {
+		if (order.order() == NullOrder.STOP || this.isLeaving()) {
 			return List.of();
 		} else if (order.order() == NullOrder.ATTACK && order.target() != null) {
 			return List.of(order.target());
@@ -327,7 +349,7 @@ public final class NullMember implements Bot.Life, Cause {
 	/** Whoever stops fighting does not even hit back. */
 	@Override
 	public boolean spares(LivingEntity other) {
-		return this.order().order() == NullOrder.STOP || this.isDoomed() || this.army.spares(this, other);
+		return this.order().order() == NullOrder.STOP || this.isDoomed() || this.isLeaving() || this.army.spares(this, other);
 	}
 
 	@Override
@@ -495,7 +517,7 @@ public final class NullMember implements Bot.Life, Cause {
 		if (this.popped) {
 			this.popped = false;
 
-			if (!this.isDoomed() && this.stasisLeft > 0 && this.omen.settings.get(NullSettings.STASIS)) {
+			if (!this.isDoomed() && !this.isLeaving() && this.stasisLeft > 0 && this.omen.settings.get(NullSettings.STASIS)) {
 				this.vanish(body);
 				return;
 			}

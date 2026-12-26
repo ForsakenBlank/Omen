@@ -14,6 +14,8 @@ import com.forsakenblank.omen.client.ui.widget.UiButton;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.setting.Counted;
+import com.forsakenblank.omen.setting.DurationType;
+import com.forsakenblank.omen.setting.EffectAmount;
 import com.forsakenblank.omen.setting.EnchantmentCap;
 import com.forsakenblank.omen.setting.EnchantmentLevel;
 import com.forsakenblank.omen.setting.ListType;
@@ -103,7 +105,11 @@ public final class ListPopup<E> extends Popup {
 		private EntryLine(E entry) {
 			this.name = Entries.name(ListPopup.this.type.entry, entry);
 			this.picture = Entries.picture(entry);
-			this.amount = entry instanceof Counted<?> counted ? this.add(new UiButton(amountText(counted), () -> this.askAmount(entry, counted))) : null;
+			this.amount = switch (entry) {
+				case Counted<?> counted -> this.add(new UiButton(amountText(counted), () -> this.askAmount(entry, counted)));
+				case EffectAmount effect -> this.add(new UiButton(amountText(effect), () -> this.askEffect(entry, effect)));
+				default -> null;
+			};
 			this.remove = this.add(new UiButton(Text.tr("ui.remove", "Remove"), () -> {
 				ListPopup.this.entries.remove(entry);
 				ListPopup.this.refresh();
@@ -121,6 +127,20 @@ public final class ListPopup<E> extends Popup {
 			}
 
 			return entry.count() == 0 ? Text.tr("ui.list.banned", "Banned") : Text.tr("ui.list.level", "Level %s", entry.count());
+		}
+
+		private static Component amountText(EffectAmount effect) {
+			return effect.time() == 0
+				? Text.tr("ui.list.effect_always", "Level %s, no end", effect.strength())
+				: Text.tr("ui.list.effect", "Level %s, %s", effect.strength(), DurationType.text(effect.time()));
+		}
+
+		@SuppressWarnings("unchecked")
+		private void askEffect(E entry, EffectAmount effect) {
+			UiScreen.show(new EffectPopup(this.name, effect, changed -> {
+				ListPopup.this.entries.set(ListPopup.this.entries.indexOf(entry), (E) changed);
+				ListPopup.this.refresh();
+			}));
 		}
 
 		@SuppressWarnings("unchecked")

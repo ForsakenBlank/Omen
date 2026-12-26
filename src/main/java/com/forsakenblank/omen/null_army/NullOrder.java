@@ -13,6 +13,8 @@ public enum NullOrder implements Choice {
 	FORMATION("formation", "Formation"),
 	/** They follow, but do not fight, whatever happens. */
 	STOP("stop", "Stop fighting"),
+	/** They open portals and leave through them. Nothing brings them back. */
+	LEAVE("leave", "Leave through portals"),
 	AWAY("away", "Send away");
 
 	private final String id;
