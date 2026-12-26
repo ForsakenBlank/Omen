@@ -40,6 +40,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import org.jspecify.annotations.Nullable;
@@ -89,6 +90,10 @@ public final class Tracker extends Ability {
 		private long nextUpdate;
 		/** Null while they are in another dimension. */
 		private @Nullable Vec3 place;
+		/** The world of that place. */
+		private @Nullable Level world;
+		/** Someone inside of smoke is not found, and nothing is known from before. */
+		private boolean unseen;
 		private TrackerPayload sent = TrackerPayload.NOTHING;
 
 		private Trail(UUID target, UUID look, Component name) {
@@ -191,7 +196,7 @@ public final class Tracker extends Ability {
 		if (now >= trail.nextUpdate) {
 			long wait = activation.setting(this.updates.get(activation.level() - 1));
 			trail.nextUpdate = now + (wait == 0 ? 1 : MovementService.ticks(wait));
-			trail.place = target.level() == player.level() ? target.position() : null;
+			locate(omen, player, target, trail);
 		}
 
 		if (activation.setting(this.heartbeat) && now % HEARTBEAT_EVERY == 0) {
@@ -206,6 +211,24 @@ public final class Tracker extends Ability {
 		} else if (now % TEXT_EVERY == 0) {
 			player.displayClientMessage(text(player, trail, live, true), true);
 		}
+	}
+
+	/** Someone inside of smoke cannot be found, so the arrow keeps pointing at where they were before. */
+	private static void locate(OmenServer omen, ServerPlayer player, ServerPlayer target, Trail trail) {
+		if (trail.world != player.level()) {
+			trail.place = null;
+		}
+
+		boolean isHere = target.level() == player.level();
+		trail.world = player.level();
+
+		if (isHere && omen.smoke.conceals(player, target)) {
+			trail.unseen = trail.place == null;
+			return;
+		}
+
+		trail.unseen = false;
+		trail.place = isHere ? target.position() : null;
 	}
 
 	/** Null when the player may no longer know where they are. */
@@ -244,6 +267,10 @@ public final class Tracker extends Ability {
 
 	/** @param withArrow for players without Omen, who only have this text */
 	private static Component text(ServerPlayer player, Trail trail, boolean live, boolean withArrow) {
+		if (trail.unseen) {
+			return Text.tr("tracker.unseen", "%s cannot be found right now", trail.name);
+		}
+
 		if (trail.place == null) {
 			return Text.tr("tracker.other_world", "%s is in another dimension", trail.name);
 		}

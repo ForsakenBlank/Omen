@@ -118,6 +118,8 @@ public final class LockdownService implements Savable {
 			}
 		}
 
+		// What players left behind who are not here anymore.
+		this.omen.areas.clear();
 		this.changed(actor, hold ? "panic and hold" : "panic", "everyone", wasHeld ? "held" : "not held",
 			(this.held ? "held" : "not held") + ", abilities turned off: " + count);
 		return count;

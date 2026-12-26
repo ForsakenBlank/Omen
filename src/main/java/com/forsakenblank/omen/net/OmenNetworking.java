@@ -48,6 +48,7 @@ public final class OmenNetworking {
 		PayloadTypeRegistry.playS2C().register(XSensePayload.TYPE, XSensePayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(TrackerPayload.TYPE, TrackerPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(ArenaBoxPayload.TYPE, ArenaBoxPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(SmokePayload.TYPE, SmokePayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(SightPayload.TYPE, SightPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(SpectatePayload.TYPE, SpectatePayload.CODEC);
 		PayloadTypeRegistry.playS2C().registerLarge(PreviewPayload.TYPE, PreviewPayload.CODEC, ViewPayload.MAX_SIZE);

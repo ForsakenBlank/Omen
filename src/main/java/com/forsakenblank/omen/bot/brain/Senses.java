@@ -1,6 +1,7 @@
 package com.forsakenblank.omen.bot.brain;
 
 import com.forsakenblank.omen.combat.Attacks;
+import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.identity.IdentityService;
 import com.forsakenblank.omen.lives.LivesService;
 import com.forsakenblank.omen.moderation.FreezeService;
@@ -49,7 +50,13 @@ final class Senses {
 
 	/** Quick, for every tick. */
 	static boolean isThere(ServerPlayer body, @Nullable LivingEntity other) {
-		return other != null && other != body && other.isAlive() && other.level() == body.level() && !IdentityService.isHidden(other);
+		return other != null && other != body && other.isAlive() && other.level() == body.level() && !IdentityService.isHidden(other) && !isInSmoke(body, other);
+	}
+
+	/** Bots lose sight of each other in smoke like players do. */
+	private static boolean isInSmoke(ServerPlayer body, LivingEntity other) {
+		OmenServer omen = OmenServer.get();
+		return omen != null && omen.smoke.isBetween(body, other);
 	}
 
 	boolean canSee(LivingEntity other) {

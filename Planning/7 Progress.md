@@ -7,7 +7,7 @@ Update 1.1.0. Tick a phase when it is finished and pushed. The notes of 1.0.0 ar
 - [x] Phase 3: Null members and how they fight
 - [x] Phase 4: The Null army
 - [x] Phase 5: New abilities and traits
-- [ ] Phase 6: Smoke, shields and traps
+- [x] Phase 6: Smoke, shields and traps
 - [ ] Phase 7: Possess
 - [ ] Phase 8: More super weapons
 - [ ] Phase 9: Loot and mobs
@@ -180,6 +180,34 @@ Server and players should use this same jar. No network payload changed, so the 
 - **Night Creature.** Night is from 13000 to 23000. Sun is from 0 to 12000 with open sky and no rain. Dusk and dawn change nothing.
 - **Lucky.** The extra roll is one more roll of the first pool of the table that applies. Only the most expensive offer of a table can get better, and what the table shows is what comes out. A better offer is used up when it is taken.
 - **Lent traits.** A trait from Mimic is in the Traits tab while it lasts, with its one level. It cannot be switched off there.
+
+### Phase 6: Smoke, shields and traps
+
+Branch: `claude/pensive-cori-ut72oi`. Build: confirmed by GitHub Actions.
+
+Server and players need this same build, because the network protocol number went up to 19.
+
+**What differs from the plan, or was decided:**
+
+- **Commands.** `/smoke [level]`, `/bubble [level]`, `/mobcommand [level]` and `/rune [level] [effect]`. The default level of each is 3. A rune without an effect is Slow. None of them has a cooldown by default, like the other abilities, so set one before a real event.
+- **What stays.** Smoke and runes stay when their owner dies or leaves. Panic, lockdown, freezing, a lost permission and a restart take them away. A bubble and Mob Command are abilities that are on, so they end with the player, and using them again turns them off. Nothing of this works inside of an arena where the ability is switched off, also when it is thrown in from outside.
+- **Smoke Bomb.** It lands at once where the player looks and falls down to the ground from there, with a trail of smoke. Dropping it at the feet needs a key or an ability item, because nobody can sneak while typing.
+- Whoever is completely inside is not sent to other games at all until someone is within 3 blocks (the 2 blocks of sight and 1 more). That counts for mobs, bots and decoys too, because otherwise only players would vanish. Whoever sticks out of the smoke is seen.
+- Admins who see hidden players still get the bodies. The setting for the user and their team counts for fog, bodies, name tags, X-Sense and Tracker.
+- Tracker keeps pointing at where someone was before they went in. Null members, decoys and dummies lose people in smoke. Swap, null orders and the locator bar do not find them, footprints in there are not shown, and shared maps do not show them.
+- With Omen, someone inside does not see name tags further away than the fog, because Minecraft draws them through it.
+- **Bubble Shield.** Where something comes from decides: a hit by where the attacker stands, an explosion by where its middle is. TNT lies on the dome and goes off there. Arrows and tridents bounce off and can be picked up. Ender pearls land on the dome. Other projectiles are gone.
+- Also stopped: splash potions that break next to it, lingering clouds and dragon breath, lightning, guardians, sonic booms, evoker fangs, falling anvils and dripstone. Armour stands, item frames, crystals and vehicles inside are safe too. Sand can fall in, and players can still build and break inside from outside.
+- Every explosion that reaches it costs what it would do to someone at the edge, also when nobody is inside. One normal TNT takes 57, so it bursts levels 1 and 2. The hit that bursts it is still stopped.
+- **Mob Command.** Mobs that obey cannot hurt the user, the team or each other at all, also not with an arrow that was meant for someone else. A mob that the user attacks does not join. The user sees on the action bar how many obey.
+- A possessed mob is not possible before phase 7. That phase has to leave it out, see the API notes.
+- **Trap Rune.** It does not set off for anyone with Cloak 3, like pressure plates, and not where the owner could not hurt that player (grace period, arenas without PvP). Someone on a horse sets it off with the feet of the horse. The alarm says where, and not who.
+- Someone else's rune on the same block is not told to a player who places one there.
+
+**Known limits:**
+
+- Without Omen, blindness is a bit further than 2 blocks, stops sprinting, and does not hide name tags of players outside.
+- That a body disappears tells a changed game that someone went out of sight, but not where they are.
 
 ## Still open from 1.0.0
 

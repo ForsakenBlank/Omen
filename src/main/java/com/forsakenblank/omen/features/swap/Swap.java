@@ -106,7 +106,7 @@ public final class Swap extends Ability {
 		return hit != null && hit.getEntity() instanceof ServerPlayer target ? target : null;
 	}
 
-	/** Someone hidden or disguised as a mob is not a player as far as others know, so they must not be found this way either. */
+	/** Someone hidden, inside of smoke or disguised as a mob is not a player as far as others know, so they must not be found this way either. */
 	private static boolean isPossible(OmenServer omen, ServerPlayer player, Entity entity) {
 		// Someone who is frozen stays where they are.
 		if (!(entity instanceof ServerPlayer target) || !target.isAlive() || target.isSpectator() || FreezeService.isFrozen(target)) {
@@ -114,7 +114,7 @@ public final class Swap extends Ability {
 		}
 
 		Face face = omen.identity.face(player, target);
-		return !face.hidden() && face.mob() == null;
+		return !face.hidden() && face.mob() == null && !omen.smoke.isBetween(player, target);
 	}
 
 	@Override

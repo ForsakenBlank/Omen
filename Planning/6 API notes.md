@@ -572,3 +572,27 @@ For later phases:
 - `omen.lives.expectHearts(player)` keeps a change of max hearts out of the life log, for what goes away by itself.
 - Bubble Shield (ABL-15) has to think of `SizeShift`: a player can be much bigger than one block.
 
+## Phase 6: Smoke, shields and traps
+
+Minecraft:
+
+- `Projectile#hitTargetOrDeflectSelf` is where every projectile ends up right before it hits something. It is at the place of the hit already then, and `oldPosition()` is where it was at the start of the tick. `ProjectileDeflection.REVERSE` as the answer stops an arrow with Piercing.
+- `ServerExplosion#hurtEntities` asks `ignoreExplosion` of everything first, so that is the place to leave something out of any explosion. `calculateExplodedPositions` has the blocks. Firework rockets do their damage without an explosion.
+- `LivingEntity#canAttack(LivingEntity)` is asked by all target goals, by brains (`StartAttacking`, `StopAttackingIfTargetInvalid`) and by `NeutralMob`. Only the Warden has `canTargetEntity` instead, and it needs anger to keep a target.
+- Mobs with a brain keep their target in `MemoryModuleType.ATTACK_TARGET`, and `setTarget` alone does nothing for them. Setting and erasing a memory that a mob does not have is safe, but `getMemory` throws.
+- `TrackedEntity#updatePlayer` sends or removes a body for one game at once, whatever changed about who may see it.
+- The locator bar and shared maps show players too.
+- Fog is worked out in `FogRenderer#setupFog`, in a `FogData`. Name tags are drawn through fog.
+- `DamageSource#getDirectEntity` is null for lightning. `sourcePositionRaw` has the place for beds and respawn anchors.
+- `Event#addPhaseOrdering` puts a listener after all others.
+- `cdn.modrinth.com` was blocked again. A local compile works without Carpet, see phase 15 above.
+
+For later phases:
+
+- **A new kind of area** extends `Area`, and `omen.areas.add` puts it in the world. Ask with `Areas.having(Kind.class, level)`, which is null when there is none, and then `at` or `near`. With a time of its own it ends by itself and stays when its owner leaves. With time 0, the ability that made it has to end it. `omen.areas.takeBack` is for `Ability#takeBack`, and `move` for areas that go along with someone.
+- `Area#isFriend` counts the team, null members, pets and decoys of the owner. `Area#mayHurt` asks the rules, also while the owner is offline.
+- `omen.arenas.requireWorksAt` is for abilities that put something somewhere else.
+- **Smoke:** everything new that finds or shows players has to ask `omen.smoke.conceals(viewer, target)`, or `isBetween` when the distance matters. The ping marker (SOC-03) and Possess (ABL-13) need it.
+- **Bubbles:** new weapons and hits need nothing when they use `hurtServer` with a source, a `Projectile` or `Strike#explode`. Something else that flies into a bubble belongs in `BubbleRules.isWatched` and `moved`. `Forceful` tells how much something costs a bubble, and `Explosive#caught` that it lies on one.
+- **Possess:** `Pack#canJoin` has to leave out a possessed mob, and `Pack.spares` tells if a mob obeys someone.
+- `omen.identity.nameTagsChanged()` updates only name tags, and is much cheaper than `changed()`.

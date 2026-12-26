@@ -1,6 +1,8 @@
 package com.forsakenblank.omen.weapon;
 
+import com.forsakenblank.omen.area.Forceful;
 import com.forsakenblank.omen.event.arena.ArenaRules;
+import com.forsakenblank.omen.features.bubble.ShieldedExplosion;
 import com.forsakenblank.omen.mixin.weapon.ServerExplosionInvoker;
 
 import java.util.ArrayList;
@@ -41,7 +43,7 @@ import org.jspecify.annotations.Nullable;
  * An explosion of a super weapon. Finds the blocks and the damage like Minecraft, asks all rules before anything is broken or
  * hurt, and breaks blocks much quicker: hundreds of these can go off within seconds.
  */
-final class StrikeExplosion extends ServerExplosion {
+final class StrikeExplosion extends ServerExplosion implements Forceful {
 	/** Without telling the blocks next to it. Most of those are broken too, and the ones around the hole are told once at the end. */
 	private static final int QUIETLY = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
 	private static final int AROUND = Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS;
@@ -70,6 +72,11 @@ final class StrikeExplosion extends ServerExplosion {
 		return this.strike.shooter();
 	}
 
+	@Override
+	public double force() {
+		return this.blast.damage();
+	}
+
 	void run() {
 		ServerExplosionInvoker minecraft = (ServerExplosionInvoker) (Object) this;
 		boolean breaks = this.strike.rules().breaksBlocks();
@@ -95,6 +102,8 @@ final class StrikeExplosion extends ServerExplosion {
 		if (this.blast.fire()) {
 			minecraft.omen$createFire(blocks);
 		}
+
+		((ShieldedExplosion) (Object) this).omen$payShields();
 	}
 
 	private List<BlockPos> shaft(Dig dig) {
@@ -105,6 +114,12 @@ final class StrikeExplosion extends ServerExplosion {
 			for (int z = dig.z(); z < dig.z() + dig.width(); z++) {
 				for (int y = top; y >= dig.toY(); y--) {
 					BlockPos pos = new BlockPos(x, y, z);
+
+					// What is under a bubble holds it up.
+					if (((ShieldedExplosion) (Object) this).omen$isShielded(pos)) {
+						break;
+					}
+
 					BlockState state = this.level().getBlockState(pos);
 
 					if (state.isAir() || state.getBlock() instanceof LiquidBlock) {

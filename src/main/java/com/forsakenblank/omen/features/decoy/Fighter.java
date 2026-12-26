@@ -122,7 +122,7 @@ final class Fighter {
 	/** Never someone cloaked or disguised as a mob, because that would tell who they are. */
 	private boolean isEnemy(ServerPlayer body, LivingEntity other) {
 		if (other == body || !other.isAlive() || other.level() != body.level() || other.getUUID().equals(this.owner)
-			|| body.distanceToSqr(other) > SIGHT * SIGHT || IdentityService.cloak(other) > 0 || this.omen.decoys.isOf(other, this.owner)) {
+			|| body.distanceToSqr(other) > SIGHT * SIGHT || IdentityService.cloak(other) > 0 || this.omen.smoke.isBetween(body, other) || this.omen.decoys.isOf(other, this.owner)) {
 			return false;
 		}
 

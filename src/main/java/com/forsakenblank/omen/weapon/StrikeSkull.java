@@ -1,5 +1,8 @@
 package com.forsakenblank.omen.weapon;
 
+import com.forsakenblank.omen.area.Forceful;
+import com.forsakenblank.omen.features.bubble.BubbleRules;
+
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -14,7 +17,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** A blue wither skull of a super weapon. */
-final class StrikeSkull extends WitherSkull implements Explosive {
+final class StrikeSkull extends WitherSkull implements Explosive, Forceful {
 	/** What a blue skull keeps of its speed in every tick. */
 	private static final double INERTIA = 0.73;
 	/** Slightly too slow at first. Its speed then changes, which is what makes Minecraft tell players how strongly it is driven. */
@@ -74,6 +77,12 @@ final class StrikeSkull extends WitherSkull implements Explosive {
 		}
 
 		super.tick();
+	}
+
+	/** The hit or the explosion, whichever does more. */
+	@Override
+	public double force() {
+		return Math.max(this.hit.damage, BubbleRules.damage(this.blast.power(), 0) * this.blast.damage());
 	}
 
 	/** Goes through everyone who it must not hurt. */

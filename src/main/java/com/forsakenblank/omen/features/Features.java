@@ -7,6 +7,8 @@ import com.forsakenblank.omen.feature.FeatureRegistry;
 import com.forsakenblank.omen.feature.Trait;
 import com.forsakenblank.omen.features.berserk.Berserk;
 import com.forsakenblank.omen.features.blink.Blink;
+import com.forsakenblank.omen.features.bubble.BubbleRules;
+import com.forsakenblank.omen.features.bubble.BubbleShield;
 import com.forsakenblank.omen.features.cloak.Cloak;
 import com.forsakenblank.omen.features.dash.Dash;
 import com.forsakenblank.omen.features.decoy.DecoyAbility;
@@ -25,6 +27,7 @@ import com.forsakenblank.omen.features.longreach.LongReach;
 import com.forsakenblank.omen.features.lucky.Lucky;
 import com.forsakenblank.omen.features.magnet.ItemMagnet;
 import com.forsakenblank.omen.features.mimic.Mimic;
+import com.forsakenblank.omen.features.mobcommand.MobCommand;
 import com.forsakenblank.omen.features.nickname.Nickname;
 import com.forsakenblank.omen.features.nickname.OwnSkin;
 import com.forsakenblank.omen.features.nightcreature.NightCreature;
@@ -36,11 +39,13 @@ import com.forsakenblank.omen.features.secondwind.SecondWind;
 import com.forsakenblank.omen.features.silence.Silence;
 import com.forsakenblank.omen.features.silentstep.SilentStep;
 import com.forsakenblank.omen.features.sizeshift.SizeShift;
+import com.forsakenblank.omen.features.smokebomb.SmokeBomb;
 import com.forsakenblank.omen.features.spectate.Spectate;
 import com.forsakenblank.omen.features.stations.EnchantingStation;
 import com.forsakenblank.omen.features.stations.Station;
 import com.forsakenblank.omen.features.swap.Swap;
 import com.forsakenblank.omen.features.tracker.Tracker;
+import com.forsakenblank.omen.features.traprune.TrapRune;
 import com.forsakenblank.omen.features.voidchest.VoidChest;
 import com.forsakenblank.omen.features.wallclimb.WallClimb;
 import com.forsakenblank.omen.features.waterwalker.WaterWalker;
@@ -67,6 +72,10 @@ public final class Features {
 	public static final Silence SILENCE = FeatureRegistry.register(new Silence());
 	public static final Mimic MIMIC = FeatureRegistry.register(new Mimic());
 	public static final RecallMark RECALL_MARK = FeatureRegistry.register(new RecallMark());
+	public static final SmokeBomb SMOKE_BOMB = FeatureRegistry.register(new SmokeBomb());
+	public static final BubbleShield BUBBLE_SHIELD = FeatureRegistry.register(new BubbleShield());
+	public static final MobCommand MOB_COMMAND = FeatureRegistry.register(new MobCommand());
+	public static final TrapRune TRAP_RUNE = FeatureRegistry.register(new TrapRune());
 
 	public static final DoubleJump DOUBLE_JUMP = FeatureRegistry.register(new DoubleJump());
 	public static final Dash DASH = FeatureRegistry.register(new Dash());
@@ -119,5 +128,6 @@ public final class Features {
 		EAVESDROP.registerRules();
 		SILENCE.registerRules();
 		SIZE_SHIFT.registerRules();
+		BubbleRules.register();
 	}
 }

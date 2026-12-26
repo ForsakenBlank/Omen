@@ -163,7 +163,7 @@ public final class Dummy implements Bot.Life {
 	private boolean hitBack(Bot bot, ServerPlayer body) {
 		LivingEntity target = body.getLastHurtByMob();
 
-		if (this.hitsPerSecond <= 0 || target == null || !target.isAlive() || target.level() != body.level() || IdentityService.isHidden(target)
+		if (this.hitsPerSecond <= 0 || target == null || !target.isAlive() || target.level() != body.level() || IdentityService.isHidden(target) || this.omen.smoke.isBetween(body, target)
 			|| target.distanceTo(body) > REACH + 2) {
 			return false;
 		}

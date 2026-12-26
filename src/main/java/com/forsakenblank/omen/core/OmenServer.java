@@ -1,6 +1,7 @@
 package com.forsakenblank.omen.core;
 
 import com.forsakenblank.omen.Omen;
+import com.forsakenblank.omen.area.Areas;
 import com.forsakenblank.omen.bot.BotService;
 import com.forsakenblank.omen.bot.brain.BrainService;
 import com.forsakenblank.omen.combat.LastHits;
@@ -29,6 +30,7 @@ import com.forsakenblank.omen.features.inventoryview.OfflineInventories;
 import com.forsakenblank.omen.features.recall.RecallService;
 import com.forsakenblank.omen.features.replay.ReplayService;
 import com.forsakenblank.omen.features.silence.SilenceService;
+import com.forsakenblank.omen.features.smokebomb.SmokeService;
 import com.forsakenblank.omen.features.spectate.DeadRules;
 import com.forsakenblank.omen.features.spectate.SpectateService;
 import com.forsakenblank.omen.features.voidchest.VoidChests;
@@ -116,6 +118,9 @@ public final class OmenServer {
 	public final RecallService recall;
 	public final SilenceService silence;
 	public final LastHits lastHits;
+	/** What abilities put in the world: smoke, bubbles, runes and more. */
+	public final Areas areas;
+	public final SmokeService smoke;
 	public final BotService bots;
 	public final BrainService brains;
 	public final DecoyService decoys;
@@ -189,6 +194,8 @@ public final class OmenServer {
 		this.recall = new RecallService(this);
 		this.silence = new SilenceService(this);
 		this.lastHits = new LastHits(this);
+		this.areas = new Areas(this);
+		this.smoke = new SmokeService(this);
 		this.bots = new BotService(this);
 		this.brains = new BrainService(this);
 		this.decoys = new DecoyService(this);
@@ -269,6 +276,7 @@ public final class OmenServer {
 		this.guard("homes", this.homes::tick);
 		this.guard("recall marks", this.recall::tick);
 		this.guard("silence", this.silence::tick);
+		this.guard("areas", this.areas::tick);
 		this.guard("decoys", this.decoys::tick);
 		this.guard("null members", this.army::tick);
 		this.guard("what fake players think", this.brains::tick);
@@ -294,6 +302,8 @@ public final class OmenServer {
 		// After everything that can move or push players.
 		this.guard("frozen players", this.freeze::tick);
 		this.guard("cheat flags", this.flags::tick);
+		// After everything that moves players, and before others are told about them.
+		this.guard("smoke", this.smoke::tick);
 		this.guard("identities", this.identity::flush);
 		// After everything that moves items.
 		this.guard("maces", this.maces::tick);
@@ -418,6 +428,7 @@ public final class OmenServer {
 		this.movement.forget(player.getUUID());
 		this.homes.left(player.getUUID());
 		this.recall.left(player.getUUID());
+		this.smoke.left(player);
 		this.identity.changed();
 		this.handshake.forget(player.getUUID());
 		this.sync.forget(player.getUUID());
@@ -436,6 +447,7 @@ public final class OmenServer {
 			this.temporary.left(player);
 		}
 
+		this.areas.clear();
 		this.weapons.stopAll();
 		this.rollbacks.stopping();
 		this.maces.stopping();

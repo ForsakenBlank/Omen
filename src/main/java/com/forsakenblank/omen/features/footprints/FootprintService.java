@@ -2,6 +2,7 @@ package com.forsakenblank.omen.features.footprints;
 
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.features.Features;
+import com.forsakenblank.omen.features.smokebomb.SmokeService;
 import com.forsakenblank.omen.items.ItemKinds;
 import com.forsakenblank.omen.permission.Levels;
 
@@ -97,11 +98,11 @@ public final class FootprintService {
 		}
 
 		for (ServerPlayer player : this.omen.server.getPlayerList().getPlayers()) {
-			this.look(player, this.omen.identity.plainLook(player), this.omen.identity.isUnseen(player), now);
+			this.look(player, this.omen.identity.plainLook(player), this.omen.identity.isUnseen(player) || SmokeService.isInside(player), now);
 		}
 
-		this.omen.bots.bodies().forEach(bot -> this.look(bot, bot.getUUID(), false, now));
-		this.omen.decoys.mannequins().forEach(decoy -> this.look(decoy, decoy.getUUID(), false, now));
+		this.omen.bots.bodies().forEach(bot -> this.look(bot, bot.getUUID(), SmokeService.isInside(bot), now));
+		this.omen.decoys.mannequins().forEach(decoy -> this.look(decoy, decoy.getUUID(), SmokeService.isInside(decoy), now));
 
 		if (now % CLEAN_EVERY == 0) {
 			long oldest = now - Footprints.LONGEST_TICKS;

@@ -93,6 +93,7 @@ public final class IdentityService {
 	/** Players whose debug screen has no coordinates because of us. */
 	private final Set<UUID> withoutCoordinates = new HashSet<>();
 	private boolean changed;
+	private boolean nameTagsChanged;
 	/** Something is being sent that must arrive as it is. */
 	private boolean raw;
 
@@ -177,6 +178,11 @@ public final class IdentityService {
 
 	public void setDisguise(UUID player, @Nullable Disguise disguise) {
 		this.change(player, state -> state.disguise = disguise);
+	}
+
+	/** Only name tags changed, and nothing else about how players look. */
+	public void nameTagsChanged() {
+		this.nameTagsChanged = true;
 	}
 
 	/** Something about how players look changed. Everyone sees it at the end of the tick. */
@@ -362,7 +368,8 @@ public final class IdentityService {
 	/** If the locator bar of a player leaves someone out. Its colours tell players apart, so nobody with another name is on it. */
 	public boolean hidesLocation(ServerPlayer viewer, ServerPlayer target) {
 		Face face = this.face(viewer, target);
-		return face.hidden() || face.mob() != null || face.persona() != null || this.state(target.getUUID()).cloak > 0 && !this.seesThrough(viewer);
+		return face.hidden() || face.mob() != null || face.persona() != null || this.state(target.getUUID()).cloak > 0 && !this.seesThrough(viewer)
+			|| this.omen.smoke.conceals(viewer, target);
 	}
 
 	/**
@@ -375,8 +382,12 @@ public final class IdentityService {
 		}
 	}
 
-	/** If a game may show this entity. Projectiles of hidden players are hidden while they fly. */
+	/** If a game may show this entity. Projectiles of hidden players are hidden while they fly, and everyone inside of smoke from further away. */
 	public boolean mayTrack(ServerPlayer viewer, Entity entity) {
+		if (this.omen.smoke.hidesBody(viewer, entity)) {
+			return false;
+		}
+
 		if (this.faces.isEmpty()) {
 			return true;
 		}
@@ -675,10 +686,16 @@ public final class IdentityService {
 	/** Tells everyone's game what changed. Called at the end of every tick. */
 	public void flush() {
 		if (!this.changed) {
+			if (this.nameTagsChanged) {
+				this.nameTagsChanged = false;
+				this.teams.update(List.copyOf(this.omen.server.getPlayerList().getPlayers()));
+			}
+
 			return;
 		}
 
 		this.changed = false;
+		this.nameTagsChanged = false;
 		List<ServerPlayer> players = List.copyOf(this.omen.server.getPlayerList().getPlayers());
 		this.plain = this.plainFaces(players);
 		this.forgetMissing(players);
@@ -867,6 +884,16 @@ public final class IdentityService {
 		}
 	}
 
+	/** Looks again if one player may see an entity. */
+	public void refreshTracking(ServerPlayer viewer, Entity entity) {
+		// The chunks a player sees say nothing about which world they are in, so that has to be checked here.
+		TrackedEntry tracked = viewer.level() == entity.level() && !viewer.isRemoved() ? tracked(entity) : null;
+
+		if (tracked != null) {
+			tracked.omen$update(viewer);
+		}
+	}
+
 	/** If a player's game has this entity right now. */
 	public boolean isShown(ServerPlayer viewer, Entity entity) {
 		TrackedEntry tracked = tracked(entity);
@@ -910,7 +937,7 @@ public final class IdentityService {
 
 	/** If nothing at all is different for this player. Most packets stop here. */
 	boolean isPlain(ServerPlayer viewer) {
-		return this.states.isEmpty() && !this.faces.containsKey(viewer.getUUID()) && this.plain.isEmpty();
+		return this.states.isEmpty() && !this.faces.containsKey(viewer.getUUID()) && this.plain.isEmpty() && !this.omen.smoke.isAny();
 	}
 
 	/** The player an entity ID belongs to, or null when it is something else or the viewer themselves. */

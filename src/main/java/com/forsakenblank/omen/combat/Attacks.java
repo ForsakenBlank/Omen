@@ -2,6 +2,7 @@ package com.forsakenblank.omen.combat;
 
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.features.mobcommand.Pack;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 
@@ -28,6 +29,11 @@ public final class Attacks {
 	/** Call this while the game starts. */
 	public static void register() {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> {
+			// Also not by accident, such as with an arrow that was meant for someone else.
+			if (Pack.spares(source.getEntity(), victim)) {
+				return false;
+			}
+
 			ServerPlayer attacker = playerBehind(source.getEntity());
 			Component refusal = attacker == null ? null : refusal(attacker, victim);
 

@@ -4,6 +4,7 @@ import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.event.team.EventTeam;
 import com.forsakenblank.omen.mixin.identity.SetPlayerTeamInvoker;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -65,10 +66,13 @@ final class NameTeams {
 		players.forEach(player -> online.add(player.getUUID()));
 		this.told.keySet().retainAll(online);
 
+		List<ServerPlayer> targets = new ArrayList<>(players);
+		targets.addAll(this.omen.smoke.botsInside());
+
 		for (ServerPlayer viewer : players) {
 			Map<UUID, Look> wanted = new HashMap<>();
 
-			for (ServerPlayer target : players) {
+			for (ServerPlayer target : targets) {
 				Look look = this.look(viewer, target);
 
 				if (look != null) {
@@ -144,7 +148,9 @@ final class NameTeams {
 		PlayerTeam real = persona != null && persona.borrowed() ? this.omen.server.getScoreboard().getPlayersTeam(name) : target.getTeam();
 		boolean lostTeam = persona != null && !persona.borrowed() && real != null;
 
-		if (face.nameTag() && !lostTeam && plain) {
+		boolean nameTag = face.nameTag() && !this.omen.smoke.hidesName(viewer, target);
+
+		if (nameTag && !lostTeam && plain) {
 			return null;
 		}
 
@@ -154,7 +160,7 @@ final class NameTeams {
 		String team = base.getName() + " omen " + (side == null ? "" : side.id()) + " " + name.toLowerCase(Locale.ROOT) + " " + target.getId();
 		Component prefix = tag == null ? base.getPlayerPrefix() : Component.empty().append(tag).append(base.getPlayerPrefix());
 		return new Look(team, name, prefix, base.getPlayerSuffix(), colour == null ? base.getColor() : colour,
-			face.nameTag() ? nameTag(base, viewer) : Team.Visibility.NEVER, base.getCollisionRule());
+			nameTag ? nameTag(base, viewer) : Team.Visibility.NEVER, base.getCollisionRule());
 	}
 
 	/** The viewer is never in the made up team, so what depends on that is worked out here. */

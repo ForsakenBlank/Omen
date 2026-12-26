@@ -212,6 +212,20 @@ public final class FeatureService {
 		return !this.omen.arenas.blocks(player, activation.feature()) && this.hasAccess(activation);
 	}
 
+	/**
+	 * If something that an ability put in the world may stay there. Does not ask where the player is now, or if they are
+	 * silenced. While they are offline, only a lockdown counts.
+	 */
+	public boolean mayKeep(Activation activation) {
+		UUID id = activation.player().getUUID();
+
+		if (this.omen.lockdown.isHeld() || this.omen.lockdown.isLocked(id) && !this.omen.permissions.isOwner(id)) {
+			return false;
+		}
+
+		return this.omen.server.getPlayerList().getPlayer(id) == null || this.hasAccess(activation);
+	}
+
 	private boolean hasAccess(Activation activation) {
 		return activation.isWithoutAccess() ? this.mayUseItems(activation.player())
 			: Levels.has(this.omen.permissions.levels(activation.player().getUUID(), activation.feature()), activation.level());

@@ -64,6 +64,19 @@ final class StrikeTnt extends PrimedTnt implements Explosive {
 		return true;
 	}
 
+	private void land() {
+		if (!this.landed) {
+			this.landed = true;
+			this.setFuse(this.left + SPARE);
+		}
+	}
+
+	/** Goes off on top of the bubble. */
+	@Override
+	public void caught() {
+		this.land();
+	}
+
 	/** The same way of falling as in Minecraft, because the games of players work it out too. Portals and currents do nothing. */
 	@Override
 	public void tick() {
@@ -83,10 +96,7 @@ final class StrikeTnt extends PrimedTnt implements Explosive {
 		if (this.onGround()) {
 			this.setDeltaMovement(this.getDeltaMovement().multiply(0.7, -0.5, 0.7));
 
-			if (!this.landed) {
-				this.landed = true;
-				this.setFuse(this.left + SPARE);
-			}
+			this.land();
 		}
 
 		if (this.getY() < this.level().getMinY() - FAR_BELOW) {

@@ -7,6 +7,7 @@ import com.forsakenblank.omen.client.movement.ClientMovement;
 import com.forsakenblank.omen.client.state.ArenaBoxView;
 import com.forsakenblank.omen.client.state.ClientState;
 import com.forsakenblank.omen.client.state.SightView;
+import com.forsakenblank.omen.client.state.SmokeView;
 import com.forsakenblank.omen.client.state.SpectateView;
 import com.forsakenblank.omen.client.state.Watching;
 import com.forsakenblank.omen.client.state.XSenseView;
@@ -26,6 +27,7 @@ import com.forsakenblank.omen.net.PresetFilePayload;
 import com.forsakenblank.omen.net.PreviewPayload;
 import com.forsakenblank.omen.net.SpectatePayload;
 import com.forsakenblank.omen.net.SightPayload;
+import com.forsakenblank.omen.net.SmokePayload;
 import com.forsakenblank.omen.net.TrackerPayload;
 import com.forsakenblank.omen.net.XSensePayload;
 import com.forsakenblank.omen.net.view.ViewPayload;
@@ -63,6 +65,7 @@ public final class ClientNetworking {
 		ClientPlayNetworking.registerGlobalReceiver(XSensePayload.TYPE, (payload, context) -> XSenseView.received(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ArenaBoxPayload.TYPE, (payload, context) -> ArenaBoxView.received(payload));
 		ClientPlayNetworking.registerGlobalReceiver(SightPayload.TYPE, (payload, context) -> SightView.received(payload));
+		ClientPlayNetworking.registerGlobalReceiver(SmokePayload.TYPE, (payload, context) -> SmokeView.received(payload));
 		ClientPlayNetworking.registerGlobalReceiver(TrackerPayload.TYPE, (payload, context) -> TrackerArrow.received(payload));
 		ClientPlayNetworking.registerGlobalReceiver(SpectatePayload.TYPE, (payload, context) -> SpectateView.received(payload));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
@@ -71,6 +74,7 @@ public final class ClientNetworking {
 			client.execute(XSenseView::clear);
 			client.execute(ArenaBoxView::clear);
 			client.execute(SightView::clear);
+			client.execute(SmokeView::clear);
 			client.execute(TrackerArrow::clear);
 			client.execute(SpectateView::clear);
 			client.execute(Console::clear);

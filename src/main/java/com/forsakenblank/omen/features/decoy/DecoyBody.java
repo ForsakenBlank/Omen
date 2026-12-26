@@ -14,8 +14,13 @@ import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.scores.PlayerTeam;
 
+import org.jspecify.annotations.Nullable;
+
 /** A copy of a player that needs no bot. To the games of players it is a normal mannequin. It is never saved in the world. */
 public final class DecoyBody extends Mannequin {
+	/** What is above its head, or null when the player it copies has nothing there either. */
+	private final @Nullable Component name;
+
 	DecoyBody(OmenServer omen, ServerPlayer owner) {
 		super(EntityType.MANNEQUIN, owner.level());
 		GameProfile look = omen.identity.shownProfile(owner);
@@ -26,15 +31,21 @@ public final class DecoyBody extends Mannequin {
 		this.setMainArm(owner.getMainArm());
 
 		// Without a name tag, the name would still show up for whoever points at it.
-		if (omen.identity.showsNameTag(owner)) {
-			this.setCustomName(PlayerTeam.formatNameForTeam(owner.getTeam(), Component.literal(look.name())));
-			this.setCustomNameVisible(true);
-		}
+		this.name = omen.identity.showsNameTag(owner) ? PlayerTeam.formatNameForTeam(owner.getTeam(), Component.literal(look.name())) : null;
+		this.hideName(false);
 
 		// The walking speed of a player. Mannequins do not set it from the attribute themselves.
 		float speed = (float) owner.getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
 		this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed);
 		this.setSpeed(speed);
+	}
+
+	/** While it is inside of smoke, like the name tag of a player. */
+	public void hideName(boolean hidden) {
+		if (this.name != null) {
+			this.setCustomName(hidden ? null : this.name);
+			this.setCustomNameVisible(!hidden);
+		}
 	}
 
 	void move(float forward, boolean sneaking, boolean sprinting) {

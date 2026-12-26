@@ -3,6 +3,7 @@ package com.forsakenblank.omen.combat;
 import com.forsakenblank.omen.bot.BotService;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.features.Features;
+import com.forsakenblank.omen.features.mobcommand.Pack;
 import com.forsakenblank.omen.items.ItemRules;
 
 import java.util.function.Consumer;
@@ -47,6 +48,8 @@ public final class Combat {
 			// Blocking with a shield is fighting too.
 			withOmen(omen -> omen.homes.fought(attacker, player));
 		}
+
+		withOmen(omen -> Pack.attacked(omen, attacker, victim));
 
 		// With arrows and everything else that flies. Null members hear of hits with a weapon before.
 		if (source.getDirectEntity() != attacker) {

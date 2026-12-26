@@ -1,5 +1,6 @@
 package com.forsakenblank.omen.mixin.cloak;
 
+import com.forsakenblank.omen.features.smokebomb.SmokeService;
 import com.forsakenblank.omen.identity.Disguise;
 import com.forsakenblank.omen.identity.IdentityService;
 
@@ -16,6 +17,6 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class MapItemSavedDataMixin {
 	@ModifyReturnValue(method = "hasMapInvisibilityItemEquipped", at = @At("RETURN"))
 	private static boolean omen$hideMarker(boolean hidden, Player player) {
-		return hidden || IdentityService.isHidden(player) || IdentityService.disguise(player) instanceof Disguise.AsMob;
+		return hidden || IdentityService.isHidden(player) || IdentityService.disguise(player) instanceof Disguise.AsMob || SmokeService.isInside(player);
 	}
 }

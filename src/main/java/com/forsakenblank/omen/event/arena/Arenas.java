@@ -234,6 +234,34 @@ public final class Arenas {
 		return this.blocking(player, feature) != null;
 	}
 
+	/**
+	 * If something does not work at a place, wherever the player is.
+	 *
+	 * @param player who used it, or null when they are offline
+	 */
+	public boolean blocksAt(@Nullable ServerPlayer player, Level level, Vec3 place, Feature feature) {
+		return this.blockingAt(player, level, place, feature) != null;
+	}
+
+	private @Nullable Arena blockingAt(@Nullable ServerPlayer player, Level level, Vec3 place, Feature feature) {
+		for (Arena arena : this.arenas.values()) {
+			if (arena.blocked.contains(feature.id()) && arena.contains(level, place)) {
+				return player != null && this.isFree(player) ? null : arena;
+			}
+		}
+
+		return null;
+	}
+
+	/** For abilities that put something somewhere else than where the player is. */
+	public void requireWorksAt(ServerPlayer player, Vec3 place, Feature feature) throws RefusedException {
+		Arena arena = this.blockingAt(player, player.level(), place, feature);
+
+		if (arena != null) {
+			throw new RefusedException(Text.tr("arena.no_feature", "%s does not work in %s.", feature.name(), arena.name()));
+		}
+	}
+
 	/** Step 4 of every use of a feature. */
 	public void requireWorks(ServerPlayer player, Feature feature) throws RefusedException {
 		Arena arena = this.blocking(player, feature);

@@ -80,7 +80,8 @@ final class NullSight {
 
 	private static boolean isPossible(OmenServer omen, ServerPlayer viewer, LivingEntity other) {
 		return other != viewer && other.isAlive() && !other.isSpectator() && !(other instanceof ArmorStand)
-			&& !(other instanceof ServerPlayer player && !omen.identity.mayKnow(viewer, player)) && !omen.army.isOwn(viewer, other);
+			&& !(other instanceof ServerPlayer player && !omen.identity.mayKnow(viewer, player)) && !omen.army.isOwn(viewer, other)
+			&& !omen.smoke.isBetween(viewer, other);
 	}
 
 	/** How far away someone is, or -1 when they are not looked at. */

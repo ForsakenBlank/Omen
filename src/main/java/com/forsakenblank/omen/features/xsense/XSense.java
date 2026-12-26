@@ -102,6 +102,10 @@ public final class XSense extends Ability {
 			return false;
 		}
 
+		if (activation.omen().smoke.conceals(activation.player(), target)) {
+			return false;
+		}
+
 		return switch (activation.level()) {
 			case 1 -> target.isSprinting();
 			case 2 -> !target.isCrouching();

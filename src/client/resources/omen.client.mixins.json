@@ -8,6 +8,8 @@
 		"movement.PlayerMixin",
 		"nullskin.SkinManagerMixin",
 		"scale.MinecraftMixin",
+		"smoke.FogRendererMixin",
+		"smoke.LivingEntityRendererMixin",
 		"xsense.EntityRendererMixin",
 		"xsense.MinecraftMixin"
 	],
