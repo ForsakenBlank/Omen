@@ -249,7 +249,7 @@ Server and players need this same build, because the network protocol number wen
 
 ### Phase 8 part 1: Ammo, limits and storms
 
-Branch: `claude/ecstatic-albattani-e6k4w0`. Build: BUILD_STATE
+Branch: `claude/ecstatic-albattani-e6k4w0`. Build: confirmed by GitHub Actions.
 
 Server and players need this same build, because the network protocol number went up to 21.
 
