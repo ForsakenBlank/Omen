@@ -62,7 +62,10 @@ public final class Combat {
 	/** @param damage the red and golden half hearts that were taken off */
 	public static void dealt(LivingEntity victim, DamageSource source, float damage) {
 		if (damage > 0) {
-			withOmen(omen -> omen.army.damaged(victim, source, damage));
+			withOmen(omen -> {
+				omen.army.damaged(victim, source, damage);
+				omen.moves.dealt(victim, source, damage);
+			});
 		}
 
 		ServerPlayer attacker = attacker(victim, source);

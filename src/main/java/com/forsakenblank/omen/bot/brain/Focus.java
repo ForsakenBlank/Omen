@@ -20,6 +20,8 @@ final class Focus {
 	private @Nullable LivingEntity target;
 	private @Nullable LivingEntity ignored;
 	private long ignoredSince;
+	/** Who it stays with until it is told otherwise, or null. */
+	private @Nullable LivingEntity held;
 
 	Focus(Brain brain) {
 		this.brain = brain;
@@ -35,7 +37,21 @@ final class Focus {
 		return this.target;
 	}
 
+	/** Stays with this one as long as it can be fought, such as in the middle of a move. Null to choose freely again. */
+	void hold(@Nullable LivingEntity target) {
+		this.held = target;
+
+		if (target != null) {
+			this.target = target;
+		}
+	}
+
 	void think() {
+		if (this.held != null && this.brain.senses.mayFight(this.held)) {
+			this.target = this.held;
+			return;
+		}
+
 		LivingEntity next = this.choose();
 
 		// It lost them, and does not find them again before it sees them.

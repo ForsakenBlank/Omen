@@ -117,6 +117,7 @@
 		"moderation.ServerExplosionMixin",
 		"moderation.ServerGamePacketListenerImplMixin",
 		"moderation.ServerPlayerGameModeMixin",
+		"moves.PiercingWeaponMixin",
 		"movement.EntityMixin",
 		"movement.LivingEntityMixin",
 		"movement.ServerGamePacketListenerImplMixin",

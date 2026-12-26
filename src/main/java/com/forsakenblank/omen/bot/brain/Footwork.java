@@ -27,6 +27,10 @@ final class Footwork {
 	private static final int HEARS = 50;
 	private static final double HEARS_FROM = 14;
 	private static final double COVERS = 1.7;
+	/** With a raised shield, players are slow. */
+	private static final double COVERED_PACE = 0.3;
+	/** Minecraft counts down from 10 when someone was hurt. */
+	private static final int JUST_HURT = 9;
 
 	/** Bots stand around their leader in circles, with this distance from the next one. */
 	private static final double FIRST_CIRCLE = 2.6;
@@ -58,6 +62,8 @@ final class Footwork {
 		DUEL,
 		RETREAT,
 		COVER,
+		/** Runs from something that is about to explode, or that burns. */
+		FLEE,
 		/** Goes to someone of its side who is hurt, see {@link Medic}. */
 		HELP
 	}
@@ -84,6 +90,7 @@ final class Footwork {
 	/** For how long it cannot get to its leader, in ticks. */
 	private int lostFor;
 	private long thoughtAt;
+	private boolean hurt;
 
 	Footwork(Brain brain) {
 		this.brain = brain;
@@ -118,8 +125,13 @@ final class Footwork {
 		}
 
 		this.lostFor = 0;
+		Vec3 safe = this.brain.caution.refuge();
 
-		if (this.help()) {
+		if (safe != null) {
+			this.refuge = null;
+			this.way = Way.FLEE;
+			this.brain.navigator.goTo(safe, null, 0.8);
+		} else if (this.help()) {
 			this.refuge = null;
 		} else if (target == null) {
 			this.refuge = null;
@@ -194,7 +206,7 @@ final class Footwork {
 		this.way = Way.RETREAT;
 
 		if (this.refuge == null || this.body.position().closerThan(this.refuge, 2) && this.body.closerThan(from, 9)) {
-			this.refuge = this.findRefuge(from, 15);
+			this.refuge = this.findRefuge(from.position(), 15, this.brain.cause.leader() != from);
 		}
 
 		if (this.refuge != null) {
@@ -204,19 +216,23 @@ final class Footwork {
 		}
 	}
 
-	/** Finds a place away from someone, and near its leader when that is not the wrong way. Null when there is none. */
-	@Nullable Vec3 findRefuge(LivingEntity from, int distance) {
+	/**
+	 * Finds a place away from something. Null when there is none.
+	 *
+	 * @param home if it would rather be near its leader, when that is not the wrong way
+	 */
+	@Nullable Vec3 findRefuge(Vec3 from, int distance, boolean home) {
 		Vec3 me = this.body.position();
-		Vec3 away = me.subtract(from.position()).horizontal();
+		Vec3 away = me.subtract(from).horizontal();
 		double angle = away.lengthSqr() < 0.01 ? this.body.getRandom().nextDouble() * Mth.TWO_PI : Mth.atan2(away.z, away.x);
 		LivingEntity leader = this.brain.cause.leader();
 
-		if (leader != null && leader != from) {
-			Vec3 home = leader.position().subtract(me).horizontal();
+		if (leader != null && home) {
+			Vec3 back = leader.position().subtract(me).horizontal();
 
 			// Between its own people is the best place, as long as nobody stands in the way.
-			if (home.lengthSqr() > 16 && home.normalize().dot(away.normalize()) > 0.2) {
-				angle = Mth.atan2(home.z, home.x);
+			if (back.lengthSqr() > 16 && back.normalize().dot(away.normalize()) > 0.2) {
+				angle = Mth.atan2(back.z, back.x);
 			}
 		}
 
@@ -339,6 +355,14 @@ final class Footwork {
 			this.stand();
 		}
 
+		Vec3 aside = this.brain.caution.aside();
+
+		if (aside != null && this.way != Way.FLEE) {
+			this.turn(yawOf(aside), 0);
+			this.press(aside, false, false, true);
+			return;
+		}
+
 		switch (this.way) {
 			case STAND -> {
 				if (Float.isNaN(this.facing) || target != null) {
@@ -357,7 +381,13 @@ final class Footwork {
 	private void travel(@Nullable LivingEntity target) {
 		boolean moves = this.brain.navigator.tick();
 		Vec3 direction = moves ? this.brain.navigator.way() : Vec3.ZERO;
-		boolean watches = target != null && this.way != Way.RETREAT && this.brain.senses.sees() && this.body.closerThan(target, 9);
+		// A shield only helps against what comes from the front.
+		boolean covers = target != null && this.brain.caution.covers() && this.brain.belt.isBlocking();
+		boolean watches = covers || target != null && this.way != Way.RETREAT && this.way != Way.FLEE && this.brain.senses.sees() && this.body.closerThan(target, 9);
+
+		if (!covers && moves && this.way == Way.CHASE && !this.brain.navigator.needsSpeed()) {
+			direction = this.brain.caution.weave(direction);
+		}
 
 		if (watches || !moves && target != null && this.brain.senses.sees()) {
 			this.watch(target);
@@ -369,8 +399,8 @@ final class Footwork {
 
 		boolean runs = !this.brain.navigator.mustWalk()
 			&& (this.way != Way.FOLLOW || this.spot == null || !this.body.position().closerThan(this.spot, RUNS) || this.brain.navigator.needsSpeed());
-		boolean jumps = this.brain.navigator.jumps() || moves && runs && this.canBound(direction);
-		this.press(direction, jumps, this.brain.navigator.dives(), runs);
+		boolean jumps = this.brain.navigator.jumps() || moves && runs && !covers && this.canBound(direction);
+		this.press(covers ? direction.scale(COVERED_PACE) : direction, jumps, this.brain.navigator.dives(), runs);
 	}
 
 	/** Players are faster when they jump while they sprint. Only where it goes straight on for a while. */
@@ -484,6 +514,23 @@ final class Footwork {
 				return Mth.clamp(off / 0.6, -1, 1);
 			}
 		}
+
+		if (this.brain.caution.turnsTo() != 0) {
+			// Around its target, until there is ground behind it again.
+			this.strafe = this.brain.caution.turnsTo();
+			this.strafeFor = 0;
+			return this.strafe;
+		}
+
+		boolean hurt = this.body.hurtTime >= JUST_HURT;
+
+		if (hurt && !this.hurt && this.brain.thinksOf()) {
+			// Not where the next hit is aimed at.
+			this.strafe = this.strafe == 0 ? this.body.getRandom().nextBoolean() ? 1 : -1 : -this.strafe;
+			this.strafeFor = 10 + this.body.getRandom().nextInt(8);
+		}
+
+		this.hurt = hurt;
 
 		if (--this.strafeFor <= 0) {
 			RandomSource random = this.body.getRandom();

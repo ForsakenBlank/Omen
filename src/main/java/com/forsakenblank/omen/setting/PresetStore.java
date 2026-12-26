@@ -8,6 +8,7 @@ import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.data.JsonFile;
 import com.forsakenblank.omen.data.Problems;
+import com.forsakenblank.omen.data.ShareFolder;
 import com.forsakenblank.omen.permission.AdminTool;
 
 import java.io.IOException;
@@ -23,8 +24,6 @@ import com.google.gson.JsonObject;
 
 /** The presets of this world, with one file for each. Every change is checked and logged here. */
 public final class PresetStore {
-	/** The longest text that can be imported, in characters. */
-	public static final int MAX_TEXT = 1 << 18;
 	private static final int MAX_PRESETS = 100;
 	private static final String EXTENSION = ".json";
 
@@ -157,7 +156,7 @@ public final class PresetStore {
 		SettingLayer settings = new SettingLayer();
 
 		try {
-			if (text.length() > MAX_TEXT) {
+			if (text.length() > ShareFolder.MAX_TEXT) {
 				throw new IOException("The file is too large");
 			}
 
@@ -188,7 +187,7 @@ public final class PresetStore {
 		this.omen.permissions.require(actor, AdminTool.PRESETS);
 		String text = preset.text();
 
-		if (text.length() > MAX_TEXT) {
+		if (text.length() > ShareFolder.MAX_TEXT) {
 			throw new RefusedException(Text.tr("preset.too_large", "%s is too large to export.", preset.name));
 		}
 

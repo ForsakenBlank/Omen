@@ -115,7 +115,9 @@ public record WatchPayload(int request, Kind kind, String target, int page) impl
 		/** What one kind of null members wears. The target is the ID of the {@code NullKit}. */
 		NULL_GEAR,
 		/** What the null members do who the player who asks leads. */
-		NULL_ORDERS;
+		NULL_ORDERS,
+		/** Every move that null members learned, with its settings. */
+		MOVES;
 
 		public static final String ROLE = "role:";
 		public static final String PLAYER_PREFIX = "player:";

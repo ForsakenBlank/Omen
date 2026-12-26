@@ -3,15 +3,12 @@ package com.forsakenblank.omen.bot.brain;
 import com.forsakenblank.omen.rules.Mechanics;
 import com.forsakenblank.omen.rules.RuleSettings;
 
-import java.util.Comparator;
-
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.Items;
@@ -53,10 +50,6 @@ final class Flight extends Craft {
 	private static final float[] TURNS = {0, 25, -25, 70, -70, 180};
 	private static final int LOOKS_AHEAD = 60;
 	private static final int PLAN_EVERY = 2;
-	/** How gliding works in Minecraft. */
-	private static final double GRAVITY = 0.08;
-	/** While it goes down slower than this, falling does not count. */
-	private static final double COUNTS_FROM = -0.5;
 	private static final double DEEP_ENOUGH = 6;
 
 	private enum Stage {
@@ -120,6 +113,12 @@ final class Flight extends Craft {
 		if (this.isBusy()) {
 			this.stop(GAVE_UP);
 		}
+	}
+
+	@Override
+	void handOver() {
+		this.nextAt = this.brain.now() + GAVE_UP;
+		this.go(Stage.GROUND);
 	}
 
 	// Taking off
@@ -210,8 +209,7 @@ final class Flight extends Craft {
 	private boolean boost() {
 		boolean used = this.brain.belt.use(Items.FIREWORK_ROCKET, Belt.TOOL);
 		this.boostUntil = this.brain.now() + BOOST;
-		this.rocket = !used ? null : this.body.level().getEntitiesOfClass(FireworkRocketEntity.class, this.body.getBoundingBox().inflate(3), rocket -> rocket.getOwner() == this.body)
-			.stream().max(Comparator.comparingInt(Entity::getId)).orElse(null);
+		this.rocket = used ? this.brain.belt.newestRocket() : null;
 		// The mace needs a while until it hits with everything it has.
 		this.brain.belt.hold(Belt.SPECIAL);
 		return used;
@@ -321,56 +319,21 @@ final class Flight extends Craft {
 
 	/** How bad it is to look like this all the way down: how far next to the target it ends, and a bit for how long it takes and for not falling. */
 	private double glide(Vec3 way, Vec3 moves, float yaw, float pitch) {
-		double tilt = Math.toRadians(pitch);
-		double flat = Math.cos(tilt);
-		double lookX = -Math.sin(Math.toRadians(yaw));
-		double lookZ = Math.cos(Math.toRadians(yaw));
-		double lift = flat * flat;
-		Vec3 now = this.body.getDeltaMovement();
-		double speedX = now.x;
-		double speedY = now.y;
-		double speedZ = now.z;
-		double x = 0;
-		double y = 0;
-		double z = 0;
-		double fall = this.body.fallDistance;
+		Gliding gliding = new Gliding(this.body.getDeltaMovement(), this.body.fallDistance, yaw, pitch);
 
 		for (int tick = 1; tick <= LOOKS_AHEAD; tick++) {
-			double along = Math.sqrt(speedX * speedX + speedZ * speedZ);
-			speedY += GRAVITY * (lift * 0.75 - 1);
-
-			if (speedY < 0) {
-				double pushed = speedY * -0.1 * lift;
-				speedX += lookX * pushed;
-				speedY += pushed;
-				speedZ += lookZ * pushed;
-			}
-
-			if (tilt < 0) {
-				double pulled = along * -Math.sin(tilt) * 0.04;
-				speedX -= lookX * pulled;
-				speedY += pulled * 3.2;
-				speedZ -= lookZ * pulled;
-			}
-
-			speedX = (speedX + (lookX * along - speedX) * 0.1) * 0.99;
-			speedY *= 0.98;
-			speedZ = (speedZ + (lookZ * along - speedZ) * 0.1) * 0.99;
-			x += speedX;
-			y += speedY;
-			z += speedZ;
-			fall = speedY > COUNTS_FROM ? Math.min(fall, 1) : fall - speedY;
+			gliding.tick(false);
 
 			// On the height of its head.
-			if (y <= way.y + 1.5) {
-				double offX = way.x + moves.x * tick - x;
-				double offZ = way.z + moves.z * tick - z;
-				return Math.sqrt(offX * offX + offZ * offZ) + tick * 0.03 + Math.max(0, DEEP_ENOUGH - fall) * 0.4;
+			if (gliding.y() <= way.y + 1.5) {
+				double offX = way.x + moves.x * tick - gliding.x();
+				double offZ = way.z + moves.z * tick - gliding.z();
+				return Math.sqrt(offX * offX + offZ * offZ) + tick * 0.03 + Math.max(0, DEEP_ENOUGH - gliding.fall()) * 0.4;
 			}
 		}
 
 		// It is still too high up.
-		return 100 + y - way.y;
+		return 100 + gliding.y() - way.y;
 	}
 
 	// Hitting

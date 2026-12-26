@@ -95,10 +95,23 @@ public final class NullSettings {
 			.describe("How often one commander can do this until it is called again.")
 			.gameWide());
 
+	private static final SettingGroup MOVES = PAGE.group("null_moves", "Learned moves");
 	private static final SettingGroup ORDERS = PAGE.group("null_orders", "Orders");
 	private static final SettingGroup DEATH = PAGE.group("null_death", "Dying and leaving");
 	private static final SettingGroup TOTEM = PAGE.group("null_totem", "Totem of Null");
 	private static final SettingGroup RAID = PAGE.group("null_raid", "Raids");
+
+	public static final Setting<Boolean> USE_MOVES = MOVES.add(
+		Setting.of("use_moves", BooleanType.INSTANCE, true)
+			.name("Use learned moves")
+			.describe("Null members use the moves on the page Learned moves in a fight. Off: none of them does, whatever is set there.")
+			.gameWide());
+
+	public static final Setting<Long> LONGEST_MOVE = MOVES.add(
+		Setting.of("longest_move", new DurationType(TimeUnit.SECONDS.toMillis(1), TimeUnit.MINUTES.toMillis(1)), TimeUnit.SECONDS.toMillis(20))
+			.name("Longest recording")
+			.describe("The recording of a move ends by itself after this, and is saved.")
+			.gameWide());
 
 	public static final Setting<Integer> EVERYONE_RANGE = ORDERS.add(
 		Setting.of("everyone_range", new WholeType(4, 48), 32)

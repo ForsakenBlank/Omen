@@ -31,6 +31,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
@@ -923,6 +924,7 @@ public final class NullArmy {
 	/** Takes one away, with a leave message. */
 	void leave(NullMember member) {
 		if (this.members.remove(member.id()) != null) {
+			this.forgetName(member);
 			this.exit.forget(member);
 			boolean known = !member.isNew() || !member.tells();
 			member.takeAway();
@@ -944,6 +946,13 @@ public final class NullArmy {
 		}
 	}
 
+	/** Nobody has this name again, apart from the boss. So a move does not have to know it anymore. */
+	private void forgetName(NullMember member) {
+		if (member.boss() == null && this.members.values().stream().noneMatch(other -> other.name().equals(member.name()))) {
+			this.omen.moves.saved.forgetBot(member.name());
+		}
+	}
+
 	/** Something else took it out of the world, or it died before. */
 	void gone(NullMember member) {
 		if (this.isHere(member) && member.wasKilled() && !member.isDoomed() && !member.isLeaving() && member.raid() == null && member.boss() == null && member.call().boss() == null
@@ -954,6 +963,7 @@ public final class NullArmy {
 		}
 
 		if (this.members.remove(member.id()) != null) {
+			this.forgetName(member);
 			this.exit.forget(member);
 			this.left.add(member.name());
 
@@ -1065,6 +1075,16 @@ public final class NullArmy {
 		return this.omen.identity.skins.isMissing(account)
 			? Text.tr("null.skin_missing", "The skin of %s could not be found, so players without Omen see a normal skin.", account)
 			: Text.tr("null.skin_loading", "Looking for the skin of %s...", account);
+	}
+
+	/** Dresses another bot like a basic soldier, such as one that shows something. */
+	public void dress(ServerPlayer body) {
+		this.gear.dress(body, NullKit.SOLDIER, NullStyle.BASIC);
+	}
+
+	/** The look of a null member, for another bot. */
+	public GameProfile look(String name) {
+		return NullLook.profile(name, this.skin());
 	}
 
 	/** Those who are here get it at once. */

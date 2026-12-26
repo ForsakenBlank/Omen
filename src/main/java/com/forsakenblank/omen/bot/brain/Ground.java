@@ -167,6 +167,31 @@ public final class Ground {
 		return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
 	}
 
+	/** If someone who gets here falls deep or gets hurt. Looks at the place itself, and at what is below it. */
+	static boolean isDrop(Level level, Vec3 place, int deepest) {
+		BlockPos.MutableBlockPos pos = BlockPos.containing(place.x, place.y + 0.2, place.z).mutable();
+
+		if (!level.isLoaded(pos)) {
+			return false;
+		}
+
+		for (int i = 0; i <= deepest; i++) {
+			BlockState state = level.getBlockState(pos);
+
+			if (hurts(state)) {
+				return true;
+			}
+
+			if (!state.getCollisionShape(level, pos).isEmpty() || state.getFluidState().is(FluidTags.WATER)) {
+				return false;
+			}
+
+			pos.move(Direction.DOWN);
+		}
+
+		return true;
+	}
+
 	/** How many blocks it is down to the ground or to water. Gives {@code most} when that is further. */
 	static double depth(Level level, Vec3 from, double most) {
 		HitResult hit = level.clip(new ClipContext(from, from.add(0, -most, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, CollisionContext.empty()));

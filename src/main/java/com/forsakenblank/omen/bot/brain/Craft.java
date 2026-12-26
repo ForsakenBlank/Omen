@@ -27,4 +27,9 @@ abstract class Craft {
 	/** Lets go of everything it is doing. */
 	void rest() {
 	}
+
+	/** Another one takes over the body the way it is now, also in the air. */
+	void handOver() {
+		this.rest();
+	}
 }

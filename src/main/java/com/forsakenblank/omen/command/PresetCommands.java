@@ -3,9 +3,9 @@ package com.forsakenblank.omen.command;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.data.ShareFolder;
 import com.forsakenblank.omen.permission.AdminTool;
 import com.forsakenblank.omen.setting.Preset;
-import com.forsakenblank.omen.setting.PresetFiles;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -57,7 +57,7 @@ public final class PresetCommands {
 
 	private static CompletableFuture<Suggestions> suggestFiles(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
 		OmenServer omen = OmenServer.get();
-		return omen == null ? builder.buildFuture() : omen.io.supply(PresetFiles::list).thenCompose(files -> SharedSuggestionProvider.suggest(files, builder));
+		return omen == null ? builder.buildFuture() : omen.io.supply(ShareFolder.PRESETS::list).thenCompose(files -> SharedSuggestionProvider.suggest(files, builder));
 	}
 
 	private static void list(CommandCall call) {
@@ -113,13 +113,13 @@ public final class PresetCommands {
 	private static void export(CommandCall call) throws RefusedException {
 		Preset preset = find(call);
 		String text = call.omen().presets.export(call.actor(), preset);
-		CommandTools.whenRead(call, call.omen().io.supply(() -> PresetFiles.write(preset.id(), text)),
+		CommandTools.whenRead(call, call.omen().io.supply(() -> ShareFolder.PRESETS.write(preset.id(), text)),
 			Text.tr("preset.export_failed", "The preset could not be written to a file. The log has the details."),
 			file -> call.reply(Text.tr("preset.exported", "Saved %s in config/omen/presets on the server.", Text.value(file))));
 	}
 
 	private static void importFile(CommandCall call) {
-		CommandTools.whenRead(call, call.omen().io.supply(() -> PresetFiles.read(call.text(FILE).trim())),
+		CommandTools.whenRead(call, call.omen().io.supply(() -> ShareFolder.PRESETS.read(call.text(FILE).trim())),
 			Text.tr("preset.import_failed", "There is no file with this name in config/omen/presets, or it could not be read."),
 			text -> imported(call.omen().presets.importText(call.actor(), text), call::reply));
 	}

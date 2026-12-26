@@ -12,6 +12,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.phys.Vec3;
 
 import org.jspecify.annotations.Nullable;
@@ -24,11 +29,18 @@ final class Senses {
 	/** For how many ticks it is remembered where someone was. */
 	private static final int TRAIL = 24;
 	private static final double FURTHEST = 64;
+	/** Looking this much in its direction is aiming at it. */
+	private static final double AIMS = 0.95;
+	/** Someone who falls faster than this, and from further above than the other one, comes down on it. */
+	private static final double FALLS = -0.5;
+	private static final double ABOVE = 2;
+	private static final double COMES_DOWN_WITHIN = 8;
 
 	private final Brain brain;
 	private final ServerPlayer body;
 	private final Vec3[] places = new Vec3[TRAIL];
 	private final boolean[] shields = new boolean[TRAIL];
+	private final boolean[] aims = new boolean[TRAIL];
 	private int newest;
 	private int filled;
 	private @Nullable LivingEntity watched;
@@ -76,6 +88,7 @@ final class Senses {
 			this.newest = (this.newest + 1) % TRAIL;
 			this.places[this.newest] = target.position();
 			this.shields[this.newest] = target.isUsingItem() && target.getUseItem().has(DataComponents.BLOCKS_ATTACKS);
+			this.aims[this.newest] = isAiming(target);
 			this.filled = Math.min(TRAIL, this.filled + 1);
 		}
 	}
@@ -114,6 +127,27 @@ final class Senses {
 	/** If the target has its shield up, and it covers the side where the bot is. */
 	boolean isShielded() {
 		return this.watched != null && this.filled > 0 && this.shields[this.index(this.brain.skill().reaction())] && faces(this.watched, this.body.position(), 0);
+	}
+
+	/** With a bow that is drawn, a trident that is about to be thrown, or a loaded crossbow. */
+	private static boolean isAiming(LivingEntity other) {
+		Item used = other.isUsingItem() ? other.getUseItem().getItem() : Items.AIR;
+		return used instanceof BowItem || used instanceof TridentItem || CrossbowItem.isCharged(other.getMainHandItem()) || CrossbowItem.isCharged(other.getOffhandItem());
+	}
+
+	/** If the target is about to shoot at the bot. */
+	boolean isAimedAt() {
+		return this.watched != null && this.filled > 0 && this.aims[this.index(this.brain.skill().reaction())] && faces(this.watched, this.body.position(), AIMS);
+	}
+
+	/** If the target falls down on the bot from above, such as with a mace. */
+	boolean isComingDown() {
+		if (this.watched == null || this.filled == 0 || this.speed().y > FALLS) {
+			return false;
+		}
+
+		Vec3 way = this.place().subtract(this.body.position());
+		return way.y > ABOVE && way.horizontalDistance() < COMES_DOWN_WITHIN;
 	}
 
 	/** @param least 1 for exactly in this direction, 0 for anywhere in front */

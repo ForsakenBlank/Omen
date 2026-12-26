@@ -5,6 +5,7 @@ import com.forsakenblank.omen.bot.brain.Brain;
 import com.forsakenblank.omen.bot.brain.BrainService;
 import com.forsakenblank.omen.bot.brain.Cause;
 import com.forsakenblank.omen.bot.brain.Ground;
+import com.forsakenblank.omen.bot.motion.Routine;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
@@ -12,6 +13,7 @@ import com.forsakenblank.omen.identity.IdentityService;
 import com.forsakenblank.omen.mixin.bot.LivingEntityInvoker;
 import com.forsakenblank.omen.moderation.FreezeService;
 import com.forsakenblank.omen.movement.MovementService;
+import com.forsakenblank.omen.weapon.Explosive;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -28,6 +30,7 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.ChatVisiblity;
@@ -130,6 +133,14 @@ public final class NullMember implements Bot.Life, Cause {
 
 	public NullRank rank() {
 		return this.rank;
+	}
+
+	public NullStyle style() {
+		return this.style;
+	}
+
+	public boolean isBoss() {
+		return this.boss != null;
 	}
 
 	/** What it wears and carries. */
@@ -418,6 +429,18 @@ public final class NullMember implements Bot.Life, Cause {
 	}
 
 	@Override
+	public boolean isHarmless(Entity explosive) {
+		ServerPlayer body = this.body();
+		return body != null && explosive instanceof Explosive one && one.spares(body);
+	}
+
+	/** NUL-17: every move that it may use. If it has the items for one, and if it fits, is up to its brain. */
+	@Override
+	public List<Routine> routines() {
+		return this.omen.moves.routinesOf(this);
+	}
+
+	@Override
 	public @Nullable Vec3 spot() {
 		LivingEntity leader = this.order().order() == NullOrder.FORMATION && !this.isInRaid() ? this.leader() : null;
 
@@ -486,6 +509,7 @@ public final class NullMember implements Bot.Life, Cause {
 
 		if (this.kept.isEmpty()) {
 			this.army.gear.pack(body, this.kit(), this.style);
+			this.omen.moves.supply(this, body);
 		} else {
 			for (int slot = 0; slot < this.kept.size(); slot++) {
 				body.getInventory().setItem(slot, this.kept.get(slot));
@@ -552,6 +576,11 @@ public final class NullMember implements Bot.Life, Cause {
 	 * @param keeps if it has the same items when it is back, and not all of them again
 	 */
 	private void vanish(ServerPlayer body, long time, boolean keeps) {
+		if (this.brain != null) {
+			// In the middle of a move, it does not wear everything that belongs on it.
+			this.brain.rest();
+		}
+
 		this.level = body.level();
 		// Whoever flew comes back on the ground, and who fell into the void where they came from.
 		Vec3 ground = body.onGround() ? body.position() : Ground.find(this.level, body.getX(), body.getY(), body.getZ(), 1, DEEPEST, true);

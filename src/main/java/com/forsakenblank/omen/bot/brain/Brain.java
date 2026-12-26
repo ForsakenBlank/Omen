@@ -1,6 +1,8 @@
 package com.forsakenblank.omen.bot.brain;
 
 import com.forsakenblank.omen.bot.Bot;
+import com.forsakenblank.omen.bot.motion.Motion;
+import com.forsakenblank.omen.bot.motion.Routine;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 import org.jspecify.annotations.Nullable;
@@ -19,9 +22,10 @@ import org.jspecify.annotations.Nullable;
  * good it is its {@link Skill}, and what only some know are its {@link Trick}s.
  *
  * <p>Every part has its own class: {@link Senses}, {@link Focus} for the target, {@link Footwork} with {@link Navigator} for
- * moving, {@link Swordplay} for attacking, {@link Belt} with {@link Pearls} for items, and {@link Squad} for team play. Ways
- * to fight that only some know are a {@link Craft}, which takes over from the others for as long as it needs. Moving and hitting
- * happen in every tick. Everything that takes time only happens when it thinks, every few ticks.
+ * moving, {@link Swordplay} for attacking, {@link Belt} with {@link Pearls} for items, {@link Caution} for what is dangerous, and
+ * {@link Squad} for team play. Ways to fight that only some know are a {@link Craft}, which takes over from the others for as long
+ * as it needs. That is also how it plays what it learned, see {@link Performer}. Moving and hitting happen in every tick.
+ * Everything that takes time only happens when it thinks, every few ticks.
  */
 public final class Brain {
 	private static final int DEEPEST_STEP = 3;
@@ -43,6 +47,8 @@ public final class Brain {
 	final Swordplay swordplay;
 	final Belt belt;
 	final Pearls pearls;
+	final Caution caution;
+	private final Performer performer;
 	private Habits habits = Habits.NORMAL;
 	/** What only some know. Whoever is first goes first. */
 	private final List<Craft> crafts = new ArrayList<>();
@@ -66,8 +72,13 @@ public final class Brain {
 		this.swordplay = new Swordplay(this);
 		this.belt = new Belt(this);
 		this.pearls = new Pearls(this);
+		this.caution = new Caution(this);
+		this.performer = new Performer(this);
 		this.medic = this.knows(Trick.HEAL) ? new Medic(this) : null;
 		this.archery = this.knows(Trick.SHOOT) ? new Archery(this) : null;
+
+		// Before everything else that it can do, also a dive.
+		this.crafts.add(this.performer);
 
 		if (this.knows(Trick.DIVE)) {
 			this.crafts.add(new Flight(this));
@@ -104,7 +115,16 @@ public final class Brain {
 
 		if (thinks) {
 			this.senses.think();
-			this.crafts.forEach(Craft::think);
+			this.caution.think();
+
+			for (Craft craft : this.crafts) {
+				craft.think();
+
+				if (craft.isBusy()) {
+					// The ones after it would only get in the way.
+					break;
+				}
+			}
 
 			if (!this.isBusy()) {
 				this.belt.think();
@@ -114,6 +134,10 @@ public final class Brain {
 		}
 
 		this.belt.tick();
+
+		if (!this.isBusy()) {
+			this.caution.tick();
+		}
 
 		if (!this.useCraft()) {
 			this.swordplay.prepare();
@@ -153,9 +177,15 @@ public final class Brain {
 		return this.isBusy() || this.archery != null && this.archery.shoots() || this.medic != null && this.medic.hasPotions();
 	}
 
+	/** One way to fight takes over the body from the others the way it is now. */
+	void takeOver(Craft from) {
+		this.crafts.stream().filter(craft -> craft != from).forEach(Craft::handOver);
+	}
+
 	/** Call this instead while it must not do anything. */
 	public void rest() {
 		this.focus.drop();
+		this.caution.rest();
 		this.crafts.forEach(Craft::rest);
 		this.belt.rest();
 		this.footwork.rest();
@@ -183,6 +213,39 @@ public final class Brain {
 		return this.belt.isHealing();
 	}
 
+	/** If it plays something that it learned right now. */
+	public boolean isPerforming() {
+		return this.performer.isBusy();
+	}
+
+	/**
+	 * Lets it play something at once, whatever the chance is. Its {@link Cause} has to have the target as an enemy until that is over.
+	 *
+	 * @return {@link Outcome#PLAYS}, or why it cannot
+	 */
+	public Outcome perform(Routine routine, LivingEntity target) {
+		return this.performer.play(routine, target);
+	}
+
+	/** Where a motion starts, and how fast its bot is at that moment when it is in the air already. */
+	public record Start(Vec3 place, Vec3 speed) {
+	}
+
+	/** Looks for a place around someone from where there is room to play a motion, or null. */
+	public static @Nullable Start findStart(ServerLevel level, Motion motion, Vec3 target) {
+		return Performer.findStart(level, motion, target);
+	}
+
+	/** Puts it in the air, for a motion that starts there. */
+	public void launch(Motion motion, Start start) {
+		this.performer.launch(motion, start.speed());
+	}
+
+	/** How the last one ended, or {@link Outcome#PLAYS} while it goes on. Null when there was none. */
+	public @Nullable Outcome outcome() {
+		return this.performer.outcome();
+	}
+
 	// For its parts
 
 	long now() {
@@ -195,6 +258,11 @@ public final class Brain {
 
 	Habits habits() {
 		return this.habits;
+	}
+
+	/** If it thinks of something that clever players do. Ask once for every time that something happens. */
+	boolean thinksOf() {
+		return this.body.getRandom().nextFloat() < this.skill.wits();
 	}
 
 	boolean knows(Trick trick) {

@@ -1,10 +1,13 @@
 package com.forsakenblank.omen.client.ui.pick;
 
+import com.forsakenblank.omen.client.state.Watching;
 import com.forsakenblank.omen.client.ui.Picture;
 import com.forsakenblank.omen.client.ui.layer.UiScreen;
 import com.forsakenblank.omen.core.Text;
 import com.forsakenblank.omen.feature.Feature;
 import com.forsakenblank.omen.items.AbilityType;
+import com.forsakenblank.omen.moves.BotNameType;
+import com.forsakenblank.omen.net.view.View;
 import com.forsakenblank.omen.setting.Choice;
 import com.forsakenblank.omen.setting.ChoiceType;
 import com.forsakenblank.omen.setting.CommandNameType;
@@ -126,6 +129,13 @@ public final class Entries {
 			.toList();
 	}
 
+	/** Every null member that is here, as long as a page about their moves is open. */
+	private static List<PickPopup.Choice<String>> bots() {
+		return Watching.view() instanceof View.Moves moves
+			? moves.bots().stream().map(bot -> PickPopup.Choice.of(bot.name(), Text.tr("ui.entry.bot", "%s (%s)", bot.name(), bot.kind()), bot.name(), Picture.of(Items.WITHER_SKELETON_SKULL))).toList()
+			: List.of();
+	}
+
 	/** Opens the popup for picking one. */
 	@SuppressWarnings("unchecked")
 	public static <T> void pick(SettingType<T> type, Component title, Consumer<T> onPick) {
@@ -145,6 +155,8 @@ public final class Entries {
 				.map(ability -> PickPopup.Choice.of(ability, ability.name(), ability.id(), Picture.of(ability.icon()))).toList(), ability -> onPick.accept((T) ability)));
 		} else if (type == CommandNameType.INSTANCE) {
 			UiScreen.show(new PickPopup<>(title, false, commands(), name -> onPick.accept((T) name)));
+		} else if (type == BotNameType.INSTANCE) {
+			UiScreen.show(new PickPopup<>(title, false, bots(), name -> onPick.accept((T) name)));
 		} else if (type instanceof ChoiceType<?> choice) {
 			UiScreen.show(new PickPopup<>(title, false, choice.choices.stream()
 				.map(one -> PickPopup.Choice.of(one, ((Choice) one).displayName(), ((Choice) one).id(), Picture.of(Items.PAPER))).toList(), one -> onPick.accept((T) one)));

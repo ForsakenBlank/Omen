@@ -34,6 +34,8 @@ import com.forsakenblank.omen.moderation.blocks.Inspector;
 import com.forsakenblank.omen.moderation.blocks.LogQuery;
 import com.forsakenblank.omen.moderation.blocks.RollbackPlan;
 import com.forsakenblank.omen.moderation.blocks.Rollbacks;
+import com.forsakenblank.omen.moves.Move;
+import com.forsakenblank.omen.moves.MoveSettings;
 import com.forsakenblank.omen.null_army.NullBoss;
 import com.forsakenblank.omen.null_army.NullGear;
 import com.forsakenblank.omen.null_army.NullKit;
@@ -332,6 +334,7 @@ public final class ViewService {
 			case OWN_RECIPES -> this.omen.permissions.require(actor, AdminTool.RECIPES);
 			case NULLS, NULL_GEAR -> this.omen.permissions.require(actor, AdminTool.NULL);
 			case NULL_ORDERS -> this.requireFeature(actor, Features.NULL_ORDERS);
+			case MOVES -> this.omen.permissions.require(actor, AdminTool.MOVES);
 			case RECIPES -> {
 				if (!this.omen.settings.canSee(actor, RuleSettings.ITEMS)) {
 					throw new RefusedException(Text.tr("setting.hidden_page", "You do not have access to the settings of %s.", RuleSettings.ITEMS.name()));
@@ -419,6 +422,7 @@ public final class ViewService {
 					this.omen.army.orders.mayAttackEveryone(leader), this.omen.army.totem.carrier() == leader);
 			}
 			case NULL_GEAR -> this.nullGear(KITS.parse(watcher.asked.target()));
+			case MOVES -> this.moves(Objects.requireNonNull(actor.player()));
 			case GRACE -> new View.Grace(this.omen.grace.left(), this.omen.settings.get(RuleSettings.GRACE_TIME));
 			case BORDER -> this.border();
 			case FROZEN -> this.frozen(actor);
@@ -704,6 +708,29 @@ public final class ViewService {
 		return new View.Nulls(BotService.available(), members, this.omen.settings.get(NullSettings.MOST_AT_ONCE), this.omen.army.describeSkin(), totem,
 			Optional.ofNullable(this.omen.army.raid()).map(NullRaid::describe), Optional.ofNullable(this.omen.army.boss()).map(NullBoss::describe), this.groups(),
 			new View.NullPlan(plan.waves(), plan.force().soldiers(), plan.force().commanders(), styles, plan.boss(), plan.pause(), plan.arrival().id()));
+	}
+
+	private View moves(ServerPlayer viewer) {
+		return new View.Moves(BotService.available(), this.omen.settings.get(NullSettings.USE_MOVES), Optional.ofNullable(this.omen.moves.recording(viewer)),
+			this.omen.moves.saved.all().stream().map(move -> {
+				Map<String, String> values = new HashMap<>();
+				List<String> changed = new ArrayList<>();
+
+				for (Setting<?> setting : MoveSettings.PAGE.settings()) {
+					values.put(setting.key(), valueText(move, setting));
+
+					if (move.isChanged(setting)) {
+						changed.add(setting.key());
+					}
+				}
+
+				return new View.MoveInfo(move.id(), move.name(), move.icon(), move.describe(), move.describeNeeds(), this.omen.moves.describeUsers(move), values, changed);
+			}).sorted(Comparator.comparing(View.MoveInfo::name, String.CASE_INSENSITIVE_ORDER)).toList(),
+			this.omen.army.members().stream().map(member -> new View.BotTag(member.name(), member.kind())).toList());
+	}
+
+	private static <T> String valueText(Move move, Setting<T> setting) {
+		return setting.type().format(move.get(setting));
 	}
 
 	private View nullGear(NullKit kit) {

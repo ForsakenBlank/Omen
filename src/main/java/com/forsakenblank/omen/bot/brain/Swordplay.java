@@ -10,11 +10,20 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import org.jspecify.annotations.Nullable;
+
 /** Decides when and how a bot hits. The hit itself is the one of a player, so that enchantments, shields, armour and all rules count. */
 final class Swordplay {
 	/** A jump takes about this many ticks until it goes down again. */
 	private static final int JUMP = 6;
 	private static final double JUMPS_FROM = 3.6;
+	/** From here it can jump while it runs up to someone, when it gets there until it comes down again. */
+	private static final double RUNS_UP_FROM = 5.2;
+	private static final int COMES_DOWN = 8;
+	private static final double FAST = 0.1;
+	/** Minecraft counts down from 10 when someone was hurt. */
+	private static final int JUST_HURT = 9;
+	private static final float JUMPS_AGAINST_IT = 0.5F;
 	private static final int LANDED = 14;
 	/** How often someone who knows it pushes instead of going for a critical hit. */
 	private static final float PUSHES = 0.3F;
@@ -47,6 +56,11 @@ final class Swordplay {
 	private long opensUntil;
 	/** If it raises its shield until its next hit. Otherwise it steps back. */
 	private boolean guards;
+	/** Who it fought the last time it looked. */
+	private @Nullable LivingEntity engaged;
+	/** If it waits while someone cannot be hurt because of another hit. */
+	private boolean patient;
+	private boolean hurt;
 
 	Swordplay(Brain brain) {
 		this.brain = brain;
@@ -77,6 +91,16 @@ final class Swordplay {
 		this.jumps = false;
 		LivingEntity target = this.brain.focus.target();
 
+		if (target != this.engaged) {
+			this.engaged = target;
+			this.patient = this.brain.thinksOf();
+
+			if (target != null && this.brain.thinksOf()) {
+				// Runs up to someone new and jumps right into the first hit.
+				this.blow = Blow.CRITICAL;
+			}
+		}
+
 		if (target == null || this.brain.belt.isEating() || this.brain.belt.retreats()) {
 			this.shieldSeen = false;
 			this.wantsAxe = false;
@@ -87,11 +111,42 @@ final class Swordplay {
 		this.pickWeapon(target);
 		this.guard(target);
 
+		if (this.brain.caution.pushes() && this.brain.now() - this.jumpedAt >= LANDED) {
+			this.blow = Blow.PUSH;
+		}
+
 		if (this.blow == Blow.CRITICAL && this.body.onGround() && !this.body.isInWater() && !this.body.isUsingItem() && this.ticksUntilReady() <= JUMP
-			&& this.brain.part.ring == 0 && this.brain.footwork.isInDuel() && this.brain.senses.reachTo(target) < JUMPS_FROM && this.brain.now() - this.jumpedAt >= LANDED && this.hasRoomAbove()) {
+			&& this.brain.part.ring == 0 && this.brain.footwork.isInDuel() && this.isThereInTime(target) && this.brain.now() - this.jumpedAt >= LANDED && this.hasRoomAbove()) {
 			this.jumps = true;
 			this.jumpedAt = this.brain.now();
 		}
+
+		this.takeHit();
+	}
+
+	/** If its target is in reach by the time that it comes down from a jump. */
+	private boolean isThereInTime(LivingEntity target) {
+		double reach = this.brain.senses.reachTo(target);
+
+		if (reach < JUMPS_FROM || this.brain.skill().wits() <= 0) {
+			return reach < JUMPS_FROM;
+		}
+
+		Vec3 way = this.brain.senses.place().subtract(this.body.position()).horizontal().normalize();
+		double closing = this.body.getDeltaMovement().subtract(this.brain.senses.speed()).dot(way);
+		return reach < RUNS_UP_FROM && closing > FAST && reach - closing * COMES_DOWN < this.body.entityInteractionRange() - this.brain.skill().reachMargin();
+	}
+
+	/** Whoever jumps at the moment of a hit is not pushed back as far. */
+	private void takeHit() {
+		boolean hurt = this.body.hurtTime >= JUST_HURT;
+
+		if (hurt && !this.hurt && this.body.onGround() && !this.body.isInWater() && !this.body.isUsingItem()
+			&& this.body.getRandom().nextFloat() < this.brain.skill().wits() * JUMPS_AGAINST_IT && this.hasRoomAbove()) {
+			this.jumps = true;
+		}
+
+		this.hurt = hurt;
 	}
 
 	private boolean hasRoomAbove() {
@@ -168,7 +223,7 @@ final class Swordplay {
 		}
 
 		// Right after a hit, another one does nothing.
-		if (!breaks && this.brain.knows(Trick.TIMING) && target.invulnerableTime > 10) {
+		if (!breaks && (this.patient || this.brain.knows(Trick.TIMING)) && target.invulnerableTime > 10) {
 			return;
 		}
 
@@ -190,7 +245,7 @@ final class Swordplay {
 		}
 
 		boolean critical = !this.body.onGround() && this.body.fallDistance > 0;
-		boolean pushes = !critical && (this.body.isSprinting() || this.blow == Blow.PUSH && this.brain.knows(Trick.SPRINT_RESET));
+		boolean pushes = !critical && (this.body.isSprinting() || this.blow == Blow.PUSH && (this.brain.knows(Trick.SPRINT_RESET) || this.brain.caution.pushes()));
 
 		if (this.body.isSprinting() != pushes) {
 			this.body.setSprinting(pushes);
@@ -219,6 +274,7 @@ final class Swordplay {
 			this.nextAt = this.brain.now() + (long) Math.ceil(charging) + pause;
 		}
 
+		this.patient = this.brain.thinksOf();
 		this.blow = this.brain.knows(Trick.SPRINT_RESET) && random.nextFloat() < PUSHES ? Blow.PUSH
 			: random.nextFloat() < this.brain.skill().critical() ? Blow.CRITICAL
 			: Blow.PLAIN;

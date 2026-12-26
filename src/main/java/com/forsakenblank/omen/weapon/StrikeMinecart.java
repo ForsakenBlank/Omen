@@ -44,6 +44,11 @@ abstract class StrikeMinecart extends MinecartTNT implements Explosive {
 		}
 	}
 
+	@Override
+	public boolean spares(Entity victim) {
+		return !this.strike.mayHurt(victim);
+	}
+
 	// What a normal one does
 
 	@Override

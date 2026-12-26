@@ -74,6 +74,7 @@ public sealed interface View {
 			case NullGear view -> 34;
 			case NullOrders view -> 35;
 			case WeaponTracker view -> 36;
+			case Moves view -> 37;
 		};
 	}
 
@@ -116,6 +117,7 @@ public sealed interface View {
 			case 34 -> NullGear.CODEC;
 			case 35 -> NullOrders.CODEC;
 			case 36 -> WeaponTracker.CODEC;
+			case 37 -> Moves.CODEC;
 			default -> throw new DecoderException("Unknown view " + number);
 		};
 	}
@@ -1087,6 +1089,50 @@ public sealed interface View {
 		public int hashCode() {
 			return ItemStack.hashStackList(this.items) * 31 + this.changed.hashCode();
 		}
+	}
+
+	/**
+	 * @param available if there can be bots at all
+	 * @param inUse     if the switch for all moves is on
+	 * @param recording what the player who asks records right now
+	 * @param bots      everyone who can be chosen as a single bot
+	 */
+	record Moves(boolean available, boolean inUse, Optional<Component> recording, List<MoveInfo> moves, List<BotTag> bots) implements View {
+		private static final StreamCodec<RegistryFriendlyByteBuf, Moves> CODEC = StreamCodec.composite(
+			ByteBufCodecs.BOOL, Moves::available,
+			ByteBufCodecs.BOOL, Moves::inUse,
+			ByteBufCodecs.optional(ComponentSerialization.TRUSTED_STREAM_CODEC), Moves::recording,
+			MoveInfo.CODEC.apply(ByteBufCodecs.list()), Moves::moves,
+			BotTag.CODEC.apply(ByteBufCodecs.list()), Moves::bots,
+			Moves::new);
+	}
+
+	/** One null member that is here. */
+	record BotTag(String name, Component kind) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, BotTag> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, BotTag::name,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, BotTag::kind,
+			BotTag::new);
+	}
+
+	/**
+	 * @param about   how long it is, and what it did
+	 * @param needs   which items it needs
+	 * @param users   who of those who may use it has all of them
+	 * @param values  by setting key and written as text
+	 * @param changed the keys of the settings that have a value of their own
+	 */
+	record MoveInfo(String id, String name, Item icon, Component about, Component needs, Component users, Map<String, String> values, List<String> changed) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, MoveInfo> CODEC = StreamCodec.composite(
+			ByteBufCodecs.STRING_UTF8, MoveInfo::id,
+			ByteBufCodecs.STRING_UTF8, MoveInfo::name,
+			ITEM_CODEC, MoveInfo::icon,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, MoveInfo::about,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, MoveInfo::needs,
+			ComponentSerialization.TRUSTED_STREAM_CODEC, MoveInfo::users,
+			ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.stringUtf8(SettingType.MAX_TEXT)), MoveInfo::values,
+			ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), MoveInfo::changed,
+			MoveInfo::new);
 	}
 
 	/** @param groups who a new poll can be for. Empty for players who cannot start one */

@@ -36,6 +36,7 @@ public enum AdminTool {
 	RECIPES(Section.ITEMS, "recipes", "Custom recipes", "Make new recipes for crafting tables, furnaces, campfires and stonecutters.", Items.CRAFTING_TABLE),
 	MACES(Section.ITEMS, "maces", "Mace tracker", "See how many maces there are and where each one was last seen.", Items.MACE),
 	NULL(Section.NULL, "null", "Null", "Make null members, see who leads them, give them orders, choose what they wear, start raids, and send them away.", Items.WITHER_SKELETON_SKULL),
+	MOVES(Section.NULL, "moves", "Learned moves", "Record what you do in a fight, such as an elytra dive with a mace, and choose which null members do the same.", Items.ELYTRA),
 	NULL_EVERYONE(Section.NULL, "null_everyone", "Null: attack everyone", "Give null members the order to attack everyone near.", Items.NETHERITE_SWORD),
 	TEAMS(Section.EVENTS, "teams", "Teams", "Make teams, choose who is in them, and switch friendly fire on or off.", Items.WHITE_BANNER),
 	ARENAS(Section.EVENTS, "arenas", "Arenas", "Mark areas with their own rules, save them, and put them back how they were.", Items.IRON_SWORD),

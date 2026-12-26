@@ -1,7 +1,10 @@
 package com.forsakenblank.omen.bot.brain;
 
+import com.forsakenblank.omen.bot.motion.Routine;
+
 import java.util.List;
 
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
@@ -31,6 +34,16 @@ public interface Cause {
 
 	/** Everyone in its world who it would throw a healing potion at, without itself. Only asked for bots that can {@link Trick#HEAL}. */
 	default List<LivingEntity> friends() {
+		return List.of();
+	}
+
+	/** If this explosive never hurts it, such as one of its own side. Then it does not run from it. */
+	default boolean isHarmless(Entity explosive) {
+		return false;
+	}
+
+	/** What it learned from someone, see {@link Performer}. It uses them when they fit to the situation. */
+	default List<Routine> routines() {
 		return List.of();
 	}
 

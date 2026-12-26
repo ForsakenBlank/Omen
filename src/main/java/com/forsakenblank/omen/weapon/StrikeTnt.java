@@ -1,5 +1,6 @@
 package com.forsakenblank.omen.weapon;
 
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.level.Explosion;
@@ -69,6 +70,11 @@ final class StrikeTnt extends PrimedTnt implements Explosive {
 			this.landed = true;
 			this.setFuse(this.left + SPARE);
 		}
+	}
+
+	@Override
+	public boolean spares(Entity victim) {
+		return !this.strike.mayHurt(victim);
 	}
 
 	/** Goes off on top of the bubble. */

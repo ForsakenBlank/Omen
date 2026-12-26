@@ -14,6 +14,7 @@ import com.forsakenblank.omen.setting.Choice;
 import com.forsakenblank.omen.setting.EffectAmount;
 import com.forsakenblank.omen.setting.EnchantmentLevel;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,6 +49,7 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
@@ -221,6 +223,33 @@ public final class NullGear implements Savable {
 		shield.set(DataComponents.BASE_COLOR, DyeColor.BLACK);
 		shield.set(DataComponents.BANNER_PATTERNS, new BannerPatternLayers.Builder()
 			.addIfRegistered(this.registry(Registries.BANNER_PATTERN), BannerPatterns.CIRCLE_MIDDLE, DyeColor.WHITE).build());
+	}
+
+	/** Everything that someone new with this kit and style has, with one stack for each kind of item. */
+	public List<ItemStack> carried(NullKit kit, NullStyle style) {
+		List<ItemStack> all = new ArrayList<>();
+		kit.slots().stream().filter(slot -> slot.isFor(style)).forEach(slot -> all.add(this.get(kit, slot)));
+		NullSettings.Pack settings = NullSettings.of(kit);
+		add(all, new ItemStack(Items.GOLDEN_APPLE), this.omen.settings.get(settings.apples));
+		add(all, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE), this.omen.settings.get(settings.greatApples));
+		add(all, new ItemStack(Items.ENDER_PEARL), this.omen.settings.get(settings.pearls));
+		add(all, new ItemStack(Items.TOTEM_OF_UNDYING), this.omen.settings.get(settings.totems));
+
+		switch (style) {
+			case BASIC -> {
+			}
+			case DIVER -> add(all, new ItemStack(Items.FIREWORK_ROCKET), this.omen.settings.get(NullStyleSettings.ROCKETS));
+			case ARCHER -> add(all, new ItemStack(Items.ARROW), this.omen.settings.get(NullStyleSettings.ARROWS));
+			case HEALER -> add(all, this.potion(), this.omen.settings.get(NullStyleSettings.POTIONS));
+			case CART -> add(all, new ItemStack(Items.TNT_MINECART), this.omen.settings.get(NullStyleSettings.CART_COUNT));
+		}
+
+		all.removeIf(ItemStack::isEmpty);
+		return all;
+	}
+
+	private static void add(List<ItemStack> all, ItemStack item, int count) {
+		all.add(item.copyWithCount(count));
 	}
 
 	/** In the order of {@link NullKit#slots}. */
@@ -525,7 +554,7 @@ public final class NullGear implements Savable {
 	}
 
 	/** Makes something stack that normally does not, so that it fits. */
-	private static ItemStack many(ItemStack stack) {
+	public static ItemStack many(ItemStack stack) {
 		stack.set(DataComponents.MAX_STACK_SIZE, Item.DEFAULT_MAX_STACK_SIZE);
 		return stack;
 	}
@@ -547,7 +576,9 @@ public final class NullGear implements Savable {
 
 	/** Changes what someone wears and holds, and leaves everything else. */
 	void dress(ServerPlayer body, NullKit kit, NullStyle style) {
-		boolean glides = body.getItemBySlot(EquipmentSlot.CHEST).has(DataComponents.GLIDER) && style == NullStyle.DIVER;
+		// With an elytra on, its chestplate is in the inventory. That can also be so for others than divers, see NUL-17.
+		int spare = findChestplate(body.getInventory());
+		boolean glides = body.getItemBySlot(EquipmentSlot.CHEST).has(DataComponents.GLIDER) && (style == NullStyle.DIVER || spare >= 0);
 
 		for (Slot slot : kit.slots()) {
 			if (!slot.isFor(style)) {
@@ -566,18 +597,31 @@ public final class NullGear implements Savable {
 				case MACE, BOW -> body.getInventory().setItem(Belt.SPECIAL, item);
 				case SHIELD -> putShield(body, item);
 				// The one that is not worn right now is in the inventory.
-				case CHESTPLATE -> putChest(body, item, !glides);
-				case ELYTRA -> putChest(body, item, glides);
+				case CHESTPLATE -> putChest(body, item, !glides, spare < 0 ? Belt.SPARE : spare);
+				case ELYTRA -> putChest(body, item, glides, Belt.SPARE);
 				default -> body.setItemSlot(slot.equipment, item);
 			}
 		}
 	}
 
-	private static void putChest(ServerPlayer body, ItemStack item, boolean worn) {
+	/** Where a chestplate is that is not worn, or -1. */
+	private static int findChestplate(Inventory inventory) {
+		for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
+			Equippable worn = inventory.getItem(slot).get(DataComponents.EQUIPPABLE);
+
+			if (worn != null && worn.slot() == EquipmentSlot.CHEST && !inventory.getItem(slot).has(DataComponents.GLIDER)) {
+				return slot;
+			}
+		}
+
+		return -1;
+	}
+
+	private static void putChest(ServerPlayer body, ItemStack item, boolean worn, int spare) {
 		if (worn) {
 			body.setItemSlot(EquipmentSlot.CHEST, item);
 		} else {
-			body.getInventory().setItem(Belt.SPARE, item);
+			body.getInventory().setItem(spare, item);
 		}
 	}
 

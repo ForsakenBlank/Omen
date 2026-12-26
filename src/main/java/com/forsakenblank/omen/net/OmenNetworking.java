@@ -1,17 +1,18 @@
 package com.forsakenblank.omen.net;
 
+import com.forsakenblank.omen.command.MoveCommands;
 import com.forsakenblank.omen.command.PresetCommands;
 import com.forsakenblank.omen.core.Actor;
 import com.forsakenblank.omen.core.OmenServer;
 import com.forsakenblank.omen.core.RefusedException;
 import com.forsakenblank.omen.core.Text;
+import com.forsakenblank.omen.data.ShareFolder;
 import com.forsakenblank.omen.feature.FeatureRegistry;
 import com.forsakenblank.omen.moderation.FreezeService;
 import com.forsakenblank.omen.net.view.View;
 import com.forsakenblank.omen.net.view.ViewPayload;
 import com.forsakenblank.omen.net.view.WatchPayload;
 import com.forsakenblank.omen.permission.AdminTool;
-import com.forsakenblank.omen.setting.Preset;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -57,7 +58,7 @@ public final class OmenNetworking {
 		PayloadTypeRegistry.playS2C().register(PossessWaitPayload.TYPE, PossessWaitPayload.CODEC);
 		PayloadTypeRegistry.playS2C().registerLarge(PreviewPayload.TYPE, PreviewPayload.CODEC, ViewPayload.MAX_SIZE);
 		PayloadTypeRegistry.playS2C().registerLarge(ViewPayload.TYPE, ViewPayload.CODEC, ViewPayload.MAX_SIZE);
-		PayloadTypeRegistry.playS2C().registerLarge(PresetFilePayload.TYPE, PresetFilePayload.CODEC, PresetFilePayload.MAX_SIZE);
+		PayloadTypeRegistry.playS2C().registerLarge(SharedFilePayload.TYPE, SharedFilePayload.CODEC, SharedFilePayload.MAX_SIZE);
 		PayloadTypeRegistry.playC2S().register(UsePayload.TYPE, UsePayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(MovePayload.TYPE, MovePayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(PossessMovePayload.TYPE, PossessMovePayload.CODEC);
@@ -65,7 +66,7 @@ public final class OmenNetworking {
 		PayloadTypeRegistry.playC2S().register(RunPayload.TYPE, RunPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(WatchPayload.TYPE, WatchPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(ExportPayload.TYPE, ExportPayload.CODEC);
-		PayloadTypeRegistry.playC2S().registerLarge(PresetFilePayload.TYPE, PresetFilePayload.CODEC, PresetFilePayload.MAX_SIZE);
+		PayloadTypeRegistry.playC2S().registerLarge(SharedFilePayload.TYPE, SharedFilePayload.CODEC, SharedFilePayload.MAX_SIZE);
 
 		ServerConfigurationConnectionEvents.CONFIGURE.register((connection, server) -> {
 			OmenServer omen = OmenServer.get();
@@ -87,8 +88,8 @@ public final class OmenNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(PossessActPayload.TYPE, (payload, context) -> clickAsMob(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(RunPayload.TYPE, (payload, context) -> run(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(WatchPayload.TYPE, (payload, context) -> watch(context.player(), payload));
-		ServerPlayNetworking.registerGlobalReceiver(ExportPayload.TYPE, (payload, context) -> exportPreset(context.player(), payload));
-		ServerPlayNetworking.registerGlobalReceiver(PresetFilePayload.TYPE, (payload, context) -> importPreset(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(ExportPayload.TYPE, (payload, context) -> export(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(SharedFilePayload.TYPE, (payload, context) -> importFile(context.player(), payload));
 		ServerPlayerEvents.LEAVE.register(player -> {
 			USE_LIMIT.forget(player.getUUID());
 			MOVE_LIMIT.forget(player.getUUID());
@@ -173,15 +174,26 @@ public final class OmenNetworking {
 		}
 	}
 
-	private static void exportPreset(ServerPlayer player, ExportPayload payload) {
-		withFile(player, omen -> {
-			Preset preset = omen.presets.require(payload.preset());
-			ServerPlayNetworking.send(player, new PresetFilePayload(preset.id(), omen.presets.export(Actor.of(player), preset)));
+	private static void export(ServerPlayer player, ExportPayload payload) {
+		withFile(player, payload.folder(), omen -> {
+			Actor actor = Actor.of(player);
+			String text = switch (payload.folder()) {
+				case PRESETS -> omen.presets.export(actor, omen.presets.require(payload.id()));
+				case MOVES -> omen.moves.saved.export(actor, omen.moves.saved.require(payload.id()));
+			};
+			ServerPlayNetworking.send(player, new SharedFilePayload(payload.folder(), payload.id(), text));
 		});
 	}
 
-	private static void importPreset(ServerPlayer player, PresetFilePayload payload) {
-		withFile(player, omen -> PresetCommands.imported(omen.presets.importText(Actor.of(player), payload.text()), player::sendSystemMessage));
+	private static void importFile(ServerPlayer player, SharedFilePayload payload) {
+		withFile(player, payload.folder(), omen -> {
+			Actor actor = Actor.of(player);
+
+			switch (payload.folder()) {
+				case PRESETS -> PresetCommands.imported(omen.presets.importText(actor, payload.text()), player::sendSystemMessage);
+				case MOVES -> MoveCommands.imported(omen, omen.moves.saved.importText(actor, payload.text()), player::sendSystemMessage);
+			}
+		});
 	}
 
 	@FunctionalInterface
@@ -190,7 +202,7 @@ public final class OmenNetworking {
 	}
 
 	/** Answers in the console, like a command. */
-	private static void withFile(ServerPlayer player, FileAction action) {
+	private static void withFile(ServerPlayer player, ShareFolder folder, FileAction action) {
 		OmenServer omen = OmenServer.get();
 
 		if (omen == null) {
@@ -209,7 +221,7 @@ public final class OmenNetworking {
 			}
 
 			try {
-				omen.permissions.require(Actor.of(player), AdminTool.PRESETS);
+				omen.permissions.require(Actor.of(player), folder == ShareFolder.MOVES ? AdminTool.MOVES : AdminTool.PRESETS);
 				action.run(omen);
 			} catch (RefusedException e) {
 				player.sendSystemMessage(Text.bad(e.reason()));

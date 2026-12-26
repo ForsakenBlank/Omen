@@ -52,6 +52,7 @@ public final class OmenCommands {
 				new HelpLine(ItemCommands.build(), "item <list, info, create, set, reset, copy, rename, delete or give>", Text.tr("help.item", "Items that use an ability, and giving them to players")),
 				new HelpLine(WeaponCommands.build(), "weapon <list, info, create, set, reset, copy, rename, delete, give, ceasefire or log>", Text.tr("help.weapon", "Super weapons, and stopping all of them at once")),
 				new HelpLine(NullCommands.build(registries), "null <list, spawn, remove, order, totem, raid or gear>", Text.tr("help.null", "Null members, their orders and what they wear, the Totem of Null, and raids")),
+				new HelpLine(MoveCommands.build(), "moves <list, record, stop, cancel, info, try, on, off, set, reset, rename, copy, delete, export or import>", Text.tr("help.moves", "Show null members a move, and choose who of them uses it")),
 				new HelpLine(RecipeCommands.build(), "recipe <list, info, create, from-hand, time, xp, limit, reset, on, off or delete>", Text.tr("help.recipe", "New recipes for crafting tables, furnaces, campfires and stonecutters")),
 				new HelpLine(RuleCommands.maces(), "maces [list or forget]", Text.tr("help.maces", "See how many maces there are and where they were last seen")),
 				new HelpLine(RuleCommands.grace(), "grace [start or stop] [time]", Text.tr("help.grace", "Start and stop a time in which players cannot hurt each other")),

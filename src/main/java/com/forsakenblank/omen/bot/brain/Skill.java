@@ -18,9 +18,10 @@ package com.forsakenblank.omen.bot.brain;
  * @param healDelay   ticks until it notices that
  * @param items       how often it thinks of using an item when that would help, from 0 to 1
  * @param memory      ticks until it gives up on someone it cannot see anymore
+ * @param wits        how often it thinks of what clever players do, from 0 to 1, see {@link Caution}
  */
 public record Skill(int thinkEvery, int reaction, float turn, float aimError, int pause, int pauseSpread, double reachMargin, float critical, float strafe,
-		float block, float axe, float healBelow, int healDelay, float items, int memory) {
+		float block, float axe, float healBelow, int healDelay, float items, int memory, float wits) {
 	/** How well it guesses where someone will be by the time that it reacted, from 0 to 1. */
 	double foresight() {
 		return Math.max(0, 1 - this.aimError / 10);

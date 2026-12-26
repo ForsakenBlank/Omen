@@ -50,6 +50,7 @@ import com.forsakenblank.omen.moderation.blocks.BlockWatcher;
 import com.forsakenblank.omen.moderation.blocks.Inspector;
 import com.forsakenblank.omen.moderation.blocks.Rollbacks;
 import com.forsakenblank.omen.movement.MovementService;
+import com.forsakenblank.omen.moves.Moves;
 import com.forsakenblank.omen.net.ConsoleService;
 import com.forsakenblank.omen.net.Handshake;
 import com.forsakenblank.omen.net.SyncService;
@@ -131,6 +132,8 @@ public final class OmenServer {
 	/** Pictures of nether portals, for super weapons and null members. */
 	public final Portals portals = new Portals();
 	public final NullArmy army;
+	/** What null members learned from admins. */
+	public final Moves moves;
 	public final FootprintService footprints;
 	public final ListenerService listeners;
 	public final Handshake handshake;
@@ -210,6 +213,7 @@ public final class OmenServer {
 		this.decoys = new DecoyService(this);
 		this.dummies = new DummyService(this);
 		this.army = new NullArmy(this);
+		this.moves = new Moves(this);
 		this.footprints = new FootprintService(this);
 		this.listeners = new ListenerService(this);
 		this.handshake = new Handshake(this);
@@ -295,6 +299,7 @@ public final class OmenServer {
 		this.guard("what fake players think", this.brains::tick);
 		this.guard("fake players", this.bots::tick);
 		this.guard("test dummies", this.dummies::tick);
+		this.guard("learned moves", this.moves::tick);
 		this.guard("super weapons", this.weapons::tick);
 		this.guard("footprints", this.footprints::tick);
 		this.guard("listening points", this.listeners::tick);
@@ -426,6 +431,7 @@ public final class OmenServer {
 		this.items.left(player.getUUID());
 		this.weapons.left(player.getUUID());
 		this.army.left(player);
+		this.moves.left(player);
 		this.grace.left(player);
 		this.freeze.left(player.getUUID());
 		this.adminChat.left(player.getUUID());
@@ -468,6 +474,7 @@ public final class OmenServer {
 		this.border.stopping();
 		this.board.stopping();
 		this.decoys.close();
+		this.moves.close();
 		this.dummies.close();
 		this.army.close();
 		this.bots.close();

@@ -89,7 +89,7 @@ final class Pearls {
 				this.throwAt(this.inFrontOf(target));
 			}
 		} else if (this.brain.belt.retreats()) {
-			Vec3 refuge = target == null || !this.body.closerThan(target, WORTH_IT) ? null : this.brain.footwork.findRefuge(target, REFUGE);
+			Vec3 refuge = target == null || !this.body.closerThan(target, WORTH_IT) ? null : this.brain.footwork.findRefuge(target.position(), REFUGE, this.brain.cause.leader() != target);
 
 			if (refuge != null) {
 				this.throwAt(refuge);
@@ -172,7 +172,7 @@ final class Pearls {
 	}
 
 	/** Gives false when there is no way to throw it there. */
-	private boolean throwAt(Vec3 place) {
+	boolean throwAt(Vec3 place) {
 		Vec3 way = place.subtract(this.body.getEyePosition().subtract(0, 0.1, 0));
 		float yaw = yawTo(way);
 		Throw best = this.aim(way, yaw);
