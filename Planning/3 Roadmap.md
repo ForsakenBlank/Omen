@@ -215,22 +215,20 @@ Five parts, made from what was ticked in `9 Super weapon checklist.md` and `10 H
 
 ### Part 3: Null fighting styles and the boss
 
-**Section of the checklist:** 4. More Null
+**Features:** NUL-13 Fighting styles, NUL-14 Black shields, NUL-15 Commander boss fight.
 
 **What to do:**
 
-- Before coding, add everything that is ticked in this section to `1 Features.md` with an ID (the next free NUL number and up), full behaviour and default numbers. Then delete it from the checklist.
 - A style is a set of gear, items and a way to fight, on top of the two ranks. Everything in it can be changed in the UI: gear, trims, and what is in the inventory, such as totems, golden or enchanted golden apples, pearls, potions, rockets and carts.
 - Each style has its own trim colour. The basic one keeps the netherite trims, and only has a shield and no totem. The ones with elytra and mace, and commanders, have enchanted golden apples.
 - All null members have a black shield with a white dot in the middle, made with banner patterns, so that players without Omen see it too.
 - Gear that was saved before this part must still load and look the same, apart from the new shield.
-- Also build what is ticked in `10 Homebase checklist.md` and marked with (Part 3).
 - Healers and cart users must not hurt their own side. Carts go through the same rules as super weapons.
 - The boss uses the brain, stasis and boss bar that are there. It works alone, with an army and in a raid, and its reward is given exactly once.
 
 **Try in game:**
 
-- Call an army with one of each style and fight it with a friend.
+- Call an army with one of each style (the "Null war horn") and fight it with a friend.
 - Let the ones with elytra and mace attack you in the open and under a roof.
 - Change the trim, gear and items of a style, and look at the ones who are here.
 - Start the boss fight, beat every phase, and take the reward.

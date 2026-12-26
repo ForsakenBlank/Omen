@@ -673,3 +673,32 @@ For later phases:
 - `NullArmy#leaveAll` is like `sendAllAway`, but through portals.
 - A new order needs a line in `NullOrdersPage` (icon and text), and in `NullOrders#give` and `giveAll` when it is not only a way to behave.
 - **Chest menus (UI-18):** no screen with items as buttons exists yet. `InventoryViewMenu.Filler` is the only slot that cannot be taken.
+
+## Phase 8 part 3: Null fighting styles and the boss
+
+Minecraft:
+
+- Bots glide like players: `setItemSlot(CHEST, elytra)`, a jump, and then `Player#tryToStartFallFlying` in the air. The server moves them by itself. A rocket works with `gameMode.useItem` while they glide, and its `FireworkRocketEntity` pushes them where they look until it is removed.
+- `updateFallFlyingMovement` in `LivingEntity` is all of the gliding. It can be worked out in advance, see `Flight#glide`. While someone goes down slower than 0.5 blocks per tick, their fall distance is set back to 1.
+- A mace only smashes when its user falls more than 1.5 blocks and does not glide. `stopFallFlying` is enough for that, and the fall distance stays. Wind Burst throws a bot up like a player.
+- `BowItem` shoots with `releaseUsingItem` after 20 ticks. A crossbow loads by itself in `onUseTick`, and shoots with the next `useItem`. Arrows of a player can be picked up, so set `pickup` after the shot.
+- A thrown potion flies 20 degrees higher than where its user looks, with a speed of 0.5. So it gets about 5 blocks far.
+- `DataComponents.MAX_STACK_SIZE` makes potions and minecarts stack, also for games without Omen.
+- A shield has its design in `BASE_COLOR` and `BANNER_PATTERNS`. `BannerPatterns.CIRCLE_MIDDLE` is the dot.
+- After `ALLOW_DEATH` said no, someone still needs more than 0 health, or they fall over.
+- A complete local build with Carpet worked this time, because `api.modrinth.com` could be reached.
+- A small Java class with the class path of the client can start `Bootstrap.bootStrap()` and read all settings with their names. That is a quick way to find what is missing in `en_us.json`.
+
+For later phases:
+
+- **A new way to fight** is a `Craft` in `bot.brain` with a `Trick`. `tick` gives true when it moved the bot by itself. `isBusy` stops everything else, such as eating and thinking about where to walk. `Footwork` has `hover`, `watch`, `turn`, `lookAt` and `press` for it. Moves that bots learn (part 4) fit in there, and have to go before `Flight` in the list of `Brain`.
+- `Habits` has the numbers for those, and is set again every second like the `Skill`.
+- `Belt#use` uses an item like a right click. The places in the hotbar are fixed: `SPECIAL` for mace or bow, `TOOL` for what is used up, and `SPARE` for elytra or chestplate.
+- `Cause#friends` is who a bot helps, and `Cause#placeCart` puts down a cart. The brain still knows nothing about Null.
+- **A new style** needs an entry in `NullStyle` and `NullKit`, its settings in `NullStyleSettings`, its items in `NullGear#pack`, a colour in `NullGear#colour`, and a field in `NullPage`.
+- `NullForce` is how many of which kind come. `NullArmy#muster`, `Plan` of a raid and horns use it.
+- `CartDrop.place` shows how a bot can use something of the super weapons: a `Strike` that is started with `Weapons#start`, with the name for the block log, and `Salvo#spares` for who it never hurts. `Strike#shooter` knows bots now.
+- `NullArmy#reached` decides who a splash potion of a null member works on.
+- `omen.army.boss()` is the fight that runs, or null. `startBoss` starts one, for the event builder (EVT-09). `NullRewards` can give any prize later when somebody is dead or offline, and could be used for rewards of events and tasks.
+- `MaxHearts.limit(player)` is the limit for one player, because a boss has none.
+- `Entries.pick` knows choices now, so a `ListType` of a `ChoiceType` has its editor in the UI. With `entry -> new Object()` as the key, the same entry can be in a list twice.

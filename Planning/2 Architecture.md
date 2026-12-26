@@ -30,7 +30,7 @@ Under `com.forsakenblank.omen` in `src/main/java`:
 | `items` | Omen items: vanilla items with hidden data, saved ones, ability items, and custom recipes in `items.recipe` (1.1.0) |
 | `weapon` | Super weapons: aiming, warning, what is in the air, ceasefire, and one class for each kind (1.1.0) |
 | `portal` | Pictures of nether portals, for super weapons and null members (1.1.0) |
-| `null_army` | Null members, their gear, who leads them, orders, the Totem of Null and raids. `null` is not allowed as a name in Java (1.1.0) |
+| `null_army` | Null members, their fighting styles and gear, who leads them, orders, the Totem of Null, raids, and the boss with its reward. `null` is not allowed as a name in Java (1.1.0) |
 | `area` | Areas with an owner and an end, such as smoke, bubbles and runes (1.1.0) |
 | `stats` | Counting, profiles and leaderboards (1.1.0) |
 | `trade` | The trade screen (1.1.0) |
@@ -111,7 +111,8 @@ Everything is under `<world>/omen/`, so each singleplayer world has its own. The
 | `frozen.json` | JSON. Who is frozen |
 | `rollbacks.json`, `rollbacks/<id>.nbt` | The last 20 rollbacks, and what is needed to undo each one |
 | `items.json`, `recipes.json`, `weapons.json` | JSON. Saved Omen items, custom recipes with how often they were made, and super weapons (1.1.0) |
-| `null.json` | JSON. Gear of both ranks and the ID of the Totem of Null that works. The members themselves are never saved (1.1.0) |
+| `null.json` | JSON. Gear of soldiers, every style, commanders and the boss, and the ID of the Totem of Null that works. The members themselves are never saved (1.1.0) |
+| `null-rewards.json` | JSON. Rewards for the boss that wait for someone who is dead or offline (1.1.0) |
 | `loot.json`, `mobs.json`, `npcs.json` | JSON (1.1.0) |
 | `stats/<uuid>.json`, `leaderboards.json` | JSON. Numbers of each player, and where floating leaderboards are (1.1.0) |
 | `shops.json`, `bounties.json`, `bounties/<id>.nbt` | Shops with their stock, who has a bounty, and the items in it (1.1.0) |
@@ -162,6 +163,9 @@ New in 1.1.0, for null members:
 - Bots load no chunks of their own beyond what they need to move, and go away when their leader is too far and cannot be reached.
 - Null members attack through `Player#attack` like players, so that enchantments, shields, armour and `combat/Attacks` count.
 - The leader of a null member is asked in one place, `NullArmy#leaderOf`, every time and never remembered.
+- A null member has a rank and a style. Both together give a `NullKit`, which is what gear and numbers are saved for. What only one style can do is a `Trick` with a `Craft` in `bot.brain`, and not in `null_army`.
+- A `Craft` takes over from walking and hitting for as long as it needs, such as a dive. Everything else of the brain waits until it is done.
+- The boss is a normal null member with a `NullBoss`. Its phases are times in stasis.
 
 ## Omen items
 

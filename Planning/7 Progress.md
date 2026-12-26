@@ -11,7 +11,7 @@ Update 1.1.0. Tick a phase when it is finished and pushed. The notes of 1.0.0 ar
 - [x] Phase 7: Possess
 - [x] Phase 8 part 1: Ammo, limits and storms
 - [x] Phase 8 part 2: Wolves and portals
-- [ ] Phase 8 part 3: Null fighting styles and the boss
+- [x] Phase 8 part 3: Null fighting styles and the boss
 - [ ] Phase 8 part 4: Bots that learn
 - [ ] Phase 8 part 5: Ideas from Homebase
 - [ ] Phase 9: Loot and mobs
@@ -308,6 +308,41 @@ Nothing was ticked in sections 1 and 3 of the checklist, so all of section 2 tha
 
 - The files about Homebase are in `Planning/Homebase Features`, and `10 Homebase checklist.md` has ideas from them to tick. A new part 5 of phase 8 builds those.
 - Chest screens with items as buttons got their own feature, UI-18, with a rule for every chat: a click only does what the button is for, and nobody can ever take the item out. Phase 10 builds it, and the shop and bounties in phase 11 use it. Nothing in the mod has such a screen yet. The grey glass panes in the inventory view of admins could be copied with a middle click in creative mode. That is fixed.
+
+### Phase 8 part 3: Null fighting styles and the boss
+
+Branch: `claude/intelligent-keller-czazaa`. Build: confirmed by GitHub Actions.
+
+Server and players need this same build, because the network protocol number went up to 23.
+
+Everything that was ticked in section 4 is done. Nothing with (Part 3) was ticked in the Homebase checklist, so "Protect the totem" is not in it.
+
+**What differs from the plan, or was decided:**
+
+- **Styles.** A commander has one too, with a setting, and Basic at first. It keeps its own gear. The rockets, arrows, potions and carts it gets are the numbers of that style.
+- Horns and rods from before still call the same army. The new "Null war horn" has one of each style in it, also in worlds that have weapons already.
+- Commanders have 4 enchanted golden apples and no normal ones now, also in worlds from before. Numbers that you changed yourself stay.
+- When there is not enough room for all, commanders come first, then the styles in turn, and then the basic ones.
+- **Divers** wear their chestplate on the ground and their elytra only in the air, so their trims can be seen. They take off when they and their target have open sky above them. How good they are decides how often they dive next to their target. A shield stops the mace like always.
+- The mace has no Density, because one hit would kill through full netherite. Put it on in the gear of divers to make them deadly.
+- **Archers:** nobody can pick up their arrows, because null members leave nothing behind.
+- **Healers** also heal their leader and the team of their leader. Their potions do nothing at all to everyone else, so an enemy who stands next to it is not healed either. Whoever hides with Cloak 3 or in smoke is not healed, because that would show where they are.
+- **Cart users** need no rails. Their carts are in no log of super weapons, but broken blocks are in the block log, as done by whoever leads them. A ceasefire takes away the ones that burn, and they put down new ones after it.
+- **Black shields** also count for shields that were saved with another design. The switch for it is under Null, Settings.
+- **The boss** is a commander, so its phases are times in stasis. A totem that you give it saves it within a phase, and is no phase of its own.
+- The boss has no leader, and nobody can get one with a horn. It never attacks players in creative mode.
+- Only one boss at a time. When there is one already, the last wave of a raid comes without it.
+- When the boss is beaten, everyone who came with it leaves. In a raid the others go on.
+- Who did the most damage is counted over all phases. When nobody hurt it at all, such as with `/kill`, there is no reward.
+- A reward that waits for someone is in `null-rewards.json`. An Omen item that cannot be given is told to the owner.
+
+**Commands:** `/omen null spawn 6 1 me diver 2, archer 1` has the styles at the end, and so does a raid. `/omen null boss start [soldiers] [commanders] [styles]`, `/omen null boss stop` and `/omen null boss`. `/omen null gear <soldier, diver, archer, healer, cart, commander or boss>`.
+
+**Known limits:**
+
+- The mace of a diver also pushes null members away who stand next to the target, like in Minecraft. It does not hurt them.
+- Divers need a rocket for every take off, and fight on the ground when they have none left.
+- The dive and the shots were worked out with numbers, and not seen in game. If divers miss too often or too rarely, "How good they are" under Null styles changes it.
 
 ## Still open from 1.0.0
 
