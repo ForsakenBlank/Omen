@@ -25,6 +25,11 @@ public abstract non-sealed class Ability extends Feature {
 	protected void joining(Activation activation) {
 	}
 
+	/** A time limit that the ability has by itself, in milliseconds, or 0 for none. The shorter one of this and the time limit counts. */
+	protected long ownTime(Activation activation) {
+		return 0;
+	}
+
 	/** Does it, or turns it on. */
 	protected abstract void start(Activation activation);
 

@@ -18,9 +18,10 @@ import org.jspecify.annotations.Nullable;
  * What the traits of players do to a hit, in this fixed order:
  *
  * <ol>
- * <li>{@link #raise}: Berserk makes the hit stronger.
+ * <li>{@link #raise}: Night Creature, and then Berserk, make the hit stronger or weaker.
  * <li>Minecraft works out the damage, with shields, armour and golden hearts, and takes it off.
- * <li>{@link #dealt}: Lifesteal heals the attacker with what was really taken, also when the hit kills.
+ * <li>{@link #dealt}: Lifesteal heals the attacker with what was really taken, also when the hit kills. Then it is
+ * remembered who was hit last.
  * <li>{@link #survives}: Second Wind saves the one who was hit, when nothing else does.
  * </ol>
  *
@@ -52,7 +53,7 @@ public final class Combat {
 			withOmen(omen -> omen.army.attacked(attacker, victim));
 		}
 
-		return Features.BERSERK.raise(attacker, damage);
+		return Features.BERSERK.raise(attacker, Features.NIGHT_CREATURE.raise(attacker, damage));
 	}
 
 	/** @param damage the red and golden half hearts that were taken off */
@@ -61,10 +62,17 @@ public final class Combat {
 
 		if (attacker != null && damage > 0) {
 			Features.LIFESTEAL.heal(attacker, victim, damage);
+
+			if (victim instanceof ServerPlayer player) {
+				withOmen(omen -> omen.lastHits.note(attacker, player));
+			}
 		}
 
 		if (victim instanceof ServerPlayer player && damage > 0) {
-			withOmen(omen -> omen.homes.hurt(player));
+			withOmen(omen -> {
+				omen.homes.hurt(player);
+				omen.recall.hurt(player);
+			});
 		}
 	}
 

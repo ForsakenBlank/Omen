@@ -3,6 +3,7 @@ package com.forsakenblank.omen.data;
 import com.forsakenblank.omen.feature.LimitState;
 import com.forsakenblank.omen.feature.SavedAbility;
 import com.forsakenblank.omen.features.homes.Home;
+import com.forsakenblank.omen.features.recall.Mark;
 import com.forsakenblank.omen.features.spectate.Away;
 import com.forsakenblank.omen.features.voidchest.PageLabel;
 import com.forsakenblank.omen.lives.OutState;
@@ -43,6 +44,8 @@ public final class PlayerData implements Savable {
 	public final Map<Integer, PageLabel> voidPages = new TreeMap<>();
 	/** By the ID that is made from the name. */
 	public final Map<String, Home> homes = new TreeMap<>();
+	/** The Recall Mark, or null. */
+	public @Nullable Mark recall;
 	/** If they see through cloaks and disguises. Only counts with the permission for it. */
 	public boolean seesHidden = true;
 	/** The lives left, or null when they never gained or lost one and have the starting number. */
@@ -98,6 +101,11 @@ public final class PlayerData implements Savable {
 				json.getAsJsonObject("homes").entrySet().forEach(entry -> this.homes.put(entry.getKey(), Home.read(entry.getValue().getAsJsonObject())));
 			}
 
+			// Not in files from before 1.1.0.
+			if (json.has("recall")) {
+				this.recall = Mark.read(json.getAsJsonObject("recall"));
+			}
+
 			// Not in files from before phase 9.
 			if (json.has("lives")) {
 				this.lives = json.get("lives").getAsInt();
@@ -138,6 +146,7 @@ public final class PlayerData implements Savable {
 			this.restore.clear();
 			this.voidPages.clear();
 			this.homes.clear();
+			this.recall = null;
 			this.seesHidden = true;
 			this.lives = null;
 			this.out = null;
@@ -188,6 +197,10 @@ public final class PlayerData implements Savable {
 		JsonObject homeJson = new JsonObject();
 		this.homes.forEach((id, home) -> homeJson.add(id, home.write()));
 		json.add("homes", homeJson);
+
+		if (this.recall != null) {
+			json.add("recall", this.recall.write());
+		}
 
 		if (this.lives != null) {
 			json.addProperty("lives", this.lives);

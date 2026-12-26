@@ -3,6 +3,7 @@ package com.forsakenblank.omen.core;
 import com.forsakenblank.omen.Omen;
 import com.forsakenblank.omen.bot.BotService;
 import com.forsakenblank.omen.bot.brain.BrainService;
+import com.forsakenblank.omen.combat.LastHits;
 import com.forsakenblank.omen.data.IoThread;
 import com.forsakenblank.omen.data.PlayerStore;
 import com.forsakenblank.omen.data.Problems;
@@ -25,7 +26,9 @@ import com.forsakenblank.omen.features.footprints.FootprintService;
 import com.forsakenblank.omen.features.hearts.MaxHearts;
 import com.forsakenblank.omen.features.homes.HomeService;
 import com.forsakenblank.omen.features.inventoryview.OfflineInventories;
+import com.forsakenblank.omen.features.recall.RecallService;
 import com.forsakenblank.omen.features.replay.ReplayService;
+import com.forsakenblank.omen.features.silence.SilenceService;
 import com.forsakenblank.omen.features.spectate.DeadRules;
 import com.forsakenblank.omen.features.spectate.SpectateService;
 import com.forsakenblank.omen.features.voidchest.VoidChests;
@@ -110,6 +113,9 @@ public final class OmenServer {
 	public final VoidChests voidChests;
 	public final OfflineInventories offlineItems;
 	public final HomeService homes;
+	public final RecallService recall;
+	public final SilenceService silence;
+	public final LastHits lastHits;
 	public final BotService bots;
 	public final BrainService brains;
 	public final DecoyService decoys;
@@ -180,6 +186,9 @@ public final class OmenServer {
 		this.voidChests = new VoidChests(this);
 		this.offlineItems = new OfflineInventories(this);
 		this.homes = new HomeService(this);
+		this.recall = new RecallService(this);
+		this.silence = new SilenceService(this);
+		this.lastHits = new LastHits(this);
 		this.bots = new BotService(this);
 		this.brains = new BrainService(this);
 		this.decoys = new DecoyService(this);
@@ -258,6 +267,8 @@ public final class OmenServer {
 		this.guard("abilities and traits", this.features::tick);
 		this.guard("movement", this.movement::tick);
 		this.guard("homes", this.homes::tick);
+		this.guard("recall marks", this.recall::tick);
+		this.guard("silence", this.silence::tick);
 		this.guard("decoys", this.decoys::tick);
 		this.guard("null members", this.army::tick);
 		this.guard("what fake players think", this.brains::tick);
@@ -360,6 +371,7 @@ public final class OmenServer {
 		this.spectate.died(player);
 		this.features.died(player);
 		this.homes.died(player);
+		this.recall.died(player);
 	}
 
 	/** @param alive true when they left the End, and false after dying */
@@ -405,6 +417,7 @@ public final class OmenServer {
 		this.temporary.left(player);
 		this.movement.forget(player.getUUID());
 		this.homes.left(player.getUUID());
+		this.recall.left(player.getUUID());
 		this.identity.changed();
 		this.handshake.forget(player.getUUID());
 		this.sync.forget(player.getUUID());

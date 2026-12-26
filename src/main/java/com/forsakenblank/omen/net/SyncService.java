@@ -85,7 +85,7 @@ public final class SyncService {
 		List<AccessPayload.FeatureAccess> features = new ArrayList<>();
 
 		for (Feature feature : FeatureRegistry.all()) {
-			int levels = this.omen.permissions.levels(id, feature);
+			int levels = this.omen.permissions.levels(id, feature) | this.lentLevels(player, feature);
 
 			if (levels != Levels.NONE) {
 				Map<String, String> settings = new HashMap<>();
@@ -104,6 +104,12 @@ public final class SyncService {
 		return new AccessPayload(this.omen.permissions.isOwner(id), features, nodes, this.omen.identity.seesThrough(player), roles);
 	}
 
+	/** A trait that is lent to someone is shown to them like one they have, with that one level. */
+	private int lentLevels(ServerPlayer player, Feature feature) {
+		int level = feature instanceof Trait trait ? this.omen.features.lentLevel(player, trait) : 0;
+		return level == 0 ? Levels.NONE : Levels.only(level);
+	}
+
 	private <T> String valueText(Setting<T> setting, UUID player) {
 		return setting.type().format(this.omen.settings.get(setting, player));
 	}
@@ -120,7 +126,7 @@ public final class SyncService {
 		List<ActivityPayload.Limit> limits = new ArrayList<>();
 
 		for (Feature feature : FeatureRegistry.all()) {
-			if (this.omen.permissions.levels(player.getUUID(), feature) == Levels.NONE) {
+			if (this.omen.permissions.levels(player.getUUID(), feature) == Levels.NONE && this.lentLevels(player, feature) == Levels.NONE) {
 				continue;
 			}
 

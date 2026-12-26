@@ -38,6 +38,8 @@ public final class FeatureService {
 	private final Map<UUID, Map<Trait, Integer>> applied = new HashMap<>();
 	/** The traits that players are using right now, and for how many ticks they did something. */
 	private final Map<UUID, Map<Trait, Integer>> inUse = new HashMap<>();
+	/** Traits that a player has for a while without owning them, such as through Mimic. */
+	private final Map<UUID, Map<Trait, Integer>> lent = new HashMap<>();
 	/** Abilities that began while their player was still joining, until they are really turned on. */
 	private final List<Activation> early = new ArrayList<>();
 
@@ -66,6 +68,7 @@ public final class FeatureService {
 		}
 
 		this.requireNotStopped(player);
+		this.requireNotSilenced(player, feature);
 		int level = this.chooseLevel(player, feature, requestedLevel);
 		Activation activation = new Activation(this.omen, player, feature, level, FeatureOptions.parse(feature, optionText));
 		this.requireReady(activation);
@@ -101,6 +104,7 @@ public final class FeatureService {
 		}
 
 		this.requireNotStopped(player);
+		this.requireNotSilenced(player, ability);
 		int level = pass.needsAccess() ? this.chooseLevel(player, ability, requestedLevel) : requireLevel(ability, requestedLevel);
 		Activation activation = new Activation(this.omen, player, ability, level, FeatureOptions.parse(ability, optionText), pass);
 		this.requireReady(activation);
@@ -200,6 +204,7 @@ public final class FeatureService {
 
 		try {
 			this.requireNotStopped(player);
+			this.requireNotSilenced(player, activation.feature());
 		} catch (RefusedException e) {
 			return false;
 		}
@@ -224,6 +229,13 @@ public final class FeatureService {
 
 		if (this.omen.freeze.isFrozen(player.getUUID())) {
 			throw new RefusedException(FreezeService.message());
+		}
+	}
+
+	/** Also step 1. Silence stops abilities, also through items, and nothing else. */
+	private void requireNotSilenced(ServerPlayer player, Feature feature) throws RefusedException {
+		if (feature instanceof Ability) {
+			this.omen.silence.requireNotSilenced(player.getUUID());
 		}
 	}
 
@@ -293,6 +305,12 @@ public final class FeatureService {
 
 		if (activation.feature() instanceof Ability ability && ability.sustained()) {
 			long limit = activation.setting(Objects.requireNonNull(ability.limits().duration));
+			long own = ability.ownTime(activation);
+
+			if (own > 0) {
+				limit = limit == 0 ? own : Math.min(limit, own);
+			}
+
 			activation.endsAt = limit == 0 ? Activation.NO_END : activation.startedAt + Math.max(1, limit / MILLISECONDS_PER_TICK);
 			this.tell(player, Text.tr("feature.on", "%s is on.", feature.nameWithLevel(activation.level())));
 		}
@@ -375,7 +393,7 @@ public final class FeatureService {
 			case USED_UP -> Text.tr("feature.used_up", "%s is used up.", activation.feature().name());
 			case ARENA -> Text.tr("feature.arena", "%s does not work in here, so it is off.", activation.feature().name());
 			// Panic, lockdown and freeze send one message for everything together.
-			case REPLACED, RESPAWNED, DEATH, LOGOUT, SERVER_STOP, PANIC, LOCKDOWN, FROZEN -> null;
+			case REPLACED, RESPAWNED, DEATH, LOGOUT, SERVER_STOP, PANIC, LOCKDOWN, FROZEN, SILENCED -> null;
 		};
 
 		if (message != null) {
@@ -412,6 +430,12 @@ public final class FeatureService {
 		}
 
 		return running.size() + this.takeBack(player, reason);
+	}
+
+	/** Ends the abilities that are on, and not the traits. Silence does this when its setting says so. */
+	public void silenced(ServerPlayer player) {
+		List.copyOf(this.active(player.getUUID())).forEach(activation -> this.stop(activation, StopReason.SILENCED));
+		this.takeBack(player, StopReason.SILENCED);
 	}
 
 	/** Ends what is still there of abilities that were over right away, such as a decoy. Gives how many had something. */
@@ -489,12 +513,16 @@ public final class FeatureService {
 		int allowed = this.omen.permissions.levels(player.getUUID(), trait);
 
 		if (allowed == Levels.NONE) {
+			if (this.lentLevel(player, trait) > 0) {
+				throw new RefusedException(Text.tr("feature.lent", "You only have %s for a while, so you cannot change it.", trait.name()));
+			}
+
 			throw noAccess(trait);
 		}
 
 		this.requireClient(player, trait);
 		this.omen.arenas.requireWorks(player, trait);
-		int before = this.traitLevel(player, trait);
+		int before = this.ownTraitLevel(player, trait);
 		boolean turnOff = !picks && requested == 0 && before > 0;
 		boolean ends = !trait.used() || this.isInUse(player, trait);
 		int picked = requested == 0 ? 0 : this.chooseLevel(player, trait, requested);
@@ -538,6 +566,43 @@ public final class FeatureService {
 
 	/** The level of a trait that counts for a player, or 0 when they do not have it or turned it off. */
 	public int traitLevel(ServerPlayer player, Trait trait) {
+		return Math.max(this.ownTraitLevel(player, trait), this.lentLevel(player, trait));
+	}
+
+	/** Lends a trait to a player until {@link #endLending}. Nothing that the player saved or may use changes. */
+	public void lend(ServerPlayer player, Trait trait, int level) {
+		this.lent.computeIfAbsent(player.getUUID(), id -> new LinkedHashMap<>()).put(trait, level);
+		this.lendingChanged(player);
+	}
+
+	public void endLending(ServerPlayer player) {
+		if (this.lent.remove(player.getUUID()) != null) {
+			this.lendingChanged(player);
+		}
+	}
+
+	private void lendingChanged(ServerPlayer player) {
+		this.omen.sync.accessChanged(player);
+
+		// Someone who is leaving or dead does not need to get anything.
+		if (this.omen.server.getPlayerList().getPlayer(player.getUUID()) == player) {
+			this.refreshTraits(player, true);
+		}
+	}
+
+	/** The level of a trait that is lent to a player and works where they are, or 0. */
+	public int lentLevel(ServerPlayer player, Trait trait) {
+		int level = this.lent.getOrDefault(player.getUUID(), Map.of()).getOrDefault(trait, 0);
+
+		if (level == 0 || trait.needsClient() && !this.omen.handshake.hasOmen(player.getUUID()) || this.omen.arenas.blocks(player, trait)) {
+			return 0;
+		}
+
+		return level;
+	}
+
+	/** Like {@link #traitLevel}, without what is only lent to them. */
+	public int ownTraitLevel(ServerPlayer player, Trait trait) {
 		if (BotService.isBot(player)) {
 			return 0;
 		}

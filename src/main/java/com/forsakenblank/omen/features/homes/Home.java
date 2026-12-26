@@ -11,7 +11,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** A place that a player saved, with the way they looked. */
 public record Home(String name, ResourceKey<Level> world, Vec3 place, float yaw, float pitch) {
-	static Home here(String name, ServerPlayer player) {
+	public static Home here(String name, ServerPlayer player) {
 		return new Home(name, player.level().dimension(), player.position(), player.getYRot(), player.getXRot());
 	}
 

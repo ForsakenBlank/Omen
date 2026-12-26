@@ -19,15 +19,23 @@ import com.forsakenblank.omen.features.freezetouch.FreezeTouch;
 import com.forsakenblank.omen.features.hearts.Health;
 import com.forsakenblank.omen.features.homes.Homes;
 import com.forsakenblank.omen.features.inventoryview.InventoryView;
+import com.forsakenblank.omen.features.ironstomach.IronStomach;
 import com.forsakenblank.omen.features.lifesteal.Lifesteal;
+import com.forsakenblank.omen.features.longreach.LongReach;
+import com.forsakenblank.omen.features.lucky.Lucky;
 import com.forsakenblank.omen.features.magnet.ItemMagnet;
+import com.forsakenblank.omen.features.mimic.Mimic;
 import com.forsakenblank.omen.features.nickname.Nickname;
 import com.forsakenblank.omen.features.nickname.OwnSkin;
+import com.forsakenblank.omen.features.nightcreature.NightCreature;
 import com.forsakenblank.omen.features.nulldisguise.NullDisguise;
+import com.forsakenblank.omen.features.recall.RecallMark;
 import com.forsakenblank.omen.features.replay.DeathReplay;
 import com.forsakenblank.omen.features.scavenger.Scavenger;
 import com.forsakenblank.omen.features.secondwind.SecondWind;
+import com.forsakenblank.omen.features.silence.Silence;
 import com.forsakenblank.omen.features.silentstep.SilentStep;
+import com.forsakenblank.omen.features.sizeshift.SizeShift;
 import com.forsakenblank.omen.features.spectate.Spectate;
 import com.forsakenblank.omen.features.stations.EnchantingStation;
 import com.forsakenblank.omen.features.stations.Station;
@@ -55,6 +63,10 @@ public final class Features {
 	public static final Tracker TRACKER = FeatureRegistry.register(new Tracker());
 	public static final Footprints FOOTPRINTS = FeatureRegistry.register(new Footprints());
 	public static final Eavesdrop EAVESDROP = FeatureRegistry.register(new Eavesdrop());
+	public static final SizeShift SIZE_SHIFT = FeatureRegistry.register(new SizeShift());
+	public static final Silence SILENCE = FeatureRegistry.register(new Silence());
+	public static final Mimic MIMIC = FeatureRegistry.register(new Mimic());
+	public static final RecallMark RECALL_MARK = FeatureRegistry.register(new RecallMark());
 
 	public static final DoubleJump DOUBLE_JUMP = FeatureRegistry.register(new DoubleJump());
 	public static final Dash DASH = FeatureRegistry.register(new Dash());
@@ -67,6 +79,10 @@ public final class Features {
 	public static final ElementalAffinity ELEMENTAL_AFFINITY = FeatureRegistry.register(new ElementalAffinity());
 	public static final Scavenger SCAVENGER = FeatureRegistry.register(new Scavenger());
 	public static final ItemMagnet ITEM_MAGNET = FeatureRegistry.register(new ItemMagnet());
+	public static final LongReach LONG_REACH = FeatureRegistry.register(new LongReach());
+	public static final IronStomach IRON_STOMACH = FeatureRegistry.register(new IronStomach());
+	public static final NightCreature NIGHT_CREATURE = FeatureRegistry.register(new NightCreature());
+	public static final Lucky LUCKY = FeatureRegistry.register(new Lucky());
 
 	public static final VoidChest VOID_CHEST = FeatureRegistry.register(new VoidChest());
 	public static final Homes HOMES = FeatureRegistry.register(new Homes());
@@ -101,5 +117,7 @@ public final class Features {
 		SCAVENGER.registerRules();
 		DECOY.registerRules();
 		EAVESDROP.registerRules();
+		SILENCE.registerRules();
+		SIZE_SHIFT.registerRules();
 	}
 }

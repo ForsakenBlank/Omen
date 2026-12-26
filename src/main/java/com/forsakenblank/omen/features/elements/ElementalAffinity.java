@@ -61,12 +61,28 @@ public final class ElementalAffinity extends Trait {
 	/** The element that works for each player right now. */
 	private final Map<UUID, Element> active = new HashMap<>();
 	private final Set<UUID> hinted = new HashSet<>();
+	/** The element that comes with a trait that was copied from someone else. */
+	private final Map<UUID, Element> lent = new HashMap<>();
 
 	public ElementalAffinity() {
 		super(FeatureInfo.of("elemental_affinity", "Elemental Affinity", Items.BLAZE_POWDER)
 			.describe("Pick an element. Fire: nothing burns you. Water: breathe under water and swim faster. Earth: less knockback and faster mining.")
 			.command("element")
 			.option(PICK));
+	}
+
+	/** The element that a player has of their own, picked or given by an admin. */
+	public Element elementOf(OmenServer omen, ServerPlayer player) {
+		return omen.settings.get(this.element, player.getUUID());
+	}
+
+	/** Takes the place of their own element until {@link #endLending}. */
+	public void lend(UUID player, Element element) {
+		this.lent.put(player, element);
+	}
+
+	public void endLending(UUID player) {
+		this.lent.remove(player);
 	}
 
 	/** If this is a player whose element works right now. Called for everything in the world, so it has to be quick. */
@@ -113,7 +129,8 @@ public final class ElementalAffinity extends Trait {
 		}
 
 		UUID id = player.getUUID();
-		Element now = omen.settings.get(this.element, id);
+		Element borrowed = this.lent.get(id);
+		Element now = borrowed != null ? borrowed : omen.settings.get(this.element, id);
 		this.active.put(id, now);
 		boolean earth = now == Element.EARTH;
 		double firm = earth ? omen.settings.get(this.firmness, id) / PERCENT : 0;

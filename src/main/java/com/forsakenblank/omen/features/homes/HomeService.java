@@ -82,18 +82,23 @@ public final class HomeService {
 			throw new RefusedException(Text.tr("home.no_world", "The world of %s does not exist anymore.", home.name()));
 		}
 
-		this.omen.dimensions.requireOpen(level.dimension(), player);
-		this.omen.arenas.requireMove(player, level, home.place());
+		requirePlace(this.omen, player, level, home.place(), Text.plain(home.name()));
+	}
+
+	/** The rules for where a teleport to a saved place may end: locked dimensions, arenas, the world border and blocks in the way. */
+	public static void requirePlace(OmenServer omen, ServerPlayer player, ServerLevel level, Vec3 place, Component name) throws RefusedException {
+		omen.dimensions.requireOpen(level.dimension(), player);
+		omen.arenas.requireMove(player, level, place);
 
 		// Blocks in places that are not loaded would not count.
-		level.getChunkAt(BlockPos.containing(home.place()));
+		level.getChunkAt(BlockPos.containing(place));
 
 		// Lying down is enough, because players do that by themselves where it is low.
-		boolean free = level.getWorldBorder().isWithinBounds(home.place())
-			&& level.noBlockCollision(null, player.getDimensions(Pose.SWIMMING).makeBoundingBox(home.place()).deflate(EDGE));
+		boolean free = level.getWorldBorder().isWithinBounds(place)
+			&& level.noBlockCollision(null, player.getDimensions(Pose.SWIMMING).makeBoundingBox(place).deflate(EDGE));
 
 		if (!free) {
-			throw new RefusedException(Text.tr("home.blocked", "Something is in the way at %s, or it is outside of the world border.", home.name()));
+			throw new RefusedException(Text.tr("home.blocked", "Something is in the way at %s, or it is outside of the world border.", name));
 		}
 	}
 

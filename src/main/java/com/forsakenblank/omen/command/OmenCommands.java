@@ -80,6 +80,7 @@ public final class OmenCommands {
 				new HelpLine(EventCommands.poll(), "poll <start, results or end>", Text.tr("help.poll", "Ask players something")),
 				new HelpLine(EventCommands.vote(), "vote <poll> <answer>", Text.tr("help.vote", "Vote in a poll")),
 				new HelpLine(EventCommands.myRole(), "myrole", Text.tr("help.myrole", "See your secret role again")),
+				new HelpLine(RecallCommands.recall(), "recall accept", Text.tr("help.recall", "Come along to the mark of a teammate")),
 				new HelpLine(SafetyCommands.panic(), "panic [hold or release]", Text.tr("help.panic", "Turn off every ability for everyone")),
 				new HelpLine(SafetyCommands.audit(), "audit [page], or audit player <player> [page]", Text.tr("help.audit", "See what admins did")));
 

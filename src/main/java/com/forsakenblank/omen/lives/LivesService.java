@@ -597,6 +597,20 @@ public final class LivesService {
 		}
 	}
 
+	/**
+	 * The hearts of a player changed for something that goes away by itself, such as their size. It does not go in the log,
+	 * because undoing it there would give or take hearts for good.
+	 */
+	public void expectHearts(ServerPlayer player) {
+		PlayerData data = this.omen.players.get(player.getUUID());
+		this.newHearts.remove(player.getUUID());
+
+		if (data.maxHealth > 0 && data.maxHealth != player.getMaxHealth()) {
+			data.maxHealth = player.getMaxHealth();
+			this.omen.players.changed(data);
+		}
+	}
+
 	private void changeHearts(UUID player, double amount) {
 		PlayerData data = this.omen.players.get(player);
 		data.heartChange += amount;

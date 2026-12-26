@@ -551,3 +551,24 @@ For later phases:
 - `IdentityService#ownShownName` has nicknames too. `seenName(viewer, entity)` is the name of anyone for one reader, without telling who is behind a mob. `byOwnShownName` finds someone by a nickname, only for people who see through them.
 - `omen.players.hasPlayed(name)` knows everyone who was here with Omen. `isKnownName` also has accounts that somebody only looked up.
 - A profile page (SOC-01) must not open for a nickname, unless the reader sees through it.
+
+## Phase 5: New abilities and traits
+
+Minecraft:
+
+- `Consumable#onConsume` is where everything that is eaten or drunk goes through. `FoodProperties#onConsume` fills the food, and `ApplyStatusEffectsConsumeEffect` and `SUSPICIOUS_STEW_EFFECTS` give effects with `addEffect`. Cake goes around it, in `CakeBlock#eat`.
+- `RandomizableContainer#unpackLootTable` and `ContainerEntity#unpackChestVehicleLootTable` both end in `LootTable#fill`, with `THIS_ENTITY` when a player looks. `LootPool#addRandomItems` adds the bonus rolls of luck with `Mth.floor`.
+- `EnchantmentMenu#getEnchantmentList` is asked for what the table shows and again for the click. `Player#onEnchantmentPerformed` comes between that and the new seed.
+- `Attributes.SCALE` also changes the hitbox. `LivingEntity#getDimensions(pose)` has the scale in it already.
+- A local compile works without `cdn.modrinth.com`: a copy of the project without the Carpet lines in `build.gradle`, and with a `CarpetBots` that implements `BotMaker` and does nothing.
+
+For later phases:
+
+- `omen.features.lend(player, trait, level)` and `endLending` give a trait for a while. `traitLevel` counts it, `ownTraitLevel` does not. The skill tree and secret task rewards (ability or trait for a time) may want this too.
+- `omen.lastHits.of(player, within)` is the last player that someone hit, for bounties and the boogeyman. It is filled in `Combat#dealt`.
+- `Ability#ownTime` is a time limit that the ability has by itself.
+- Silence is asked in `FeatureService#requireNotSilenced`, for abilities only. `omen.features.silenced(player)` turns off abilities and keeps traits.
+- `HomeService.requirePlace` has the rules for a teleport to a saved place.
+- `omen.lives.expectHearts(player)` keeps a change of max hearts out of the life log, for what goes away by itself.
+- Bubble Shield (ABL-15) has to think of `SizeShift`: a player can be much bigger than one block.
+

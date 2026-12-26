@@ -6,7 +6,7 @@ Update 1.1.0. Tick a phase when it is finished and pushed. The notes of 1.0.0 ar
 - [x] Phase 2: Super weapons
 - [x] Phase 3: Null members and how they fight
 - [x] Phase 4: The Null army
-- [ ] Phase 5: New abilities and traits
+- [x] Phase 5: New abilities and traits
 - [ ] Phase 6: Smoke, shields and traps
 - [ ] Phase 7: Possess
 - [ ] Phase 8: More super weapons
@@ -162,6 +162,24 @@ Server and players need this same build, because the network protocol number wen
 - Your own game shows you as yourself, like with every disguise.
 - The names of players who were here before Omen was installed are only known for about a month, because Minecraft forgets them.
 - The owner of a tamed pet is sent to games with the ID of the real account. Minecraft shows it nowhere, but a changed game could read it.
+
+### Phase 5: New abilities and traits
+
+Branch: `claude/kind-heisenberg-o6s9p0`. Build: confirmed by GitHub Actions.
+
+Server and players should use this same jar. No network payload changed, so the protocol number stayed at 18.
+
+**What differs from the plan, or was decided:**
+
+- **Commands.** `/size [level] [size]`, `/silence`, `/mimic [level] [trait]`, `/recall [set or with <player>]` and `/omen recall accept` for the teammate. The default level of each is 3.
+- **Size Shift.** The size at level 3 is a number such as 1.5, from 0.25 to 3 (both are settings). Without a number it is 2 (setting). Health changes at once, and only the size takes half a second. Turned off where there is no room, the player stays small and grows back as soon as there is room. The life log leaves these heart changes out, because undoing one there would give hearts for good.
+- **Silence.** Using a silenced player's abilities is refused, also the ones that only place or take back something. It stays through relogging, and a restart ends it. Test dummies can be silenced, to try it alone. Hitting the owner says why, and keeps Silence waiting.
+- **Mimic.** A test dummy has the traits that the user may have, at the highest level. So to try it alone, switch one of your own traits off, hit a dummy and use Mimic. With Elemental Affinity the element of the other one comes along, and it is not offered when they have none. Other values, such as the number of extra hearts of Health, are the user's own settings. A player who is hidden or disguised as a mob has nothing to copy. The setting "Which trait" picks random or a list. The list comes as clickable names in chat.
+- **Recall Mark.** The mark is saved with the player, so it stays through relogging and restarts, and its 30 minutes go on while they are away. The cooldown starts when the warm up starts, also when damage then ends it. The blocked time after a fight of Homes does not count for it. A teammate is asked first and the cooldown starts when they accept. It does not work with a mark that was used through an item.
+- **Iron Stomach.** Only meals that it changes count as a use. Cake fills more too.
+- **Night Creature.** Night is from 13000 to 23000. Sun is from 0 to 12000 with open sky and no rain. Dusk and dawn change nothing.
+- **Lucky.** The extra roll is one more roll of the first pool of the table that applies. Only the most expensive offer of a table can get better, and what the table shows is what comes out. A better offer is used up when it is taken.
+- **Lent traits.** A trait from Mimic is in the Traits tab while it lasts, with its one level. It cannot be switched off there.
 
 ## Still open from 1.0.0
 
