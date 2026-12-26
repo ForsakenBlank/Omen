@@ -9,7 +9,10 @@ Update 1.1.0. Tick a phase when it is finished and pushed. The notes of 1.0.0 ar
 - [x] Phase 5: New abilities and traits
 - [x] Phase 6: Smoke, shields and traps
 - [x] Phase 7: Possess
-- [ ] Phase 8: More super weapons
+- [ ] Phase 8 part 1: More super weapons, Defence and rules
+- [ ] Phase 8 part 2: More super weapons, From the sky
+- [ ] Phase 8 part 3: More super weapons, Guns and traps
+- [ ] Phase 8 part 4: More super weapons, More Null
 - [ ] Phase 9: Loot and mobs
 - [ ] Phase 10: Profiles, leaderboards, pings and trades
 - [ ] Phase 11: Shops, bounties and NPCs
@@ -243,6 +246,10 @@ Server and players need this same build, because the network protocol number wen
 - Someone who uses `/spectate` on a player who is inside of a mob is told that they are not playing right now.
 - Operators with cheats can still find the place of a player with Minecraft's own commands, such as `/tp`.
 - The beam of a guardian is only seen by others and in third person, because Minecraft does not draw it for the mob itself.
+
+### Phase 8: More super weapons
+
+Not started. The first chat for it found nothing ticked in the checklist, so it built nothing. It split the phase into four parts instead, one for each section of the checklist. The numbers of the other phases stayed the same.
 
 ## Still open from 1.0.0
 

@@ -1,6 +1,6 @@
 # Roadmap
 
-Update 1.1.0. Seventeen phases, one chat each, in this order. Later phases use the systems from earlier ones. The phases of 1.0.0 are in `Archive/1.0.0/3 Roadmap.md`, and CORE-13 (vanilla sounds) and CORE-14 (singleplayer) still apply to everything.
+Update 1.1.0. Seventeen phases, in this order. Each is one chat, except phase 8, which has four parts with a chat each. Later phases use the systems from earlier ones. The phases of 1.0.0 are in `Archive/1.0.0/3 Roadmap.md`, and CORE-13 (vanilla sounds) and CORE-14 (singleplayer) still apply to everything.
 
 | Phase | Name | Model | Effort |
 | --- | --- | --- | --- |
@@ -11,7 +11,10 @@ Update 1.1.0. Seventeen phases, one chat each, in this order. Later phases use t
 | 5 | New abilities and traits | Claude Sonnet 5.6 | high |
 | 6 | Smoke, shields and traps | Claude Opus 5.6 | high |
 | 7 | Possess | Claude Opus 5.6 | xhigh |
-| 8 | More super weapons | Claude Opus 5.6 | high |
+| 8 part 1 | More super weapons: Defence and rules | Claude Opus 5.6 | high |
+| 8 part 2 | More super weapons: From the sky | Claude Opus 5.6 | high |
+| 8 part 3 | More super weapons: Guns and traps | Claude Opus 5.6 | xhigh |
+| 8 part 4 | More super weapons: More Null | Claude Opus 5.6 | xhigh |
 | 9 | Loot and mobs | Claude Sonnet 5.6 | high |
 | 10 | Profiles, leaderboards, pings and trades | Claude Opus 5.6 | high |
 | 11 | Shops, bounties and NPCs | Claude Opus 5.6 | high |
@@ -24,7 +27,7 @@ Update 1.1.0. Seventeen phases, one chat each, in this order. Later phases use t
 
 The model and effort levels are suggestions. Use the higher one if a phase goes badly.
 
-Tick what you want in `9 Super weapon checklist.md` before phase 8 starts.
+Tick what you want in `9 Super weapon checklist.md` before phase 8 part 1 starts.
 
 ## Phase 1: Items, ability items and recipes
 
@@ -166,18 +169,84 @@ Tick what you want in `9 Super weapon checklist.md` before phase 8 starts.
 
 **Features:** SWP-06 More super weapons.
 
+Four parts, because the checklist has more in it than fits in one chat. Each part builds what is ticked in one section of `9 Super weapon checklist.md`. A part without ticks is skipped, and the same chat goes on with the next one. The rules come first, so that every weapon after them follows them from the start.
+
+### Part 1: Defence and rules
+
+**Section of the checklist:** 3. Defence and rules
+
 **What to do:**
 
-- Read `9 Super weapon checklist.md` first. Only build what is ticked, and follow the notes next to it.
-- If nothing is ticked, do not build anything. Write in `7 Progress.md` that the phase was skipped, push, and paste the next prompt.
-- Before coding, add every ticked idea to `1 Features.md` with an ID (SWP-07 and up, or NUL-12 and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
-- If there is more than fits in one chat, build a good part of it completely, leave the rest ticked, and paste this same Phase 8 prompt again with the new branch.
+- Do this first, also when this section has no ticks: move every idea that I ticked in section 5 of the checklist (my own ideas) to the section where it fits best, with my notes, so that the right part builds it.
+- Only build what is ticked in this section of `9 Super weapon checklist.md`, and follow the notes next to it.
+- Before coding, add every ticked idea of this section to `1 Features.md` with an ID (SWP-07 and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
+- This part comes first because every other weapon has to follow it. Ammo, launch codes, the weapon limit and the launch announcement belong in the shared part (SWP-01) that every weapon goes through, never in one weapon.
+- Sky shield and strike radar ask every weapon through the same shared way, also the horn and the rod. A weapon that is added later must work with both without extra code.
+- Everything new is off, or changes nothing, for weapons that exist already, so that saved weapons keep working the way they do.
+
+**Try in game:**
+
+- Everything that was built, with one of the old cannons and with the Null horn.
+- A weapon that was made before this part. It should still work the same.
+- Ceasefire and the panic button while something is running.
+
+### Part 2: From the sky
+
+**Section of the checklist:** 1. From the sky
+
+**What to do:**
+
+- Only build what is ticked in this section of `9 Super weapon checklist.md`, and follow the notes next to it.
+- Before coding, add every ticked idea of this section to `1 Features.md` with an ID (the next free SWP number and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
+- Each weapon is one small class that extends `WeaponKind`, with its settings and a `Salvo`. Use the parts that exist, such as aiming, warning, limits, block log and ceasefire. See Phase 2 in `6 API notes.md`.
+- Arrows, anvils, potions, creepers, crystals and lightning all count for the limit of explosives on the server, and all of them are gone after a ceasefire, a panic, a server stop and a crash.
+- Nothing may stay behind that can be picked up, such as arrows or anvils, unless a setting allows it.
+- Bubble Shield, arenas, the grace period and what part 1 added must stop these too.
 
 **Try in game:**
 
 - Every new weapon once, on a test world.
 - Ceasefire while each of them is running.
-- Anything about null members with and without the Totem of Null.
+- Each of them on a Bubble Shield, and in an arena where building is off.
+
+### Part 3: Guns and traps
+
+**Section of the checklist:** 2. Guns and traps
+
+**What to do:**
+
+- Only build what is ticked in this section of `9 Super weapon checklist.md`, and follow the notes next to it.
+- Before coding, add every ticked idea of this section to `1 Features.md` with an ID (the next free SWP number and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
+- Each weapon is one small class that extends `WeaponKind`, like in part 2. If one is held down, steered or ridden, extend the shared part for it and not only that weapon.
+- Whatever changes blocks for a time, such as Sculk prison and Ice age, has to put back exactly what was there, also what was in chests. Save it first, so that it also comes back after a crash or a server stop.
+- Whatever moves or holds players must let go of them in every case: they die, leave, change dimension, are panicked, locked down or frozen, or the weapon is stopped.
+- Mobs that a weapon calls are never saved, drop nothing, and go away with a ceasefire.
+
+**Try in game:**
+
+- Every new weapon once, on a test world.
+- Ceasefire while each of them is running.
+- Stop the server in the middle of one that changes blocks, start it again, and look at the place.
+
+### Part 4: More Null
+
+**Section of the checklist:** 4. More Null
+
+**What to do:**
+
+- Only build what is ticked in this section of `9 Super weapon checklist.md`, and follow the notes next to it.
+- Before coding, add every ticked idea of this section to `1 Features.md` with an ID (NUL-12 and up), full behaviour and default numbers, in the same style. Then delete it from the checklist.
+- Use the bots, the fight brain and the army that are there. Who leads whom is still only asked in `NullArmy#leaderOf`.
+- Everything new counts for the limit of null members on the server, goes away with Send away and the panic button, and works in a raid or is left out of it on purpose.
+- Null members that look like a real player, or that replace one, go through IdentityService, and must never tell anything about a hidden player.
+- What comes by itself, such as watchers and chat, is off by default.
+
+**Try in game:**
+
+- Everything new with and without the Totem of Null.
+- Send away and the panic button while it is running.
+- A raid with the new null members in it.
+- Join without Omen and look at them.
 
 ## Phase 9: Loot and mobs
 

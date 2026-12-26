@@ -212,7 +212,7 @@ Super weapons are Omen items. A fishing rod is the default for most of them, and
   - Blue skulls break hard blocks such as obsidian like in vanilla. A switch turns that off.
 - **SWP-04 Null horn (1.1.0, phase 4).** A goat horn that calls null members. See NUL-05.
 - **SWP-05 Null rod (1.1.0, phase 4).** A fishing rod that calls null members with ender pearls from the sky. See NUL-06.
-- **SWP-06 More super weapons (1.1.0, phase 8).** Whatever is ticked in `9 Super weapon checklist.md` when phase 8 starts. That chat gives each one its own ID here with its full behaviour before it codes it. Nothing ticked means that the phase is skipped.
+- **SWP-06 More super weapons (1.1.0, phase 8).** Whatever is ticked in `9 Super weapon checklist.md`. Phase 8 has four parts, one for each section of it: defence and rules, from the sky, guns and traps, and more Null. The chat of a part gives each idea its own ID here with its full behaviour before it codes it. A part without ticks is skipped.
 
 ## NUL: Null
 
